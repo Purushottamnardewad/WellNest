@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react';
+import PageTransition from '@/components/shared/PageTransition';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { getDoctorProfile, updateDoctorProfile } from '@/utils/api';
+import { useAuth } from '@/hooks/useAuth';
+import { Loader2 } from 'lucide-react';
+
+const SettingsPage = () => {
+  const { user } = useAuth();
+  const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      setLoading(true);
+      const data = await getDoctorProfile();
+      setProfile(data);
+      setLoading(false);
+    };
+    fetchProfile();
+  }, []);
+
+  const handleUpdate = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSubmitting(true);
+      await updateDoctorProfile(profile);
+      setIsSubmitting(false);
+      // Add a success toast/message here in a real app
+  }
+  
+  if (loading) {
+    return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
+  }
+
+  return (
+    <PageTransition>
+      <div className="p-6">
+        <Card className="max-w-2xl mx-auto">
+          <CardHeader>
+            <CardTitle>Profile Settings</CardTitle>
+            <CardDescription>Manage your personal and contact information.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUpdate} className="space-y-4">
+              <div className="flex items-center space-x-4">
+                <div className="w-20 h-20 bg-teal-600 rounded-full flex items-center justify-center text-white text-3xl font-semibold">
+                  {user?.avatar}
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold">{profile.name}</h3>
+                  <p className="text-gray-500">{profile.specialty}</p>
+                </div>
+              </div>
+               <div><Label htmlFor="name">Full Name</Label><Input id="name" value={profile.name} onChange={(e) => setProfile({...profile, name: e.target.value})} /></div>
+               <div><Label htmlFor="email">Email Address</Label><Input id="email" type="email" value={profile.email} onChange={(e) => setProfile({...profile, email: e.target.value})} /></div>
+               <div><Label htmlFor="phone">Phone Number</Label><Input id="phone" value={profile.phone} onChange={(e) => setProfile({...profile, phone: e.target.value})} /></div>
+               <div className="flex justify-end">
+                   <Button type="submit" disabled={isSubmitting}>
+                       {isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                       Save Changes
+                   </Button>
+               </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </PageTransition>
+  );
+};
+
+export default SettingsPage;
