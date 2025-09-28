@@ -179,10 +179,9 @@ WellNest uses a carefully crafted design system with:
 5. Open a Pull Request
 
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Design inspired by modern healthcare applications
 - UI components powered by shadcn/ui
 - Icons provided by Lucide React
 - Built with love for healthcare professionals
-
