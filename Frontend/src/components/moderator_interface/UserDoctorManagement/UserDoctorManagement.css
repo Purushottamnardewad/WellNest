@@ -1,0 +1,244 @@
+:root {
+  --primary-color: #6a5af9;
+  --primary-hover: #5a4bf8;
+  --background-color: #f4f7fc;
+  --sidebar-background: #1e293b;
+  --card-background: #ffffff;
+  --text-primary: #1e293b;
+  --text-secondary: #cbd5e1;
+  --text-light: #94a3b8;
+  --border-color: #e2e8f0;
+  --shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  --border-radius: 8px;
+  --status-approved: #22c55e;
+  --status-pending: #f59e0b;
+  --status-suspended: #ef4444;
+  --status-completed: #3b82f6;
+  --status-cancelled: #6b7280;
+}
+
+/* --- Main Dashboard Layout --- */
+.moderator-dashboard {
+  display: flex;
+  height: 100vh;
+  background-color: var(--background-color);
+  font-family: 'Inter', sans-serif;
+}
+
+.sidebar {
+  width: 260px;
+  background-color: var(--sidebar-background);
+  color: var(--text-secondary);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  font-size: 1.25rem;
+  font-weight: 600;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #334155;
+  color: #fff;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 12px 16px;
+  border-radius: var(--border-radius);
+  transition: background-color 0.2s, color 0.2s;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sidebar-nav a:hover {
+  background-color: #334155;
+  color: #fff;
+}
+
+.sidebar-nav a.active {
+  background-color: var(--primary-color);
+  color: #fff;
+  font-weight: 600;
+}
+
+.main-content {
+  flex: 1;
+  padding: 32px;
+  overflow-y: auto;
+}
+
+/* --- Management Container (Users & Appointments) --- */
+.management-container,
+.placeholder-container {
+  background-color: var(--card-background);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+
+.header-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.header-subtitle {
+  color: var(--text-light);
+  margin-bottom: 24px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.search-input {
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  width: 100%;
+  max-width: 320px;
+  font-size: 0.9rem;
+}
+
+.filter-buttons {
+  display: flex;
+  background-color: #f1f5f9;
+  border-radius: var(--border-radius);
+  padding: 4px;
+}
+
+.filter-buttons button {
+  padding: 8px 16px;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 500;
+  color: var(--text-light);
+  transition: all 0.2s ease-in-out;
+}
+
+.filter-buttons button.active {
+  background-color: var(--card-background);
+  color: var(--primary-color);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* --- Table Styles --- */
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th, td {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.email-role {
+  display: flex;
+  flex-direction: column;
+}
+
+.message-cell {
+    max-width: 350px; /* Adjust width as needed */
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+
+/* --- Badges --- */
+.status-badge, .role-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  display: inline-block;
+  text-align: center;
+}
+
+.role-badge {
+  background-color: #e0e7ff;
+  color: #4338ca;
+  margin-top: 4px;
+  align-self: flex-start;
+}
+.role-badge.role-doctor {
+  background-color: #d1fae5;
+  color: #047857;
+}
+
+.status-badge.status-approved { background-color: #dcfce7; color: var(--status-approved); }
+.status-badge.status-pending { background-color: #fef3c7; color: var(--status-pending); }
+.status-badge.status-suspended { background-color: #fee2e2; color: var(--status-suspended); }
+.status-badge.status-confirmed { background-color: #dbeafe; color: var(--status-completed); }
+.status-badge.status-completed { background-color: #e5e7eb; color: #374151; }
+.status-badge.status-cancelled { background-color: #fee2e2; color: var(--status-cancelled); }
+
+
+/* --- Action Buttons --- */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  padding: 8px 12px;
+  border-radius: var(--border-radius);
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+.btn:hover { opacity: 0.8; }
+
+.btn-approve { background-color: var(--status-approved); color: white; }
+.btn-suspend { background-color: var(--status-suspended); color: white; }
+.btn-reactivate { background-color: var(--primary-color); color: white; }
+
+
+/* --- Placeholder --- */
+.placeholder-content {
+    text-align: center;
+    padding: 60px 0;
+    color: var(--text-light);
+}
+.placeholder-content svg {
+    margin-bottom: 16px;
+    stroke: var(--primary-color);
+}
+.placeholder-content span {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
