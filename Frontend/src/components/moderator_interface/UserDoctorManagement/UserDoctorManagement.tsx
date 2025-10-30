@@ -1,9 +1,12 @@
 import React, { useState, type JSX } from 'react';
 import './UserDoctorManagement.css';
 import AppointmentsComponent from './AppointmentsComponent'; 
-import ContentControlComponent from './ContentControlComponent'; // Changed this import
+import ContentControlComponent from './ContentControlComponent';
 import BillingComponent from './BillingComponent'; 
-
+import ReportsComponent from './ReportsComponent'; // 1. Import the new Reports component
+import DisputesComponent from './DisputesComponent';
+import AnnouncementsComponent from './AnnouncementsComponent';
+import SecurityLogsComponent from './SecurityLogsComponent';
 // --- TYPE DEFINITIONS ---
 type User = {
   id: number;
@@ -178,10 +181,10 @@ const UserDoctorManagement = () => {
             case 'appointments': return <AppointmentsComponent />;
             case 'content-control': return <ContentControlComponent />; // Changed this line
             case 'billing': return <BillingComponent />;
-            case 'reports': return <PlaceholderComponent title="Reports & Analytics" />;
-            case 'disputes': return <PlaceholderComponent title="Dispute Resolution" />;
-            case 'announcements': return <PlaceholderComponent title="Notifications & Announcements" />;
-            case 'security': return <PlaceholderComponent title="Security & Logs" />;
+            case 'reports': return <ReportsComponent />; // 2. Replaced placeholder
+            case 'disputes': return <DisputesComponent />;
+            case 'announcements': return <AnnouncementsComponent />;
+            case 'security': return <SecurityLogsComponent/>;
             default: return <UserManagementComponent />;
         }
     };
@@ -209,4 +212,5 @@ const UserDoctorManagement = () => {
 };
 
 export default UserDoctorManagement;
+
 

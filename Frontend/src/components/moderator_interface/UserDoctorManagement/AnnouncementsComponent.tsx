@@ -1,0 +1,204 @@
+import React, { useState } from 'react';
+import './UserDoctorManagement.css'; // Reusing the existing CSS file
+
+// --- TYPE DEFINITIONS ---
+type Announcement = {
+  id: number;
+  title: string;
+  message: string;
+  targetAudience: 'All' | 'Doctors' | 'Users';
+  datePosted: string;
+};
+
+type AnnouncementFormState = {
+  title: string;
+  message: string;
+  targetAudience: 'All' | 'Doctors' | 'Users';
+};
+
+// --- MOCK DATA ---
+const initialAnnouncements: Announcement[] = [
+  { id: 1, title: "System Maintenance", message: "The platform will be down for scheduled maintenance tonight from 12:00 AM to 1:00 AM.", targetAudience: "All", datePosted: "2025-10-29" },
+  { id: 2, title: "New Billing Feature", message: "Doctors: Please note the new invoicing feature in your billing dashboard.", targetAudience: "Doctors", datePosted: "2025-10-28" },
+  { id: 3, title: "Flu Shot Reminder", message: "Flu season is here. Ask your doctor about getting a flu shot at your next visit.", targetAudience: "Users", datePosted: "2025-10-27" },
+];
+
+const newAnnouncementTemplate: AnnouncementFormState = {
+  title: "",
+  message: "",
+  targetAudience: "All",
+};
+
+const AnnouncementsComponent = () => {
+  const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
+  const [isEditing, setIsEditing] = useState<number | null>(null);
+  const [formData, setFormData] = useState<AnnouncementFormState>(newAnnouncementTemplate);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title || !formData.message) {
+      // Use a more modern way to notify user, but alert is here for simplicity
+      alert("Please fill in both title and message.");
+      return;
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+
+    if (isEditing) {
+      // --- Update existing announcement ---
+      setAnnouncements(announcements.map(ann =>
+        ann.id === isEditing ? { 
+          id: ann.id,
+          ...formData,
+          datePosted: ann.datePosted 
+        } : ann
+      ));
+    } else {
+      // --- Create new announcement ---
+      const newAnnouncement: Announcement = {
+        id: Date.now(), // simple unique ID
+        ...formData,
+        datePosted: today,
+      };
+      setAnnouncements([newAnnouncement, ...announcements]);
+    }
+    
+    // Reset form
+    setFormData(newAnnouncementTemplate);
+    setIsEditing(null);
+  };
+
+  const handleEdit = (announcement: Announcement) => {
+    setIsEditing(announcement.id);
+    setFormData({
+      title: announcement.title,
+      message: announcement.message,
+      targetAudience: announcement.targetAudience,
+    });
+  };
+
+  const handleDelete = (id: number) => {
+    // Replaced window.confirm with a simpler check for this context
+    // In a real app, you'd use a custom modal
+    if (confirm("Are you sure you want to delete this announcement?")) {
+      setAnnouncements(announcements.filter(ann => ann.id !== id));
+    }
+  };
+  
+  const handleCancelEdit = () => {
+    setFormData(newAnnouncementTemplate);
+    setIsEditing(null);
+  };
+
+  return (
+    <div className="management-container">
+      <h1 className="header-title">Notifications & Announcements</h1>
+      <p className="header-subtitle">Create, edit, and send announcements to all users or specific groups.</p>
+
+      {/* --- Create/Edit Form --- */}
+      <div className="form-container">
+        <h3 className="chart-title">{isEditing ? "Edit Announcement" : "Create New Announcement"}</h3>
+        <form onSubmit={handleSubmit}>
+
+          {/* --- Fields re-ordered to Title, Message, Target Audience --- */}
+          <div className="form-field">
+            <label htmlFor="title">Title</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              value={formData.title}
+              onChange={handleInputChange}
+              placeholder="e.g., System Maintenance"
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="message">Message</label>
+            <textarea
+              id="message"
+              name="message"
+              rows={4}
+              value={formData.message}
+              onChange={handleInputChange}
+              placeholder="Enter the full announcement message..."
+            />
+          </div>
+          
+          {/* Removed the "form-field-center" class for a clean stack */}
+          <div className="form-field">
+            <label htmlFor="targetAudience">Target Audience</label>
+            <select
+              id="targetAudience"
+              name="targetAudience"
+              value={formData.targetAudience}
+              onChange={handleInputChange}
+            >
+              <option value="All">All Users</option>
+              <option value="Doctors">Doctors Only</option>
+              <option value="Users">Patients Only</option>
+            </select>
+          </div>
+
+          <div className="action-buttons form-actions">
+            <button type="submit" className="btn btn-approve">
+              {isEditing ? "Update Announcement" : "Create Announcement"}
+            </button>
+            {isEditing && (
+              <button type="button" className="btn btn-neutral" onClick={handleCancelEdit}>
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+
+      {/* --- Existing Announcements Table --- */}
+      <h3 className="chart-title" style={{ marginTop: '32px' }}>Posted Announcements</h3>
+      <div className="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Target</th>
+              <th>Date Posted</th>
+              <th>Message</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {announcements.map((ann) => (
+              <tr key={ann.id}>
+                <td>{ann.title}</td>
+                <td>
+                  <span className={`role-badge ${
+                    ann.targetAudience === 'Doctors' ? 'role-doctor' : 
+                    ann.targetAudience === 'Users' ? 'role-user' : 'role-all'
+                  }`}>
+                    {ann.targetAudience}
+                  </span>
+                </td>
+                <td>{ann.datePosted}</td>
+                <td className="message-cell">{ann.message}</td>
+                <td>
+                  <div className="action-buttons">
+                    <button className="btn btn-neutral" onClick={() => handleEdit(ann)}>Edit</button>
+                    <button className="btn btn-suspend" onClick={() => handleDelete(ann.id)}>Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default AnnouncementsComponent;
+
