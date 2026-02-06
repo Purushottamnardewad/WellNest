@@ -13,6 +13,7 @@ import ReviewsPage from './features/doctor/pages/ReviewsPage';
 import SettingsPage from './features/doctor/pages/SettingsPage';
 import BillingPage from './features/doctor/pages/BillingPage';
 import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboardPage';
+import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
 import { useAuth } from './hooks/useAuth';
 import { AuthProvider } from './context/AuthContext';
 
@@ -29,6 +30,8 @@ const RootRedirect = () => {
     return <Navigate to="/doctor/dashboard" replace />;
   } else if (isAuthenticated && user?.role === 'moderator') {
     return <Navigate to="/moderator" replace />;
+  } else if (isAuthenticated && user?.role === 'patient') {
+    return <Navigate to="/patient" replace />;
   } else {
     return <Navigate to="/login" replace />;
   }
@@ -73,6 +76,16 @@ function App() {
           } 
         />
 
+        {/* Protected Patient Routes */}
+        <Route 
+          path="/patient/*" 
+          element={
+            <ProtectedRoute role="patient">
+              <PatientDashboardPage />
+            </ProtectedRoute>
+          } 
+        />
+
         {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
         <Route path="/" element={<RootRedirect />} />
 
@@ -84,4 +97,3 @@ function App() {
 }
 
 export default App;
-
