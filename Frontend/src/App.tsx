@@ -23,11 +23,15 @@ import { AuthProvider } from './context/AuthContext';
 const RootRedirect = () => {
   const { isAuthenticated, user } = useAuth();
   
-  // If the user is authenticated and is a doctor, redirect to the doctor's dashboard.
+  // If the user is authenticated, redirect based on their role
   // Otherwise, redirect to the login page.
-  return isAuthenticated && user?.role === 'doctor' 
-    ? <Navigate to="/doctor/dashboard" replace /> 
-    : <Navigate to="/login" replace />;
+  if (isAuthenticated && user?.role === 'doctor') {
+    return <Navigate to="/doctor/dashboard" replace />;
+  } else if (isAuthenticated && user?.role === 'moderator') {
+    return <Navigate to="/moderator" replace />;
+  } else {
+    return <Navigate to="/login" replace />;
+  }
 };
 
 function App() {
@@ -60,7 +64,14 @@ function App() {
         </Route>
 
         {/* Protected Moderator Routes */}
-        <Route path="/moderator/*" element={<ModeratorDashboardPage />} />
+        <Route 
+          path="/moderator/*" 
+          element={
+            <ProtectedRoute role="moderator">
+              <ModeratorDashboardPage />
+            </ProtectedRoute>
+          } 
+        />
 
         {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
         <Route path="/" element={<RootRedirect />} />

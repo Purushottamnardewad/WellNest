@@ -43,9 +43,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Navigate based on role after successful login
     if (role === 'doctor') {
       navigate('/doctor/dashboard');
+    } else if (role === 'moderator') {
+      navigate('/moderator');
     } else {
-      // For this project, we only handle the doctor role.
-      alert(`Login successful as ${role}. This prototype is for the Doctor Interface only.`);
+      // For this project, we only handle doctor and moderator roles.
+      alert(`Login successful as ${role}. This prototype is for Doctor and Moderator interfaces only.`);
       // In a real app, you'd navigate to other dashboards (e.g., /patient/dashboard)
       logout(); // Log them out as we don't have other pages to show
     }
