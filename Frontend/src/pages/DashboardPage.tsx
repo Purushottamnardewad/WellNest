@@ -2,7 +2,7 @@ import StatCard from "@/components/shared/StatCard";
 import PageTransition from "@/components/shared/PageTransition";
 import { stats, schedule } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, Clock, FilePlus, Search, Star } from "lucide-react";
+import { Clock, FilePlus, Search, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 

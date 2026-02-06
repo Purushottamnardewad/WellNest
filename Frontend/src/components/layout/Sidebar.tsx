@@ -18,7 +18,7 @@ const navItems = [
 ];
 
 const Sidebar = () => {
-    const { user, logout } = useAuth();
+    const { logout } = useAuth();
 
   return (
     <motion.div 

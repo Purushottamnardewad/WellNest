@@ -30,16 +30,18 @@ const initialUsers: User[] = [
 
 
 // --- HELPER & CORE COMPONENTS ---
-const PlaceholderComponent = ({ title }: { title: string }) => (
-    <div className="placeholder-container">
-        <h2 className="header-title">{title}</h2>
-        <p className="header-subtitle">This feature is under construction. Check back soon!</p>
-        <div className="placeholder-content">
-            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
-            <span>Coming Soon</span>
-        </div>
-    </div>
-);
+// const PlaceholderComponent = ({ title }: { title: string }) => (
+//     <div className="placeholder-container">
+//         <h2 className="header-title">{title}</h2>
+//         <p className="header-subtitle">This feature is under construction. Check back soon!</p>
+//         <div className="placeholder-content">
+//             <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+//             <span>Coming Soon</span>
+//         </div>
+//     </div>
+// );
+
+const UserDoctorManagement: React.FC = (): JSX.Element => {
 
 const UserManagementComponent = () => {
     const [users, setUsers] = useState<User[]>(initialUsers);
@@ -209,6 +211,8 @@ const UserDoctorManagement = () => {
             </main>
         </div>
     );
+};
+
 };
 
 export default UserDoctorManagement;

@@ -20,15 +20,15 @@ const initialAppointments: Appointment[] = [
 ];
 
 const AppointmentsComponent = () => {
-    const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
+    const [appointments] = useState<Appointment[]>(initialAppointments);
     const [statusFilter, setStatusFilter] = useState<'all' | 'Confirmed' | 'Pending' | 'Completed' | 'Cancelled'>('all');
 
     // This function is no longer needed since the action buttons are removed, but can be kept for future use.
-    const handleAppointmentStatusChange = (id: number, newStatus: Appointment['status']) => {
-        setAppointments(appointments.map(apt =>
-            apt.id === id ? { ...apt, status: newStatus } : apt
-        ));
-    };
+    // const handleAppointmentStatusChange = (id: number, newStatus: Appointment['status']) => {
+    //     setAppointments(appointments.map(apt =>
+    //         apt.id === id ? { ...apt, status: newStatus } : apt
+    //     ));
+    // };
 
     const filteredAppointments = appointments.filter(appointment => {
         if (statusFilter === 'all') return true;

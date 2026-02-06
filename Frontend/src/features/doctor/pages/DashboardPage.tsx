@@ -3,22 +3,21 @@ import PageTransition from "@/components/shared/PageTransition";
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getDashboardStats, getTodaysSchedule, getNotifications } from '@/utils/api';
+import { getDashboardStats, getTodaysSchedule } from '@/utils/api';
 import { Loader2, Clock, FilePlus, Search, Star } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
 
 const DashboardPage = () => {
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      const [statsData, scheduleData, notificationsData] = await Promise.all([ getDashboardStats(), getTodaysSchedule(), getNotifications() ]);
-      setStats(statsData); setSchedule(scheduleData); setNotifications(notificationsData);
+      const [statsData, scheduleData] = await Promise.all([ getDashboardStats(), getTodaysSchedule() ]);
+      setStats(statsData); setSchedule(scheduleData);
       setLoading(false);
     };
     fetchData();

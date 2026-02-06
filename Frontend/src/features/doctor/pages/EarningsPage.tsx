@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { getEarningsData } from '@/utils/api';
 import { exportToPDF, exportToExcel } from '@/utils/pdf';
 import { Loader2, TrendingUp, Calendar, DollarSign, Download, FileText, FileSpreadsheet } from 'lucide-react';

@@ -26,7 +26,7 @@ const moderators = [...new Set(initialLogs.map(log => log.moderator))];
 const actionTypes = [...new Set(initialLogs.map(log => log.actionType))];
 
 const SecurityLogsComponent = () => {
-  const [logs, setLogs] = useState<LogEntry[]>(initialLogs);
+  const [logs] = useState<LogEntry[]>(initialLogs);
   const [modFilter, setModFilter] = useState<'all' | string>('all');
   const [actionFilter, setActionFilter] = useState<'all' | string>('all');
 
