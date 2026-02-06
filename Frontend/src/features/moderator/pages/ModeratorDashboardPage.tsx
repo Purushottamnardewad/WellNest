@@ -1,17 +1,19 @@
+import React from 'react';
+import { ModeratorLayout } from '../layouts/ModeratorLayout';
 import UserDoctorManagement from '../../../components/moderator_interface/UserDoctorManagement/UserDoctorManagement';
 
 /**
  * ModeratorDashboardPage - Main entry point for moderator interface
  * 
- * This page serves as a wrapper for the existing moderator components,
- * enabling them to be accessed through the routing system without
- * modifying the existing moderator component logic.
+ * This page wraps the existing UserDoctorManagement component within
+ * ModeratorLayout to align with the routing pattern used by Doctor
+ * and Patient interfaces, while preserving the exact existing UI.
  */
 const ModeratorDashboardPage: React.FC = () => {
   return (
-    <div className="moderator-dashboard">
+    <ModeratorLayout>
       <UserDoctorManagement />
-    </div>
+    </ModeratorLayout>
   );
 };
 
