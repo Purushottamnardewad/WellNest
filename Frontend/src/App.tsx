@@ -12,6 +12,7 @@ import LeavePage from './features/doctor/pages/LeavePage';
 import ReviewsPage from './features/doctor/pages/ReviewsPage';
 import SettingsPage from './features/doctor/pages/SettingsPage';
 import BillingPage from './features/doctor/pages/BillingPage';
+import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboardPage';
 import { useAuth } from './hooks/useAuth';
 import { AuthProvider } from './context/AuthContext';
 
@@ -57,6 +58,9 @@ function App() {
           <Route path="/doctor/reviews" element={<ReviewsPage />} />
           <Route path="/doctor/settings" element={<SettingsPage />} />
         </Route>
+
+        {/* Protected Moderator Routes */}
+        <Route path="/moderator/*" element={<ModeratorDashboardPage />} />
 
         {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
         <Route path="/" element={<RootRedirect />} />
