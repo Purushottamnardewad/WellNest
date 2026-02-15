@@ -1,4 +1,4 @@
-import { Route, Routes, Navigate } from 'react-router-dom';
+import { Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
@@ -23,6 +23,18 @@ import { AuthProvider } from './context/AuthContext';
  */
 const RootRedirect = () => {
   const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const isDev = import.meta.env.DEV;
+  
+  // In development mode, always show LoginPage at root for easy testing
+  if (isDev) {
+    return <LoginPage />;
+  }
+  
+  // Allow access to /login even when authenticated (for development testing)
+  if (location.pathname === '/login') {
+    return <LoginPage />;
+  }
   
   // If the user is authenticated, redirect based on their role
   // Otherwise, redirect to the login page.

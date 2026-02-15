@@ -1,6 +1,6 @@
 import React from 'react';
 import { ModeratorLayout } from '../layouts/ModeratorLayout';
-import UserDoctorManagement from '../../../components/moderator_interface/UserDoctorManagement/UserDoctorManagement';
+import UserDoctorManagement from './UserDoctorManagement';
 
 /**
  * ModeratorDashboardPage - Main entry point for moderator interface
