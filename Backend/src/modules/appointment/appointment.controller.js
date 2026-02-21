@@ -23,4 +23,16 @@ const createAppointment = async (req, res, next) => {
   }
 };
 
-module.exports = { createAppointment };
+const getMyAppointments = async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find({
+      bookedBy: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    return sendSuccess(res, 200, "Appointments fetched successfully", appointments);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createAppointment, getMyAppointments };
