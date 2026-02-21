@@ -52,4 +52,23 @@ const login = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login };
+const getCurrentUser = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+
+    if (!user) {
+      return sendError(res, 404, "User not found");
+    }
+
+    return sendSuccess(res, 200, "User fetched successfully", {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { register, login, getCurrentUser };
