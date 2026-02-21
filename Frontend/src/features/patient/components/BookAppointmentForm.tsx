@@ -7,38 +7,62 @@ export interface BookAppointmentFormProps {
   onSuccess: (newAppointmentData: any) => void;
 }
 
-/* 🔥 MOCK LOGGED-IN USER (replace with auth context later) */
-const loggedInUser = "Rajesh";
-
 export default function BookAppointmentForm({
   onClose,
   onSuccess,
 }: BookAppointmentFormProps) {
   const [appointmentType, setAppointmentType] = useState("in-person");
   const [forOther, setForOther] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
 
     const doctorRaw = formData.get("doctor")?.toString() || "";
-    const [name, specialty] = doctorRaw.split(" - ");
+    const [doctorName, specialty] = doctorRaw.split(" - ");
+    const date = formData.get("date")?.toString() || "";
+    const time = formData.get("time")?.toString() || "";
+    const otherPatientName = formData.get("otherPatientName")?.toString() || "";
+    const relation = formData.get("relation")?.toString() || "";
 
-    const newAppointmentData = {
-      patientName: forOther
-        ? formData.get("otherPatientName")
-        : loggedInUser,
-      relation: forOther ? formData.get("relation") : "Self",
-      doctorName: name || "Unknown Doctor",
-      specialty: specialty || "Specialist",
-      type: appointmentType,
-      date: formData.get("date"),
-      time: formData.get("time"),
-      reason: "General Consultation",
-    };
+    const token = localStorage.getItem("token");
 
-    onSuccess(newAppointmentData);
+    setLoading(true);
+    try {
+      const response = await fetch("http://localhost:5002/api/appointments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          doctorName: doctorName || "Unknown Doctor",
+          specialty: specialty || "Specialist",
+          type: appointmentType,
+          date,
+          time,
+          relation: forOther ? relation : "Self",
+          bookedForName: forOther ? otherPatientName : null,
+          reason: "General Consultation",
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!data.success) {
+        alert(data.message || "Booking failed");
+        return;
+      }
+
+      onSuccess(data.data);
+      onClose();
+    } catch {
+      alert("Could not connect to server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -69,7 +93,7 @@ export default function BookAppointmentForm({
           {/* Logged-in user display */}
           <div className="flex items-center justify-between border border-gray-300 rounded-lg px-4 py-2.5">
             <span className="text-sm text-gray-800">
-              {forOther ? "Booking for Someone Else" : loggedInUser}
+              {forOther ? "Booking for Someone Else" : "My Account"}
             </span>
 
             <button
@@ -198,9 +222,10 @@ export default function BookAppointmentForm({
         {/* SUBMIT */}
         <button
           type="submit"
-          className="w-full bg-teal-500 text-white py-3 rounded-lg font-medium hover:bg-teal-600 transition"
+          disabled={loading}
+          className="w-full bg-teal-500 text-white py-3 rounded-lg font-medium hover:bg-teal-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          Confirm Booking
+          {loading ? "Booking..." : "Confirm Booking"}
         </button>
       </form>
     </>
