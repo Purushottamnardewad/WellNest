@@ -2,6 +2,7 @@ import { Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './features/doctor/pages/DashboardPage';
 import AppointmentsPage from './features/doctor/pages/AppointmentsPage';
 import PrescriptionsPage from './features/doctor/pages/PrescriptionsPage';
@@ -55,8 +56,9 @@ function App() {
   return (
     <AuthProvider>
       <Routes>
-        {/* Public Route: Login Page */}
+        {/* Public Routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
         {/* Protected Doctor Routes with Layout */}
         <Route 
