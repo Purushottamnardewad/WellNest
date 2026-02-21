@@ -20,6 +20,8 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use("/api/auth", require("./modules/auth/auth.routes"));
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
