@@ -42,9 +42,6 @@ export function ModeratorSidebarProvider({ children }: { children: React.ReactNo
  * to maintain structural consistency with Doctor/Patient layouts.
  */
 export function ModeratorSidebar() {
-  const location = useLocation();
-  const { isCollapsed, setIsCollapsed } = useModeratorSidebar();
-
   return (
     <div className="hidden">
       {/* 
