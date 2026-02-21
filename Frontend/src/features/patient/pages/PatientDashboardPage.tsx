@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Link } from "react-router-dom";
 import { PatientLayout } from "../layouts/PatientLayout";
 import { StatsCard } from "../components/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
@@ -112,14 +112,17 @@ function DashboardContent() {
 
         {/* Appointments and Queue Status */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Upcoming Appointments - Left (2 columns) */}
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">Upcoming Appointments</h2>
-              <a href="/patient/appointments" className="text-sm text-primary hover:underline">
+              <Link
+                to="/patient/appointments"
+                className="text-sm text-primary hover:underline"
+              >
                 View all →
-              </a>
+              </Link>
             </div>
+
             <div className="space-y-3">
               {upcomingAppointments.map((appointment, index) => (
                 <AppointmentCard
@@ -135,7 +138,6 @@ function DashboardContent() {
             </div>
           </div>
 
-          {/* Queue Status - Right (1 column) */}
           <div>
             <h2 className="text-xl font-semibold mb-4">Queue Status</h2>
             <QueueStatus
@@ -149,17 +151,21 @@ function DashboardContent() {
 
         {/* Reminders and Family Members */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Today's Reminders - Left */}
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold flex items-center gap-2">
                 <Bell className="h-5 w-5" />
                 Today's Reminders
               </h2>
-              <a href="/patient/reminders" className="text-sm text-primary hover:underline">
+
+              <Link
+                to="/patient/reminders"
+                className="text-sm text-primary hover:underline"
+              >
                 View all →
-              </a>
+              </Link>
             </div>
+
             <div className="p-4 rounded-xl bg-card border shadow-card">
               {todayReminders.map((reminder, index) => (
                 <ReminderItem
@@ -173,14 +179,18 @@ function DashboardContent() {
             </div>
           </div>
 
-          {/* Family Members - Right */}
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">Family Members</h2>
-              <a href="/patient/family" className="text-sm text-primary hover:underline">
+
+              <Link
+                to="/patient/family"
+                className="text-sm text-primary hover:underline"
+              >
                 Manage →
-              </a>
+              </Link>
             </div>
+
             <div className="space-y-3">
               {familyMembers.map((member, index) => (
                 <FamilyMemberCard
@@ -204,10 +214,8 @@ function DashboardContent() {
 export default function PatientDashboardPage() {
   return (
     <Routes>
-      {/* Default redirect from /patient to /patient/dashboard */}
       <Route path="/" element={<Navigate to="/patient/dashboard" replace />} />
-      
-      {/* Patient sub-routes */}
+
       <Route path="/dashboard" element={<DashboardContent />} />
       <Route path="/appointments" element={<AppointmentsPage />} />
       <Route path="/prescriptions" element={<PrescriptionsPage />} />
@@ -215,8 +223,7 @@ export default function PatientDashboardPage() {
       <Route path="/queue" element={<QueuePage />} />
       <Route path="/reminders" element={<RemindersPage />} />
       <Route path="/family" element={<FamilyPage />} />
-      
-      {/* Catch-all for unknown patient routes */}
+
       <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
     </Routes>
   );
