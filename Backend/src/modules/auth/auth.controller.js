@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const User = require("../users/user.model");
+const { generateToken } = require("../../utils/jwt");
 const { sendSuccess, sendError } = require("../../utils/response");
 
 const register = async (req, res, next) => {
@@ -21,4 +22,34 @@ const register = async (req, res, next) => {
   }
 };
 
-module.exports = { register };
+const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return sendError(res, 401, "Invalid email or password");
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return sendError(res, 401, "Invalid email or password");
+    }
+
+    const token = generateToken({ id: user._id, role: user.role });
+
+    return sendSuccess(res, 200, "Login successful", {
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { register, login };
