@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocation } from "react-router-dom";
 
 export interface BookAppointmentFormProps {
   onClose: () => void;
@@ -11,15 +12,27 @@ export default function BookAppointmentForm({
   onClose,
   onSuccess,
 }: BookAppointmentFormProps) {
+
+  /* ================= ROUTE STATE (🔥 PREFILL DATA) ================= */
+  const location = useLocation();
+  const prefillPatient = location.state?.prefillPatient || "";
+  const prefillRelation = location.state?.relation || "";
+
+  /* ================= STATE ================= */
+
   const [appointmentType, setAppointmentType] = useState("in-person");
-  const [forOther, setForOther] = useState(false);
+
+  // If redirected from Family → auto enable "For Others"
+  const [forOther, setForOther] = useState(!!prefillPatient);
+
+  const [otherPatientName, setOtherPatientName] = useState(prefillPatient);
+  const [relationValue, setRelationValue] = useState(prefillRelation);
+
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
 
-  // 🔵 TODAY DATE
   const today = new Date().toISOString().split("T")[0];
 
-  // 🔥 REALISTIC CLINIC TIME SLOTS
   const ALL_TIME_SLOTS = [
     "09:00 AM",
     "09:30 AM",
@@ -40,7 +53,8 @@ export default function BookAppointmentForm({
     "06:00 PM",
   ];
 
-  // 🔴 Disable past time slots if today is selected
+  /* ================= SMART TIME FILTER ================= */
+
   const getAvailableSlots = () => {
     if (selectedDate !== today) return ALL_TIME_SLOTS;
 
@@ -60,8 +74,13 @@ export default function BookAppointmentForm({
     });
   };
 
+  const availableSlots = getAvailableSlots();
+
+  /* ================= SUBMIT ================= */
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     const form = e.currentTarget;
     const formData = new FormData(form);
 
@@ -69,11 +88,7 @@ export default function BookAppointmentForm({
     const [doctorName, specialty] = doctorRaw.split(" - ");
     const date = formData.get("date")?.toString() || "";
     const time = formData.get("time")?.toString() || "";
-    const otherPatientName =
-      formData.get("otherPatientName")?.toString() || "";
-    const relation = formData.get("relation")?.toString() || "";
 
-    // 🔴 EXTRA SAFETY
     if (date < today) {
       alert("Past dates are not allowed.");
       return;
@@ -82,6 +97,7 @@ export default function BookAppointmentForm({
     const token = localStorage.getItem("token");
 
     setLoading(true);
+
     try {
       const response = await fetch(
         "http://localhost:5002/api/appointments",
@@ -97,7 +113,7 @@ export default function BookAppointmentForm({
             type: appointmentType,
             date,
             time,
-            relation: forOther ? relation : "Self",
+            relation: forOther ? relationValue : "Self",
             bookedForName: forOther ? otherPatientName : null,
             reason: "General Consultation",
           }),
@@ -113,6 +129,7 @@ export default function BookAppointmentForm({
 
       onSuccess(data.data);
       onClose();
+
     } catch {
       alert("Could not connect to server. Please try again.");
     } finally {
@@ -120,7 +137,7 @@ export default function BookAppointmentForm({
     }
   };
 
-  const availableSlots = getAvailableSlots();
+  /* ================= UI ================= */
 
   return (
     <>
@@ -134,10 +151,7 @@ export default function BookAppointmentForm({
             Select a patient, doctor, date, and time
           </p>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 text-gray-400 hover:text-gray-600"
-        >
+        <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -151,7 +165,7 @@ export default function BookAppointmentForm({
 
           <div className="flex items-center justify-between border border-gray-300 rounded-lg px-4 py-2.5">
             <span className="text-sm text-gray-800">
-              {forOther ? "Booking for Someone Else" : "My Account"}
+              {forOther ? otherPatientName || "Booking for Someone Else" : "My Account"}
             </span>
 
             <button
@@ -164,11 +178,14 @@ export default function BookAppointmentForm({
           </div>
         </div>
 
+        {/* 🔥 AUTO PREFILLED IF REDIRECTED */}
         {forOther && (
           <>
             <input
               required
               name="otherPatientName"
+              value={otherPatientName}
+              onChange={(e) => setOtherPatientName(e.target.value)}
               placeholder="Patient Name"
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
             />
@@ -176,6 +193,8 @@ export default function BookAppointmentForm({
             <select
               required
               name="relation"
+              value={relationValue}
+              onChange={(e) => setRelationValue(e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
             >
               <option value="">Relation...</option>
@@ -235,7 +254,7 @@ export default function BookAppointmentForm({
           className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
         />
 
-        {/* 🔥 SMART TIME SLOTS */}
+        {/* TIME */}
         <select
           required
           name="time"
