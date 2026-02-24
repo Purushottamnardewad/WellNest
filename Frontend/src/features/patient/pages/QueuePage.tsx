@@ -1,185 +1,278 @@
+import { useState, useEffect } from "react";
 import { PatientLayout } from "../layouts/PatientLayout";
-import { RefreshCw, Clock, Users, MapPin, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  RefreshCw,
+  Clock,
+  Users,
+  MapPin,
+  AlertCircle,
+  CheckCircle2,
+  Plus,
+} from "lucide-react";
+
+type QueueStatus = "waiting" | "next";
+
+interface QueueItem {
+  id: number;
+  department: string;
+  doctor: string;
+  location: string;
+  position: number;
+  totalWaiting: number;
+  estimatedWait: number;
+  ticketTime: string;
+  status: QueueStatus;
+}
 
 export default function QueuePage() {
-  const activeQueues = [
-    {
-      id: 1,
-      position: 3,
-      department: "Cardiology",
-      location: "Building A, Floor 2",
-      estimatedWait: "~25 mins",
-      totalWaiting: 12,
-      ticketTime: "9:15 AM",
-      ticketId: "Q-2024-1234",
-      status: "waiting" as const,
-    },
-    {
-      id: 2,
-      position: 1,
-      department: "Laboratory",
-      location: "Building B, Ground Floor",
-      estimatedWait: "~5 mins",
-      totalWaiting: 8,
-      ticketTime: "8:45 AM",
-      ticketId: "Q-2024-1180",
-      status: "next" as const,
-    },
-  ];
+  // ================= MOCK DEPT + DOCTOR =================
+  const departmentDoctors: Record<string, string[]> = {
+    Cardiology: ["Dr. Mehta", "Dr. Sharma"],
+    Neurology: ["Dr. Iyer", "Dr. Rao"],
+    Laboratory: ["Dr. Khan"],
+  };
 
-  const completedToday = [
+  // ================= STATE =================
+  const [activeQueues, setActiveQueues] = useState<QueueItem[]>([]);
+  const [completedToday, setCompletedToday] = useState([
     {
-      id: 1,
+      id: 10,
       department: "Pharmacy",
       location: "Building A, Ground Floor",
       time: "8:00 AM",
     },
-  ];
+  ]);
 
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [selectedDept, setSelectedDept] = useState("");
+  const [selectedDoctor, setSelectedDoctor] = useState("");
+
+  // ================= REALTIME SIMULATION =================
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveQueues((prev) =>
+        prev.map((q) => {
+          const newPos = q.position > 0 ? q.position - 1 : 0;
+
+          return {
+            ...q,
+            position: newPos,
+            estimatedWait: Math.max(0, q.estimatedWait - 2),
+            status: newPos <= 1 ? "next" : "waiting",
+          };
+        })
+      );
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // ================= HANDLERS =================
+
+  const handleRefresh = () => {
+    setActiveQueues((prev) =>
+      prev.map((q) => ({
+        ...q,
+        estimatedWait: q.position * 5,
+      }))
+    );
+  };
+
+  const handleLeaveQueue = (id: number) => {
+    const queue = activeQueues.find((q) => q.id === id);
+    if (!queue) return;
+
+    setActiveQueues((prev) => prev.filter((q) => q.id !== id));
+
+    setCompletedToday((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        department: queue.department,
+        location: queue.location,
+        time: queue.ticketTime,
+      },
+    ]);
+  };
+
+  const handleCreateQueue = () => {
+    if (!selectedDept || !selectedDoctor) return;
+
+    const newQueue: QueueItem = {
+      id: Date.now(),
+      department: selectedDept,
+      doctor: selectedDoctor,
+      location: "Building C, Floor 1",
+      position: activeQueues.length + 1,
+      totalWaiting: 5,
+      estimatedWait: (activeQueues.length + 1) * 5,
+      ticketTime: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      status: "waiting",
+    };
+
+    setActiveQueues((prev) => [...prev, newQueue]);
+
+    setSelectedDept("");
+    setSelectedDoctor("");
+    setIsCreateOpen(false);
+  };
+
+  // ================= UI =================
   return (
     <PatientLayout>
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 mb-6">
+        {/* HEADER */}
+        <div className="flex justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Queue Status</h1>
-            <p className="text-gray-500 mt-1">Track your position in waiting queues</p>
+            <h1 className="text-3xl font-bold">Queue Status</h1>
+            <p className="text-gray-500">
+              Track your position in waiting queues
+            </p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 text-teal-600 bg-teal-50 rounded-lg text-sm font-medium hover:bg-teal-100 transition-colors">
+
+          <button
+            onClick={handleRefresh}
+            className="flex items-center gap-2 px-4 py-2 text-teal-600 bg-teal-50 rounded-lg"
+          >
             <RefreshCw className="h-4 w-4" />
             Refresh
           </button>
         </div>
 
-        {/* Active Queues */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Active Queues</h2>
-          <div className="space-y-6">
-            {activeQueues.map((queue) => (
-              <div key={queue.id} className="bg-white rounded-xl border shadow-sm overflow-hidden">
-                {/* Next in line alert */}
-                {queue.status === "next" && (
-                  <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 flex items-center gap-2">
-                    <AlertCircle className="h-5 w-5 text-amber-600" />
-                    <p className="text-amber-800 font-medium">Please proceed to the counter!</p>
-                  </div>
-                )}
-
-                <div className="p-6">
-                  <div className="flex items-start gap-6">
-                    {/* Position Badge */}
-                    <div
-                      className={`rounded-2xl p-6 flex flex-col items-center justify-center min-w-[120px] ${
-                        queue.status === "next"
-                          ? "bg-orange-500"
-                          : "bg-teal-500"
-                      }`}
-                    >
-                      <div className="text-white text-4xl font-bold mb-1">
-                        #{queue.position}
-                      </div>
-                      <div className="text-white/90 text-sm">Position</div>
-                    </div>
-
-                    {/* Queue Details */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4 mb-4">
-                        <div>
-                          <h3 className="text-xl font-bold text-gray-900 mb-1">
-                            {queue.department}
-                          </h3>
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <MapPin className="h-4 w-4" />
-                            {queue.location}
-                          </div>
-                        </div>
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                            queue.status === "next"
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-blue-100 text-blue-700"
-                          }`}
-                        >
-                          {queue.status === "next" ? "You're Next!" : "Waiting"}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-6 mb-4">
-                        <div>
-                          <div className="flex items-center gap-2 text-sm text-gray-500 mb-1">
-                            <Clock className="h-4 w-4" />
-                            Est. Wait
-                          </div>
-                          <div className="text-lg font-bold text-gray-900">
-                            {queue.estimatedWait}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2 text-sm text-gray-500 mb-1">
-                            <Users className="h-4 w-4" />
-                            Total Waiting
-                          </div>
-                          <div className="text-lg font-bold text-gray-900">
-                            {queue.totalWaiting}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2 text-sm text-gray-500 mb-1">
-                            <Clock className="h-4 w-4" />
-                            Ticket Time
-                          </div>
-                          <div className="text-lg font-bold text-gray-900">
-                            {queue.ticketTime}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-4 border-t">
-                        <p className="text-sm text-gray-500">
-                          Ticket ID: {queue.ticketId}
-                        </p>
-                        <button className="px-4 py-2 text-red-600 border border-red-300 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors">
-                          Leave Queue
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* CREATE QUEUE BUTTON */}
+        <div
+          onClick={() => setIsCreateOpen((p) => !p)}
+          className="mb-4 cursor-pointer border-2 border-dashed rounded-xl p-6 flex items-center justify-center gap-3 hover:bg-gray-50"
+        >
+          <Plus className="h-6 w-6 text-teal-600" />
+          Create New Queue
         </div>
 
-        {/* Completed Today */}
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Completed Today</h2>
-          <div className="space-y-3">
-            {completedToday.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-xl border shadow-sm p-6 flex items-center justify-between"
+        {/* CREATE CARD */}
+        {isCreateOpen && (
+          <div className="bg-white border rounded-xl p-6 mb-8 shadow-sm">
+            <h3 className="font-bold mb-4">Join Queue</h3>
+
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <select
+                value={selectedDept}
+                onChange={(e) => {
+                  setSelectedDept(e.target.value);
+                  setSelectedDoctor("");
+                }}
+                className="border rounded-lg px-3 py-2"
               >
-                <div className="flex items-center gap-4">
-                  <div className="bg-green-100 rounded-full p-3">
-                    <CheckCircle2 className="h-6 w-6 text-green-600" />
-                  </div>
+                <option value="">Select Department</option>
+                {Object.keys(departmentDoctors).map((dept) => (
+                  <option key={dept}>{dept}</option>
+                ))}
+              </select>
+
+              <select
+                value={selectedDoctor}
+                onChange={(e) => setSelectedDoctor(e.target.value)}
+                className="border rounded-lg px-3 py-2"
+                disabled={!selectedDept}
+              >
+                <option value="">Select Doctor</option>
+                {selectedDept &&
+                  departmentDoctors[selectedDept].map((doc) => (
+                    <option key={doc}>{doc}</option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={handleCreateQueue}
+                className="px-4 py-2 bg-teal-600 text-white rounded-lg"
+              >
+                Join Queue
+              </button>
+
+              <button
+                onClick={() => setIsCreateOpen(false)}
+                className="px-4 py-2 border rounded-lg"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ACTIVE QUEUES */}
+        <div className="space-y-6">
+          {activeQueues.map((queue) => (
+            <div
+              key={queue.id}
+              className="bg-white rounded-xl border shadow-sm p-6 flex gap-6"
+            >
+              <div
+                className={`rounded-2xl p-6 min-w-[110px] flex flex-col items-center ${
+                  queue.status === "next"
+                    ? "bg-orange-500"
+                    : "bg-teal-500"
+                }`}
+              >
+                <div className="text-white text-3xl font-bold">
+                  #{queue.position}
+                </div>
+                <div className="text-white/90 text-sm">Position</div>
+              </div>
+
+              <div className="flex-1">
+                <div className="flex justify-between">
                   <div>
-                    <h3 className="font-bold text-gray-900 mb-1">
-                      {item.department}
+                    <h3 className="font-bold text-lg">
+                      {queue.department} — {queue.doctor}
                     </h3>
                     <p className="text-sm text-gray-600">
-                      {item.location} • {item.time}
+                      {queue.location}
                     </p>
                   </div>
+
+                  <button
+                    onClick={() => handleLeaveQueue(queue.id)}
+                    className="px-4 py-2 text-red-600 border border-red-300 rounded-lg"
+                  >
+                    Leave Queue
+                  </button>
                 </div>
-                <span className="inline-block px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700">
-                  Completed
-                </span>
+
+                <div className="mt-4 flex gap-6 text-sm">
+                  <span>~{queue.estimatedWait} mins</span>
+                  <span>Total Waiting: {queue.totalWaiting}</span>
+                  <span>{queue.ticketTime}</span>
+                </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
+
+        {/* COMPLETED */}
+        <div className="mt-10">
+          <h2 className="text-xl font-bold mb-4">Completed Today</h2>
+
+          {completedToday.map((item) => (
+            <div
+              key={item.id}
+              className="bg-white rounded-xl border shadow-sm p-6 flex justify-between"
+            >
+              <div>
+                <h3 className="font-bold">{item.department}</h3>
+                <p className="text-sm text-gray-600">
+                  {item.location} • {item.time}
+                </p>
+              </div>
+
+              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+                Completed
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </PatientLayout>
