@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { PatientLayout } from "../layouts/PatientLayout";
 import { StatsCard } from "../components/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
@@ -73,13 +74,34 @@ const familyMembers = [
 
 // Dashboard content component
 function DashboardContent() {
+  const [userName, setUserName] = useState("User");
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+
+    if (storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        if (parsedUser?.name) {
+          setUserName(parsedUser.name);
+        }
+      } catch (error) {
+        console.error("Invalid user data in localStorage");
+      }
+    }
+  }, []);
+
   return (
     <PatientLayout>
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Greeting Header */}
         <div>
-          <h1 className="text-3xl font-bold">Good Morning, Rajesh 👋</h1>
-          <p className="text-muted-foreground mt-1">Here's your health overview for today</p>
+          <h1 className="text-3xl font-bold">
+            Good Morning, {userName} 👋
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Here's your health overview for today
+          </p>
         </div>
 
         {/* Stats Cards Grid */}
@@ -114,7 +136,9 @@ function DashboardContent() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">Upcoming Appointments</h2>
+              <h2 className="text-xl font-semibold">
+                Upcoming Appointments
+              </h2>
               <Link
                 to="/patient/appointments"
                 className="text-sm text-primary hover:underline"
@@ -139,7 +163,9 @@ function DashboardContent() {
           </div>
 
           <div>
-            <h2 className="text-xl font-semibold mb-4">Queue Status</h2>
+            <h2 className="text-xl font-semibold mb-4">
+              Queue Status
+            </h2>
             <QueueStatus
               position={3}
               totalWaiting={12}
@@ -181,7 +207,9 @@ function DashboardContent() {
 
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">Family Members</h2>
+              <h2 className="text-xl font-semibold">
+                Family Members
+              </h2>
 
               <Link
                 to="/patient/family"
@@ -215,7 +243,6 @@ export default function PatientDashboardPage() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/patient/dashboard" replace />} />
-
       <Route path="/dashboard" element={<DashboardContent />} />
       <Route path="/appointments" element={<AppointmentsPage />} />
       <Route path="/prescriptions" element={<PrescriptionsPage />} />
@@ -223,7 +250,6 @@ export default function PatientDashboardPage() {
       <Route path="/queue" element={<QueuePage />} />
       <Route path="/reminders" element={<RemindersPage />} />
       <Route path="/family" element={<FamilyPage />} />
-
       <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
     </Routes>
   );
