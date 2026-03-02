@@ -25,14 +25,11 @@ export function AppointmentCard({
   status,
 }: AppointmentCardProps) {
   return (
-    <div className="p-4 rounded-xl bg-card border border-border shadow-card hover:shadow-card-hover transition-all duration-300">
+    <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-card hover:shadow-card-hover transition-all duration-300">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full gradient-primary flex items-center justify-center">
+        <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
           <span className="text-sm font-semibold text-primary-foreground">
-            {doctor
-              .split(" ")
-              .map((n) => n[0])
-              .join("")}
+            {doctor.split(" ").map((n) => n[0]).join("")}
           </span>
         </div>
 
@@ -42,6 +39,7 @@ export function AppointmentCard({
               <h4 className="font-semibold text-foreground">{doctor}</h4>
               <p className="text-sm text-muted-foreground">{specialty}</p>
             </div>
+
             <span
               className={cn(
                 "px-2.5 py-1 rounded-full text-xs font-medium capitalize",
@@ -57,10 +55,12 @@ export function AppointmentCard({
               <Calendar className="h-3.5 w-3.5" />
               {date}
             </span>
+
             <span className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               {time}
             </span>
+
             <span className="flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5" />
               {location}

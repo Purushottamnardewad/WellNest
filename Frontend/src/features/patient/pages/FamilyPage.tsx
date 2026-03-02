@@ -5,21 +5,14 @@ import {
   Plus,
   Phone,
   Mail,
-  CheckCircle2,
-  AlertCircle,
   MoreVertical,
-  Calendar,
-  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddFamilyMemberForm } from "../components/AddFamilyMemberForm";
 
 export default function FamilyPage() {
-
   const navigate = useNavigate();
-
   const [isFamilyOpen, setIsFamilyOpen] = useState(false);
-
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
   const toggleRecords = (id: number) => {
@@ -64,28 +57,6 @@ export default function FamilyPage() {
       phone: "+91 98765 43211",
       email: "ananya.sharma@email.com",
     },
-    {
-      id: 3,
-      name: "Arjun Sharma",
-      initials: "AS",
-      relation: "Son",
-      age: 12,
-      healthStatus: "healthy" as const,
-      bloodGroup: "A+",
-      phone: "+91 98765 43212",
-      email: undefined,
-    },
-    {
-      id: 4,
-      name: "Ramesh Sharma",
-      initials: "RS",
-      relation: "Father",
-      age: 72,
-      healthStatus: "attention" as const,
-      bloodGroup: "B+",
-      phone: "+91 98765 43213",
-      email: "ramesh.sharma@email.com",
-    },
   ];
 
   return (
@@ -95,17 +66,17 @@ export default function FamilyPage() {
         {/* HEADER */}
         <div className="flex items-start justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <h1 className="text-3xl font-bold text-foreground">
               Family Members
             </h1>
-            <p className="text-gray-500 mt-1">
+            <p className="text-muted-foreground mt-1">
               Manage and monitor your family's health
             </p>
           </div>
 
           <button
             onClick={() => setIsFamilyOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-medium hover:bg-teal-600 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition"
           >
             <Plus className="h-4 w-4" />
             Add Family Member
@@ -117,25 +88,25 @@ export default function FamilyPage() {
           {familyMembers.map((member) => (
             <div
               key={member.id}
-              className="bg-white rounded-xl border shadow-sm p-6"
+              className="bg-card text-card-foreground rounded-xl border border-border shadow-sm p-6"
             >
               {/* HEADER */}
               <div className="flex items-start gap-4 mb-4">
-                <div className="bg-teal-500 rounded-xl w-16 h-16 flex items-center justify-center">
-                  <span className="text-white font-bold text-lg">
+                <div className="bg-primary rounded-xl w-16 h-16 flex items-center justify-center">
+                  <span className="text-primary-foreground font-bold text-lg">
                     {member.initials}
                   </span>
                 </div>
 
                 <div className="flex-1">
                   <div className="flex justify-between mb-1">
-                    <h3 className="text-lg font-bold text-gray-900">
+                    <h3 className="text-lg font-bold text-foreground">
                       {member.name}
                     </h3>
-                    <MoreVertical className="h-5 w-5 text-gray-400" />
+                    <MoreVertical className="h-5 w-5 text-muted-foreground" />
                   </div>
 
-                  <p className="text-sm text-gray-600 mb-2">
+                  <p className="text-sm text-muted-foreground mb-2">
                     {member.relation} • {member.age} years
                   </p>
 
@@ -144,17 +115,15 @@ export default function FamilyPage() {
                       className={cn(
                         "px-3 py-1 rounded-full text-xs font-medium",
                         member.healthStatus === "healthy" &&
-                          "bg-green-100 text-green-700",
+                          "bg-success/10 text-success",
                         member.healthStatus === "monitoring" &&
-                          "bg-amber-100 text-amber-700",
-                        member.healthStatus === "attention" &&
-                          "bg-red-100 text-red-700"
+                          "bg-warning/10 text-warning"
                       )}
                     >
                       {member.healthStatus}
                     </span>
 
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-accent text-accent-foreground">
                       Blood: {member.bloodGroup}
                     </span>
                   </div>
@@ -162,30 +131,29 @@ export default function FamilyPage() {
               </div>
 
               {/* CONTACT */}
-              <div className="space-y-2 mb-4 pb-4 border-b">
-                <div className="flex items-center gap-2 text-sm text-gray-700">
-                  <Phone className="h-4 w-4 text-gray-400" />
+              <div className="space-y-2 mb-4 pb-4 border-b border-border">
+                <div className="flex items-center gap-2 text-sm text-foreground">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
                   {member.phone}
                 </div>
 
-                <div className="flex items-center gap-2 text-sm text-gray-700">
-                  <Mail className="h-4 w-4 text-gray-400" />
+                <div className="flex items-center gap-2 text-sm text-foreground">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
                   {member.email || "-"}
                 </div>
               </div>
 
               {/* ACTIONS */}
-              <div className="flex gap-3 pt-4 border-t">
+              <div className="flex gap-3 pt-4 border-t border-border">
                 <button
                   onClick={() => toggleRecords(member.id)}
-                  className="flex-1 px-4 py-2 text-teal-600 bg-teal-50 rounded-lg text-sm font-medium hover:bg-teal-100"
+                  className="flex-1 px-4 py-2 text-primary bg-primary/10 rounded-lg text-sm font-medium hover:bg-primary/20"
                 >
                   {selectedMemberId === member.id
                     ? "Hide Records"
                     : "View Records"}
                 </button>
 
-                {/* 🔥 REDIRECT WITH PREFILL DATA */}
                 <button
                   onClick={() =>
                     navigate("/patient/appointments", {
@@ -196,7 +164,7 @@ export default function FamilyPage() {
                       },
                     })
                   }
-                  className="flex-1 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50"
+                  className="flex-1 px-4 py-2 text-foreground border border-border rounded-lg text-sm font-medium hover:bg-muted"
                 >
                   Book Appointment
                 </button>
@@ -204,23 +172,35 @@ export default function FamilyPage() {
 
               {/* EXPANDED RECORD CARD */}
               {selectedMemberId === member.id && (
-                <div className="mt-6 p-5 rounded-xl border bg-slate-50">
-                  <h4 className="text-sm font-semibold mb-4">
+                <div className="mt-6 p-5 rounded-xl bg-muted/40 border border-border">
+                  <h4 className="text-sm font-semibold text-foreground mb-4">
                     Patient Records (Editable)
                   </h4>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <input defaultValue={member.name} className="px-3 py-2 border rounded-lg text-sm" />
-                    <input defaultValue={member.relation} className="px-3 py-2 border rounded-lg text-sm" />
-                    <input defaultValue={member.phone} className="px-3 py-2 border rounded-lg text-sm" />
-                    <input defaultValue={member.bloodGroup} className="px-3 py-2 border rounded-lg text-sm" />
+                    <input
+                      defaultValue={member.name}
+                      className="px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm"
+                    />
+                    <input
+                      defaultValue={member.relation}
+                      className="px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm"
+                    />
+                    <input
+                      defaultValue={member.phone}
+                      className="px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm"
+                    />
+                    <input
+                      defaultValue={member.bloodGroup}
+                      className="px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm"
+                    />
                   </div>
 
                   <div className="flex justify-end gap-3 mt-4">
-                    <button className="px-4 py-2 text-sm border rounded-lg">
+                    <button className="px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted">
                       Cancel
                     </button>
-                    <button className="px-4 py-2 text-sm bg-teal-500 text-white rounded-lg">
+                    <button className="px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:opacity-90">
                       Save Changes
                     </button>
                   </div>
@@ -238,7 +218,7 @@ export default function FamilyPage() {
           onClick={() => setIsFamilyOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 relative mx-4"
+            className="bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-lg p-6 relative mx-4 border border-border"
             onClick={(e) => e.stopPropagation()}
           >
             <AddFamilyMemberForm onClose={() => setIsFamilyOpen(false)} />

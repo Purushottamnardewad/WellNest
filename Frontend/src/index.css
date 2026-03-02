@@ -2,41 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================= */
+/* LIGHT MODE (DEFAULT) */
+/* ============================= */
 :root {
   --background: 0 0% 100%;
   --foreground: 222.2 84% 4.9%;
+
   --card: 0 0% 100%;
   --card-foreground: 222.2 84% 4.9%;
+
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
+
   --primary: 142.1 76.2% 36.3%;
   --primary-foreground: 355.7 100% 97.3%;
+
   --secondary: 210 40% 98%;
   --secondary-foreground: 222.2 84% 4.9%;
+
   --muted: 210 40% 98%;
   --muted-foreground: 215.4 16.3% 46.9%;
+
   --accent: 210 40% 98%;
   --accent-foreground: 222.2 84% 4.9%;
+
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
+
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
   --ring: 142.1 76.2% 36.3%;
+
   --radius: 0.5rem;
 }
 
+/* ============================= */
+/* DARK MODE */
+/* ============================= */
+.dark {
+  --background: 222.2 47% 11%;
+  --foreground: 210 40% 98%;
+
+  --card: 222.2 47% 15%;
+  --card-foreground: 210 40% 98%;
+
+  --popover: 222.2 47% 15%;
+  --popover-foreground: 210 40% 98%;
+
+  --primary: 142.1 70% 45%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 217 33% 20%;
+  --secondary-foreground: 210 40% 98%;
+
+  --muted: 217 33% 20%;
+  --muted-foreground: 215 20% 65%;
+
+  --accent: 217 33% 20%;
+  --accent-foreground: 210 40% 98%;
+
+  --destructive: 0 62% 35%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 217 33% 25%;
+  --input: 217 33% 25%;
+  --ring: 142.1 70% 45%;
+}
+
+/* ============================= */
+/* BASE STYLES */
+/* ============================= */
 * {
-  border-color: hsl(var(--border));
+  @apply border-border;
 }
 
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
+
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
+
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Smooth theme transition */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 #root {
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
 }

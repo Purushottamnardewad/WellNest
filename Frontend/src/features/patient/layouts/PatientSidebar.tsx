@@ -56,20 +56,14 @@ export function PatientSidebarProvider({ children }: { children: React.ReactNode
 
 export function PatientSidebar() {
   const location = useLocation();
-  const navigate = useNavigate(); // ✅ navigation added
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const { isCollapsed, setIsCollapsed } = usePatientSidebar();
 
-  /* ===== LOGOUT HANDLER ===== */
   const handleLogout = () => {
-    // 🔥 remove stored auth (edit keys if your app uses different names)
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-
-    // close sidebar on mobile
     setIsOpen(false);
-
-    // redirect to login
     navigate("/login", { replace: true });
   };
 
@@ -78,7 +72,7 @@ export function PatientSidebar() {
       {/* MOBILE MENU BUTTON */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-white shadow-md lg:hidden"
+        className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-card border border-border shadow-sm lg:hidden"
       >
         {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
@@ -86,7 +80,7 @@ export function PatientSidebar() {
       {/* MOBILE OVERLAY */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -94,26 +88,28 @@ export function PatientSidebar() {
       {/* SIDEBAR */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-full bg-white border-r border-slate-200 z-40 transition-all duration-300 flex flex-col",
+          "fixed left-0 top-0 h-full bg-card border-r border-border z-40 transition-all duration-300 flex flex-col",
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           isCollapsed ? "w-20" : "w-64"
         )}
       >
-        {/* ===== HEADER ===== */}
-        <div className="flex items-center gap-3 px-4 py-5 border-b border-slate-100">
-          <div className="h-10 w-10 rounded-lg bg-emerald-500 flex items-center justify-center text-white">
+        {/* HEADER */}
+        <div className="flex items-center gap-3 px-4 py-5 border-b border-border">
+          <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
             <Stethoscope className="h-5 w-5" />
           </div>
 
           {!isCollapsed && (
             <div>
-              <h2 className="font-semibold text-slate-800">WellNest</h2>
-              <p className="text-xs text-slate-400">Patient Portal</p>
+              <h2 className="font-semibold text-foreground">WellNest</h2>
+              <p className="text-xs text-muted-foreground">
+                Patient Portal
+              </p>
             </div>
           )}
         </div>
 
-        {/* ===== NAVIGATION ===== */}
+        {/* NAVIGATION */}
         <nav className="flex-1 px-3 py-4 space-y-1">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
@@ -126,8 +122,8 @@ export function PatientSidebar() {
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
                   isActive
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "text-slate-600 hover:bg-slate-50",
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted",
                   isCollapsed && "justify-center px-0"
                 )}
               >
@@ -138,11 +134,11 @@ export function PatientSidebar() {
           })}
         </nav>
 
-        {/* ===== FOOTER ===== */}
-        <div className="border-t border-slate-100 p-3 space-y-2">
+        {/* FOOTER */}
+        <div className="border-t border-border p-3 space-y-2">
           <button
-            onClick={handleLogout} // ✅ logout connected
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-muted transition"
           >
             <LogOut className="h-5 w-5" />
             {!isCollapsed && "Logout"}
@@ -151,7 +147,7 @@ export function PatientSidebar() {
           {/* COLLAPSE BUTTON */}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex w-full items-center justify-center px-3 py-2 rounded-lg text-muted-foreground hover:bg-slate-50"
+            className="hidden lg:flex w-full items-center justify-center px-3 py-2 rounded-lg text-muted-foreground hover:bg-muted transition"
           >
             {isCollapsed ? <ChevronRight /> : <ChevronLeft />}
           </button>

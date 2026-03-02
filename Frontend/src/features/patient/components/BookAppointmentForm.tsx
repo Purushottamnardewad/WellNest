@@ -13,57 +13,32 @@ export default function BookAppointmentForm({
   onSuccess,
 }: BookAppointmentFormProps) {
 
-  /* ================= ROUTE STATE (🔥 PREFILL DATA) ================= */
   const location = useLocation();
   const prefillPatient = location.state?.prefillPatient || "";
   const prefillRelation = location.state?.relation || "";
 
-  /* ================= STATE ================= */
-
   const [appointmentType, setAppointmentType] = useState("in-person");
-
-  // If redirected from Family → auto enable "For Others"
   const [forOther, setForOther] = useState(!!prefillPatient);
-
   const [otherPatientName, setOtherPatientName] = useState(prefillPatient);
   const [relationValue, setRelationValue] = useState(prefillRelation);
-
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
 
   const today = new Date().toISOString().split("T")[0];
 
   const ALL_TIME_SLOTS = [
-    "09:00 AM",
-    "09:30 AM",
-    "10:00 AM",
-    "10:30 AM",
-    "11:00 AM",
-    "11:30 AM",
-    "12:00 PM",
-    "01:00 PM",
-    "02:00 PM",
-    "02:30 PM",
-    "03:00 PM",
-    "03:30 PM",
-    "04:00 PM",
-    "04:30 PM",
-    "05:00 PM",
-    "05:30 PM",
-    "06:00 PM",
+    "09:00 AM","09:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM",
+    "12:00 PM","01:00 PM","02:00 PM","02:30 PM","03:00 PM","03:30 PM",
+    "04:00 PM","04:30 PM","05:00 PM","05:30 PM","06:00 PM",
   ];
-
-  /* ================= SMART TIME FILTER ================= */
 
   const getAvailableSlots = () => {
     if (selectedDate !== today) return ALL_TIME_SLOTS;
-
     const now = new Date();
 
     return ALL_TIME_SLOTS.filter((slot) => {
       const [time, meridiem] = slot.split(" ");
       let [hours, minutes] = time.split(":").map(Number);
-
       if (meridiem === "PM" && hours !== 12) hours += 12;
       if (meridiem === "AM" && hours === 12) hours = 0;
 
@@ -76,11 +51,8 @@ export default function BookAppointmentForm({
 
   const availableSlots = getAvailableSlots();
 
-  /* ================= SUBMIT ================= */
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     const form = e.currentTarget;
     const formData = new FormData(form);
 
@@ -95,30 +67,26 @@ export default function BookAppointmentForm({
     }
 
     const token = localStorage.getItem("token");
-
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:5002/api/appointments",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            doctorName: doctorName || "Unknown Doctor",
-            specialty: specialty || "Specialist",
-            type: appointmentType,
-            date,
-            time,
-            relation: forOther ? relationValue : "Self",
-            bookedForName: forOther ? otherPatientName : null,
-            reason: "General Consultation",
-          }),
-        }
-      );
+      const response = await fetch("http://localhost:5002/api/appointments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          doctorName: doctorName || "Unknown Doctor",
+          specialty: specialty || "Specialist",
+          type: appointmentType,
+          date,
+          time,
+          relation: forOther ? relationValue : "Self",
+          bookedForName: forOther ? otherPatientName : null,
+          reason: "General Consultation",
+        }),
+      });
 
       const data = await response.json();
 
@@ -129,56 +97,58 @@ export default function BookAppointmentForm({
 
       onSuccess(data.data);
       onClose();
-
     } catch {
-      alert("Could not connect to server. Please try again.");
+      alert("Could not connect to server.");
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= UI ================= */
-
   return (
-    <>
+    <div className="bg-card text-card-foreground">
       {/* HEADER */}
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">
+          <h2 className="text-xl font-bold text-foreground">
             Book New Appointment
           </h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Select a patient, doctor, date, and time
           </p>
         </div>
-        <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600">
+
+        <button
+          onClick={onClose}
+          className="p-1 text-muted-foreground hover:text-foreground transition"
+        >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       <form className="space-y-4" onSubmit={handleSubmit}>
+
         {/* PATIENT */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             Patient
           </label>
 
-          <div className="flex items-center justify-between border border-gray-300 rounded-lg px-4 py-2.5">
-            <span className="text-sm text-gray-800">
+          <div className="flex items-center justify-between border border-border bg-background rounded-lg px-4 py-2.5">
+            <span className="text-sm text-foreground">
               {forOther ? otherPatientName || "Booking for Someone Else" : "My Account"}
             </span>
 
             <button
               type="button"
               onClick={() => setForOther(!forOther)}
-              className="text-xs text-teal-600 font-medium hover:underline"
+              className="text-xs text-primary font-medium hover:underline"
             >
               {forOther ? "Use My Account" : "For Others"}
             </button>
           </div>
         </div>
 
-        {/* 🔥 AUTO PREFILLED IF REDIRECTED */}
+        {/* OTHER PATIENT */}
         {forOther && (
           <>
             <input
@@ -187,7 +157,7 @@ export default function BookAppointmentForm({
               value={otherPatientName}
               onChange={(e) => setOtherPatientName(e.target.value)}
               placeholder="Patient Name"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
+              className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
             />
 
             <select
@@ -195,7 +165,7 @@ export default function BookAppointmentForm({
               name="relation"
               value={relationValue}
               onChange={(e) => setRelationValue(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
+              className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="">Relation...</option>
               <option>Spouse</option>
@@ -211,7 +181,7 @@ export default function BookAppointmentForm({
         <select
           required
           name="doctor"
-          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
+          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="">Choose a doctor...</option>
           <option value="Dr. Priya Sharma - Cardiologist">
@@ -233,10 +203,10 @@ export default function BookAppointmentForm({
               type="button"
               onClick={() => setAppointmentType(type)}
               className={cn(
-                "px-4 py-2.5 rounded-lg text-sm font-medium border capitalize",
+                "px-4 py-2.5 rounded-lg text-sm font-medium border capitalize transition",
                 appointmentType === type
-                  ? "bg-teal-50 border-teal-500 text-teal-700"
-                  : "bg-white border-gray-300"
+                  ? "bg-primary/10 border-primary text-primary"
+                  : "bg-background border-border text-foreground hover:bg-muted"
               )}
             >
               {type.replace("-", " ")}
@@ -251,14 +221,14 @@ export default function BookAppointmentForm({
           type="date"
           min={today}
           onChange={(e) => setSelectedDate(e.target.value)}
-          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
+          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         />
 
         {/* TIME */}
         <select
           required
           name="time"
-          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg"
+          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="">Choose a time...</option>
           {availableSlots.map((slot) => (
@@ -269,11 +239,11 @@ export default function BookAppointmentForm({
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-teal-500 text-white py-3 rounded-lg font-medium hover:bg-teal-600 transition disabled:opacity-60"
+          className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium hover:opacity-90 transition disabled:opacity-60"
         >
           {loading ? "Booking..." : "Confirm Booking"}
         </button>
       </form>
-    </>
+    </div>
   );
 }
