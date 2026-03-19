@@ -2,11 +2,6 @@ import { useState, useEffect } from "react";
 import { PatientLayout } from "../layouts/PatientLayout";
 import {
   RefreshCw,
-  Clock,
-  Users,
-  MapPin,
-  AlertCircle,
-  CheckCircle2,
   Plus,
 } from "lucide-react";
 
@@ -25,14 +20,12 @@ interface QueueItem {
 }
 
 export default function QueuePage() {
-  // ================= MOCK DEPT + DOCTOR =================
   const departmentDoctors: Record<string, string[]> = {
     Cardiology: ["Dr. Mehta", "Dr. Sharma"],
     Neurology: ["Dr. Iyer", "Dr. Rao"],
     Laboratory: ["Dr. Khan"],
   };
 
-  // ================= STATE =================
   const [activeQueues, setActiveQueues] = useState<QueueItem[]>([]);
   const [completedToday, setCompletedToday] = useState([
     {
@@ -47,7 +40,6 @@ export default function QueuePage() {
   const [selectedDept, setSelectedDept] = useState("");
   const [selectedDoctor, setSelectedDoctor] = useState("");
 
-  // ================= REALTIME SIMULATION =================
   useEffect(() => {
     const interval = setInterval(() => {
       setActiveQueues((prev) =>
@@ -66,8 +58,6 @@ export default function QueuePage() {
 
     return () => clearInterval(interval);
   }, []);
-
-  // ================= HANDLERS =================
 
   const handleRefresh = () => {
     setActiveQueues((prev) =>
@@ -120,22 +110,24 @@ export default function QueuePage() {
     setIsCreateOpen(false);
   };
 
-  // ================= UI =================
   return (
     <PatientLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto text-gray-900 dark:text-white">
+        
         {/* HEADER */}
         <div className="flex justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold">Queue Status</h1>
-            <p className="text-gray-500">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              Queue Status
+            </h1>
+            <p className="text-gray-500 dark:text-gray-400">
               Track your position in waiting queues
             </p>
           </div>
 
           <button
             onClick={handleRefresh}
-            className="flex items-center gap-2 px-4 py-2 text-teal-600 bg-teal-50 rounded-lg"
+            className="flex items-center gap-2 px-4 py-2 text-teal-600 bg-teal-50 dark:bg-teal-900/30 rounded-lg"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -145,7 +137,7 @@ export default function QueuePage() {
         {/* CREATE QUEUE BUTTON */}
         <div
           onClick={() => setIsCreateOpen((p) => !p)}
-          className="mb-4 cursor-pointer border-2 border-dashed rounded-xl p-6 flex items-center justify-center gap-3 hover:bg-gray-50"
+          className="mb-4 cursor-pointer border-2 border-dashed dark:border-gray-700 rounded-xl p-6 flex items-center justify-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-800"
         >
           <Plus className="h-6 w-6 text-teal-600" />
           Create New Queue
@@ -153,7 +145,7 @@ export default function QueuePage() {
 
         {/* CREATE CARD */}
         {isCreateOpen && (
-          <div className="bg-white border rounded-xl p-6 mb-8 shadow-sm">
+          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl p-6 mb-8 shadow-sm">
             <h3 className="font-bold mb-4">Join Queue</h3>
 
             <div className="grid grid-cols-2 gap-4 mb-4">
@@ -163,7 +155,7 @@ export default function QueuePage() {
                   setSelectedDept(e.target.value);
                   setSelectedDoctor("");
                 }}
-                className="border rounded-lg px-3 py-2"
+                className="border dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
               >
                 <option value="">Select Department</option>
                 {Object.keys(departmentDoctors).map((dept) => (
@@ -174,8 +166,8 @@ export default function QueuePage() {
               <select
                 value={selectedDoctor}
                 onChange={(e) => setSelectedDoctor(e.target.value)}
-                className="border rounded-lg px-3 py-2"
                 disabled={!selectedDept}
+                className="border dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
               >
                 <option value="">Select Doctor</option>
                 {selectedDept &&
@@ -187,15 +179,15 @@ export default function QueuePage() {
 
             <div className="flex gap-3">
               <button
-                onClick={handleCreateQueue}
-                className="px-4 py-2 bg-teal-600 text-white rounded-lg"
-              >
-                Join Queue
-              </button>
+  onClick={handleCreateQueue}
+  className="px-4 py-2 bg-teal-600 text-white rounded-lg"
+>
+  Join Queue
+</button>
 
               <button
                 onClick={() => setIsCreateOpen(false)}
-                className="px-4 py-2 border rounded-lg"
+                className="px-4 py-2 border dark:border-gray-700 rounded-lg text-gray-900 dark:text-white"
               >
                 Cancel
               </button>
@@ -208,7 +200,7 @@ export default function QueuePage() {
           {activeQueues.map((queue) => (
             <div
               key={queue.id}
-              className="bg-white rounded-xl border shadow-sm p-6 flex gap-6"
+              className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6 flex gap-6"
             >
               <div
                 className={`rounded-2xl p-6 min-w-[110px] flex flex-col items-center ${
@@ -229,20 +221,20 @@ export default function QueuePage() {
                     <h3 className="font-bold text-lg">
                       {queue.department} — {queue.doctor}
                     </h3>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
                       {queue.location}
                     </p>
                   </div>
 
                   <button
                     onClick={() => handleLeaveQueue(queue.id)}
-                    className="px-4 py-2 text-red-600 border border-red-300 rounded-lg"
+                    className="px-4 py-2 text-red-600 border border-red-300 dark:border-red-700 rounded-lg"
                   >
                     Leave Queue
                   </button>
                 </div>
 
-                <div className="mt-4 flex gap-6 text-sm">
+                <div className="mt-4 flex gap-6 text-sm text-gray-700 dark:text-gray-300">
                   <span>~{queue.estimatedWait} mins</span>
                   <span>Total Waiting: {queue.totalWaiting}</span>
                   <span>{queue.ticketTime}</span>
@@ -259,21 +251,22 @@ export default function QueuePage() {
           {completedToday.map((item) => (
             <div
               key={item.id}
-              className="bg-white rounded-xl border shadow-sm p-6 flex justify-between"
+              className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6 flex justify-between"
             >
               <div>
                 <h3 className="font-bold">{item.department}</h3>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
                   {item.location} • {item.time}
                 </p>
               </div>
 
-              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+              <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full text-sm">
                 Completed
               </span>
             </div>
           ))}
         </div>
+
       </div>
     </PatientLayout>
   );

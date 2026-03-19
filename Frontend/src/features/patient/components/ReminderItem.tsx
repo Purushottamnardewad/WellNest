@@ -18,22 +18,29 @@ export function ReminderItem({
     <div
       className={cn(
         "flex items-start gap-3 p-3 rounded-lg transition-all",
-        completed ? "opacity-60" : "hover:bg-muted/50"
+        "bg-card hover:bg-muted/50", // ✅ ensure visible in both modes
+        completed && "opacity-60"
       )}
     >
       <div
         className={cn(
           "w-9 h-9 rounded-lg flex items-center justify-center",
-          completed ? "bg-success/10 text-success" : "bg-accent/10 text-accent"
+          completed
+            ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400"
+            : "bg-teal-100 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400"
         )}
       >
-        {completed ? <Check className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+        {completed ? (
+          <Check className="h-4 w-4" />
+        ) : (
+          <Bell className="h-4 w-4" />
+        )}
       </div>
 
       <div className="flex-1">
         <p
           className={cn(
-            "font-medium text-sm",
+            "font-medium text-sm text-foreground",
             completed && "line-through text-muted-foreground"
           )}
         >
