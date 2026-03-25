@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-type Theme = "light" | "dark" | "system";
+type Theme = "light" | "dark" | "default";
 
 interface ThemeContextType {
   theme: Theme;
@@ -9,13 +9,17 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
-
-  useEffect(() => {
-    const storedTheme = localStorage.getItem("theme") as Theme | null;
-    if (storedTheme) setThemeState(storedTheme);
-  }, []);
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(() => {
+    const storedTheme = localStorage.getItem("theme");
+    if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "default") {
+      return storedTheme;
+    }
+    if (storedTheme === "system") {
+      return "default";
+    }
+    return "default";
+  });
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -23,7 +27,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const applyTheme = (theme: Theme) => {
       root.classList.remove("light", "dark");
 
-      if (theme === "system") {
+      if (theme === "default") {
         const systemPrefersDark = window.matchMedia(
           "(prefers-color-scheme: dark)"
         ).matches;
@@ -36,6 +40,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme(theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== "theme") return;
+
+      const nextTheme = event.newValue;
+      if (nextTheme === "light" || nextTheme === "dark" || nextTheme === "default") {
+        setThemeState(nextTheme);
+      }
+      if (nextTheme === "system") {
+        setThemeState("default");
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme: setThemeState }}>

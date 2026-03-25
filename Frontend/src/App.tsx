@@ -17,6 +17,7 @@ import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboar
 import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
 import { useAuth } from './hooks/useAuth';
 import { AuthProvider } from './context/AuthContext';
+import { AnimatePresence } from 'framer-motion';
 
 /**
  * A component dedicated to handling the root path redirection logic.
@@ -51,61 +52,65 @@ const RootRedirect = () => {
 };
 
 function App() {
+  const location = useLocation();
+
   // By moving the hook-dependent logic to the RootRedirect component,
   // we no longer need to call useAuth() here, which resolves the error.
   return (
     <AuthProvider>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          {/* Public Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-        {/* Protected Doctor Routes with Layout */}
-        <Route 
-          element={
-            <ProtectedRoute role="doctor">
-              <DashboardLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/doctor/dashboard" element={<DashboardPage />} />
-          <Route path="/doctor/appointments" element={<AppointmentsPage />} />
-          <Route path="/doctor/prescriptions" element={<PrescriptionsPage />} />
-          <Route path="/doctor/records" element={<RecordsPage />} />
-          <Route path="/doctor/queue" element={<QueuePage />} />
-          <Route path="/doctor/billing" element={<BillingPage />} />
-          <Route path="/doctor/earnings" element={<EarningsPage />} />
-          <Route path="/doctor/leave" element={<LeavePage />} />
-          <Route path="/doctor/reviews" element={<ReviewsPage />} />
-          <Route path="/doctor/settings" element={<SettingsPage />} />
-        </Route>
+          {/* Protected Doctor Routes with Layout */}
+          <Route 
+            element={
+              <ProtectedRoute role="doctor">
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/doctor/dashboard" element={<DashboardPage />} />
+            <Route path="/doctor/appointments" element={<AppointmentsPage />} />
+            <Route path="/doctor/prescriptions" element={<PrescriptionsPage />} />
+            <Route path="/doctor/records" element={<RecordsPage />} />
+            <Route path="/doctor/queue" element={<QueuePage />} />
+            <Route path="/doctor/billing" element={<BillingPage />} />
+            <Route path="/doctor/earnings" element={<EarningsPage />} />
+            <Route path="/doctor/leave" element={<LeavePage />} />
+            <Route path="/doctor/reviews" element={<ReviewsPage />} />
+            <Route path="/doctor/settings" element={<SettingsPage />} />
+          </Route>
 
-        {/* Protected Moderator Routes */}
-        <Route 
-          path="/moderator/*" 
-          element={
-            <ProtectedRoute role="moderator">
-              <ModeratorDashboardPage />
-            </ProtectedRoute>
-          } 
-        />
+          {/* Protected Moderator Routes */}
+          <Route 
+            path="/moderator/*" 
+            element={
+              <ProtectedRoute role="moderator">
+                <ModeratorDashboardPage />
+              </ProtectedRoute>
+            } 
+          />
 
-        {/* Protected Patient Routes */}
-        <Route 
-          path="/patient/*" 
-          element={
-            <ProtectedRoute role="patient">
-              <PatientDashboardPage />
-            </ProtectedRoute>
-          } 
-        />
+          {/* Protected Patient Routes */}
+          <Route 
+            path="/patient/*" 
+            element={
+              <ProtectedRoute role="patient">
+                <PatientDashboardPage />
+              </ProtectedRoute>
+            } 
+          />
 
-        {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
-        <Route path="/" element={<RootRedirect />} />
+          {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
+          <Route path="/" element={<RootRedirect />} />
 
-        {/* Catch-all route for any other path */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Catch-all route for any other path */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AnimatePresence>
     </AuthProvider>
   );
 }

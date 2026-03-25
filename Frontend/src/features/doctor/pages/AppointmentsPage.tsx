@@ -4,17 +4,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { updateAppointmentStatus } from '@/utils/api';
-import { Loader2, Video, FileText } from 'lucide-react';
+import { Video, FileText, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
 const AppointmentsPage = () => {
+  const SkeletonCard = () => (
+    <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
+  );
+
   const [appointments, setAppointments] = useState({
     upcoming: [],
     ongoing: [],
     completed: [],
   } as any);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const prevPendingIdsRef = useRef<Set<string>>(new Set());
   const hasLoadedOnceRef = useRef(false);
@@ -102,6 +107,8 @@ const AppointmentsPage = () => {
     try {
       if (showLoader) {
         setLoading(true);
+      } else {
+        setRefreshing(true);
       }
       const token = localStorage.getItem("token");
 
@@ -140,6 +147,8 @@ const AppointmentsPage = () => {
     } finally {
       if (showLoader) {
         setLoading(false);
+      } else {
+        setRefreshing(false);
       }
     }
   };
@@ -181,6 +190,8 @@ const AppointmentsPage = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.3 }}
       className="border border-border bg-card rounded-lg p-4 hover:shadow-md transition-shadow"
     >
@@ -224,46 +235,56 @@ const AppointmentsPage = () => {
         {/* RIGHT */}
         <div className="flex space-x-2">
 
-          <Button variant="outline" size="sm">
-            <FileText className="w-4 h-4 mr-2" />
-            Details
-          </Button>
+          <motion.div whileTap={{ scale: 0.95 }}>
+            <Button variant="outline" size="sm">
+              <FileText className="w-4 h-4 mr-2" />
+              Details
+            </Button>
+          </motion.div>
 
           {appointment.status === "approved" && (
-            <Button
-              size="sm"
-              onClick={() => handleStatusChange(appointment._id || appointment.id, "ongoing")}
-            >
-              <Video className="w-4 h-4 mr-2" />
-              Start Call
-            </Button>
+            <motion.div whileTap={{ scale: 0.95 }}>
+              <Button
+                size="sm"
+                onClick={() => handleStatusChange(appointment._id || appointment.id, "ongoing")}
+              >
+                <Video className="w-4 h-4 mr-2" />
+                Start Call
+              </Button>
+            </motion.div>
           )}
 
           {appointment.status === "pending" && (
             <>
-              <Button
-                size="sm"
-                className="bg-green-600 hover:bg-green-700"
-                disabled={loadingId === (appointment._id || appointment.id)}
-                onClick={() => handleStatusChange(appointment._id || appointment.id, "approved")}
-              >
-                {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Approve"}
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={loadingId === (appointment._id || appointment.id)}
-                onClick={() => handleStatusChange(appointment._id || appointment.id, "rejected")}
-              >
-                {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Reject"}
-              </Button>
+              <motion.div whileTap={{ scale: 0.95 }}>
+                <Button
+                  size="sm"
+                  className="bg-green-600 hover:bg-green-700"
+                  disabled={loadingId === (appointment._id || appointment.id)}
+                  onClick={() => handleStatusChange(appointment._id || appointment.id, "approved")}
+                >
+                  {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Approve"}
+                </Button>
+              </motion.div>
+              <motion.div whileTap={{ scale: 0.95 }}>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={loadingId === (appointment._id || appointment.id)}
+                  onClick={() => handleStatusChange(appointment._id || appointment.id, "rejected")}
+                >
+                  {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Reject"}
+                </Button>
+              </motion.div>
             </>
           )}
 
           {appointment.status === "rejected" && (
-            <Button size="sm" disabled>
-              Rejected
-            </Button>
+            <motion.div whileTap={{ scale: 0.95 }}>
+              <Button size="sm" disabled>
+                Rejected
+              </Button>
+            </motion.div>
           )}
 
         </div>
@@ -274,8 +295,10 @@ const AppointmentsPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="p-6 space-y-4">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     );
   }
@@ -288,6 +311,12 @@ const AppointmentsPage = () => {
 
           <CardHeader>
             <CardTitle>Manage Appointments</CardTitle>
+            {refreshing && (
+              <p className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
+                <Loader2 className="animate-spin w-4 h-4" />
+                Refreshing...
+              </p>
+            )}
           </CardHeader>
 
           <CardContent>

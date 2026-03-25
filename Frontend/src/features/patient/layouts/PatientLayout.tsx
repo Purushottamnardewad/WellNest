@@ -35,9 +35,9 @@ function ThemeSwitcher() {
       </button>
 
       <button
-        onClick={() => setTheme("system")}
+        onClick={() => setTheme("default")}
         className={`p-2 rounded-md transition ${
-          theme === "system"
+          theme === "default"
             ? "bg-muted text-foreground"
             : "hover:bg-muted"
         }`}

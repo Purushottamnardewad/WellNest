@@ -4,25 +4,15 @@ import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from '@/utils/api';
-import { Loader2, Clock, FilePlus, Search, Star, Sun, Moon, Monitor } from 'lucide-react';
+import { Clock, FilePlus, Search, Star, Sun, Moon, Monitor } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
 
 const DashboardPage = () => {
+  const { theme, setTheme } = useTheme();
 
-  const [theme, setTheme] = useState<"light" | "dark" | "default">("default");
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("light", "dark");
-
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else if (theme === "light") {
-      root.classList.add("light");
-    } else {
-      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (systemDark) root.classList.add("dark");
-    }
-  }, [theme]);
+  const SkeletonCard = () => (
+    <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
+  );
 
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
@@ -67,8 +57,10 @@ const DashboardPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="p-6 space-y-4">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     );
   }
