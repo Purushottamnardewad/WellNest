@@ -3,12 +3,13 @@ const { sendSuccess } = require("../../utils/response");
 
 const createAppointment = async (req, res, next) => {
   try {
-    const { doctorName, specialty, type, date, time, relation, reason, bookedForName } = req.body;
+    const { doctorId, doctorName, specialty, type, date, time, relation, reason, bookedForName } = req.body;
 
     const appointment = await Appointment.create({
       bookedBy: req.user.id,
       bookedForName,
       relation,
+      doctor: doctorId,
       doctorName,
       specialty,
       type,
@@ -35,4 +36,16 @@ const getMyAppointments = async (req, res, next) => {
   }
 };
 
-module.exports = { createAppointment, getMyAppointments };
+const getDoctorAppointments = async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find({
+      doctor: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    return sendSuccess(res, 200, "Doctor appointments fetched successfully", appointments);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createAppointment, getMyAppointments, getDoctorAppointments };

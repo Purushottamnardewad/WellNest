@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "react-router-dom";
@@ -23,6 +23,21 @@ export default function BookAppointmentForm({
   const [relationValue, setRelationValue] = useState(prefillRelation);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
+  const [doctors, setDoctors] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:5002/api/doctor/all")
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("DOCTORS API:", data);
+        if (data.success) {
+          setDoctors(data.data);
+        }
+      })
+      .catch(() => {
+        // silently fail
+      });
+  }, []);
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -56,8 +71,9 @@ export default function BookAppointmentForm({
     const form = e.currentTarget;
     const formData = new FormData(form);
 
-    const doctorRaw = formData.get("doctor")?.toString() || "";
-    const [doctorName, specialty] = doctorRaw.split(" - ");
+    const doctorId = formData.get("doctor")?.toString();
+    const doctor = doctors.find((d) => d._id === doctorId);
+    const doctorName = doctor?.name || "Unknown Doctor";
     const date = formData.get("date")?.toString() || "";
     const time = formData.get("time")?.toString() || "";
 
@@ -77,8 +93,9 @@ export default function BookAppointmentForm({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          doctorName: doctorName || "Unknown Doctor",
-          specialty: specialty || "Specialist",
+          doctorId: doctorId,
+          doctorName: doctorName,
+          specialty: "",
           type: appointmentType,
           date,
           time,
@@ -183,16 +200,11 @@ export default function BookAppointmentForm({
           name="doctor"
           className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         >
-          <option value="">Choose a doctor...</option>
-          <option value="Dr. Priya Sharma - Cardiologist">
-            Dr. Priya Sharma - Cardiologist
-          </option>
-          <option value="Dr. Arun Patel - General Physician">
-            Dr. Arun Patel - General Physician
-          </option>
-          <option value="Dr. Meera Iyer - Dermatologist">
-            Dr. Meera Iyer - Dermatologist
-          </option>
+          {doctors.map((doc) => (
+            <option key={doc._id} value={doc._id}>
+              {doc.name}
+            </option>
+          ))}
         </select>
 
         {/* TYPE */}
