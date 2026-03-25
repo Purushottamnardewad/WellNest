@@ -1,26 +1,39 @@
 const Appointment = require("./appointment.model");
-const { sendSuccess } = require("../../utils/response");
+const { sendSuccess, sendError } = require("../../utils/response");
 
 const createAppointment = async (req, res, next) => {
   try {
-    const { doctorId, doctorName, specialty, type, date, time, relation, reason, bookedForName } = req.body;
+    console.log("REQ BODY:", req.body);
+
+    const {
+      doctorId,
+      doctorName,
+      specialty,
+      type,
+      date,
+      time,
+      relation,
+      bookedForName,
+      reason,
+    } = req.body;
 
     const appointment = await Appointment.create({
       bookedBy: req.user.id,
-      bookedForName,
-      relation,
       doctor: doctorId,
       doctorName,
       specialty,
       type,
       date,
       time,
+      relation,
+      bookedForName,
       reason,
     });
 
     return sendSuccess(res, 201, "Appointment booked successfully", appointment);
-  } catch (err) {
-    next(err);
+  } catch (error) {
+    console.error("CREATE APPOINTMENT ERROR:", error);
+    next(error);
   }
 };
 
@@ -48,4 +61,32 @@ const getDoctorAppointments = async (req, res, next) => {
   }
 };
 
-module.exports = { createAppointment, getMyAppointments, getDoctorAppointments };
+const updateAppointmentStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!["approved", "rejected"].includes(status)) {
+      return sendError(res, 400, "Invalid status");
+    }
+
+    const appointment = await Appointment.findById(id);
+
+    if (!appointment) {
+      return sendError(res, 404, "Appointment not found");
+    }
+
+    if (appointment.doctor?.toString() !== req.user.id) {
+      return sendError(res, 403, "Unauthorized");
+    }
+
+    appointment.status = status;
+    await appointment.save();
+
+    return sendSuccess(res, 200, "Status updated", appointment);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createAppointment, getMyAppointments, getDoctorAppointments, updateAppointmentStatus };

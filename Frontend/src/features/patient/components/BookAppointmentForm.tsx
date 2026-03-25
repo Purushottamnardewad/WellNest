@@ -8,6 +8,11 @@ export interface BookAppointmentFormProps {
   onSuccess: (newAppointmentData: any) => void;
 }
 
+type DoctorOption = {
+  _id: string;
+  name: string;
+};
+
 export default function BookAppointmentForm({
   onClose,
   onSuccess,
@@ -23,7 +28,7 @@ export default function BookAppointmentForm({
   const [relationValue, setRelationValue] = useState(prefillRelation);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [doctors, setDoctors] = useState([]);
+  const [doctors, setDoctors] = useState<DoctorOption[]>([]);
 
   useEffect(() => {
     fetch("http://localhost:5002/api/doctor/all")
@@ -67,9 +72,12 @@ export default function BookAppointmentForm({
   const availableSlots = getAvailableSlots();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    console.log("FORM SUBMIT TRIGGERED");
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
+
+    console.log("START SUBMIT");
 
     const doctorId = formData.get("doctor")?.toString();
     const doctor = doctors.find((d) => d._id === doctorId);
@@ -78,14 +86,38 @@ export default function BookAppointmentForm({
     const time = formData.get("time")?.toString() || "";
 
     if (date < today) {
+      console.log("DATE VALIDATION BLOCKED (temporarily non-blocking):", {
+        date,
+        today,
+      });
       alert("Past dates are not allowed.");
+    }
+
+    if (!doctorId) {
+      console.log("MISSING doctorId");
+      alert("Please choose a doctor.");
       return;
     }
 
     const token = localStorage.getItem("token");
+
+    if (!token) {
+      console.log("MISSING token");
+      alert("Please log in again.");
+      return;
+    }
+
     setLoading(true);
 
     try {
+      console.log("BOOKING DATA:", {
+        doctorId,
+        doctorName,
+        date,
+        time,
+      });
+      console.log("BEFORE FETCH");
+
       const response = await fetch("http://localhost:5002/api/appointments", {
         method: "POST",
         headers: {
@@ -105,7 +137,18 @@ export default function BookAppointmentForm({
         }),
       });
 
-      const data = await response.json();
+      console.log("AFTER FETCH");
+
+      const text = await response.text();
+      console.log("RAW RESPONSE:", text);
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        alert("Invalid server response.");
+        return;
+      }
 
       if (!data.success) {
         alert(data.message || "Booking failed");
@@ -200,6 +243,7 @@ export default function BookAppointmentForm({
           name="doctor"
           className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
         >
+          <option value="">Choose a doctor...</option>
           {doctors.map((doc) => (
             <option key={doc._id} value={doc._id}>
               {doc.name}
