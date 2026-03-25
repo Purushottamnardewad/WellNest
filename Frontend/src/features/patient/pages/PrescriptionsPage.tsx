@@ -1,54 +1,62 @@
 import { PatientLayout } from "../layouts/PatientLayout";
-import { Pill, AlertTriangle, RefreshCw, Clock, Eye } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Pill, AlertTriangle, RefreshCw, Eye } from "lucide-react";
 
 export default function PrescriptionsPage() {
+
+  // 🔥 UPDATED DATA STRUCTURE (document-based)
   const prescriptions = [
     {
       id: 1,
-      name: "Lisinopril",
-      dosage: "10mg",
-      frequency: "Once daily",
-      instructions: "Take with or without food in the morning",
-      refills: 3,
+      title: "General Checkup Prescription",
       doctor: "Dr. Priya Sharma",
-      validUntil: "Mar 1, 2025",
+      expiryDate: "Mar 1, 2025",
       status: "active" as const,
     },
     {
       id: 2,
-      name: "Metformin",
-      dosage: "500mg",
-      frequency: "Twice daily",
-      instructions: "Take with meals to reduce stomach upset",
-      refills: 2,
+      title: "Diabetes Follow-up",
       doctor: "Dr. Arun Patel",
-      validUntil: "Feb 15, 2025",
+      expiryDate: "Feb 15, 2025",
       status: "active" as const,
     },
     {
       id: 3,
-      name: "Atorvastatin",
-      dosage: "20mg",
-      frequency: "Once daily at bedtime",
-      instructions: "Take at the same time each evening",
-      refills: 0,
+      title: "Cardiac Review",
       doctor: "Dr. Priya Sharma",
-      validUntil: "Jan 1, 2025",
+      expiryDate: "Jan 1, 2025",
       status: "expiring" as const,
     },
     {
       id: 4,
-      name: "Amlodipine",
-      dosage: "5mg",
-      frequency: "Once daily",
-      instructions: "Take in the morning with or without food",
-      refills: 0,
+      title: "Blood Pressure Treatment",
       doctor: "Dr. Kavita Reddy",
-      validUntil: "Dec 1, 2024",
+      expiryDate: "Dec 1, 2024",
       status: "expired" as const,
     },
   ];
+
+  // ✅ DOWNLOAD
+  const downloadPDF = async (id: number) => {
+    try {
+      const res = await fetch(`/api/prescription/download/${id}`);
+      if (!res.ok) throw new Error("Failed to download");
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prescription-${id}.pdf`;
+      a.click();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // ✅ VIEW
+  const viewPDF = (id: number) => {
+    window.open(`/api/prescription/download/${id}`, "_blank");
+  };
 
   return (
     <PatientLayout>
@@ -56,15 +64,13 @@ export default function PrescriptionsPage() {
 
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Prescriptions
-          </h1>
+          <h1 className="text-3xl font-bold">Prescriptions</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage your medications and refill requests
+            View and download your prescriptions
           </p>
         </div>
 
-        {/* Stats */}
+        {/* Stats (unchanged) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
 
           <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
@@ -97,97 +103,55 @@ export default function PrescriptionsPage() {
                 <RefreshCw className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Refills Available</p>
-                <p className="text-3xl font-bold">5</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
+                <p className="text-3xl font-bold">{prescriptions.length}</p>
               </div>
             </div>
           </div>
 
         </div>
 
-        {/* Cards */}
+        {/* 🔥 NEW CARDS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {prescriptions.map((prescription) => (
             <div
               key={prescription.id}
               className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6"
             >
-              <div className="flex items-start gap-4 mb-4">
-                <div className="bg-teal-500 rounded-xl p-4">
-                  <Pill className="h-6 w-6 text-white" />
-                </div>
-
-                <div className="flex-1">
-                  <div className="flex justify-between mb-1">
-                    <h3 className="text-lg font-bold">
-                      {prescription.name}
-                    </h3>
-
-                    <span
-                      className={cn(
-                        "px-3 py-1 rounded-full text-xs font-medium",
-                        prescription.status === "active" &&
-                          "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-                        prescription.status === "expiring" &&
-                          "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-                        prescription.status === "expired" &&
-                          "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                      )}
-                    >
-                      {prescription.status === "active" && "Active"}
-                      {prescription.status === "expiring" && "Expiring Soon"}
-                      {prescription.status === "expired" && "Expired"}
-                    </span>
-                  </div>
-
-                  <p className="text-gray-600 dark:text-gray-400">
-                    {prescription.dosage}
+              {/* Title + Expiry */}
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h3 className="text-lg font-bold">
+                    {prescription.title}
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Prescribed by {prescription.doctor}
                   </p>
                 </div>
+
+                <span className="text-sm text-red-500 font-medium">
+                  Expires: {prescription.expiryDate}
+                </span>
               </div>
 
-              <div className="space-y-3 mb-4">
-                <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  <span className="font-medium">Frequency:</span>
-                  <span>{prescription.frequency}</span>
-                </div>
-
-                <p className="text-sm text-gray-600 dark:text-gray-400 pl-6">
-                  {prescription.instructions}
-                </p>
-
-                <p className="text-sm text-gray-700 dark:text-gray-300 pl-6">
-                  <span className="font-medium">Refills:</span>{" "}
-                  <span
-                    className={cn(
-                      prescription.refills === 0
-                        ? "text-red-600 dark:text-red-400 font-medium"
-                        : ""
-                    )}
-                  >
-                    {prescription.refills} remaining
-                  </span>
-                </p>
-
-                <p className="text-xs text-gray-500 dark:text-gray-400 pl-6">
-                  Prescribed by {prescription.doctor} • Valid until{" "}
-                  {prescription.validUntil}
-                </p>
-              </div>
-
+              {/* Actions */}
               <div className="flex gap-3 pt-4 border-t dark:border-gray-700">
-                <button className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800">
+
+                <button
+                  onClick={() => viewPDF(prescription.id)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm"
+                >
                   <Eye className="h-4 w-4" />
                   View
                 </button>
 
-                {prescription.status !== "expired" && (
-                  <button className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-medium hover:bg-teal-600">
-                    <RefreshCw className="h-4 w-4" />
-                    Request Refill
-                  </button>
-                )}
+                <button
+                  onClick={() => downloadPDF(prescription.id)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm"
+                >
+                  Download
+                </button>
+
               </div>
             </div>
           ))}
