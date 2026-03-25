@@ -1,4 +1,6 @@
 node_modules/
 Backend/node_modules/
 Frontend/node_modules/
-backend/.env
+Backend/.env
+Frontend/.env
+.env
