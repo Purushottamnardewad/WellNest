@@ -18,7 +18,9 @@ const createAppointment = async (req, res, next) => {
     } = req.body;
 
     const appointment = await Appointment.create({
+      patientId: req.user.id,
       bookedBy: req.user.id,
+      doctorId: doctorId,
       doctor: doctorId,
       doctorName,
       specialty,
@@ -40,7 +42,7 @@ const createAppointment = async (req, res, next) => {
 const getMyAppointments = async (req, res, next) => {
   try {
     const appointments = await Appointment.find({
-      bookedBy: req.user.id,
+      $or: [{ patientId: req.user.id }, { bookedBy: req.user.id }],
     }).sort({ createdAt: -1 });
 
     return sendSuccess(res, 200, "Appointments fetched successfully", appointments);
@@ -52,7 +54,7 @@ const getMyAppointments = async (req, res, next) => {
 const getDoctorAppointments = async (req, res, next) => {
   try {
     const appointments = await Appointment.find({
-      doctor: req.user.id,
+      $or: [{ doctorId: req.user.id }, { doctor: req.user.id }],
     }).sort({ createdAt: -1 });
 
     return sendSuccess(res, 200, "Doctor appointments fetched successfully", appointments);
@@ -66,24 +68,40 @@ const updateAppointmentStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    if (!["approved", "rejected"].includes(status)) {
+    console.log("REQ USER:", req.user.id);
+
+    if (!["approved", "rejected", "ongoing", "completed"].includes(status)) {
       return sendError(res, 400, "Invalid status");
     }
 
     const appointment = await Appointment.findById(id);
 
+    console.log("APPOINTMENT:", appointment);
+
     if (!appointment) {
       return sendError(res, 404, "Appointment not found");
     }
 
-    if (appointment.doctor?.toString() !== req.user.id) {
+    if (!appointment.doctorId && appointment.doctor) {
+      appointment.doctorId = appointment.doctor;
+    }
+
+    const assignedDoctorId = appointment.doctorId?.toString();
+
+    if (assignedDoctorId !== req.user.id) {
       return sendError(res, 403, "Unauthorized");
     }
 
-    appointment.status = status;
-    await appointment.save();
+    const updated = await Appointment.findByIdAndUpdate(
+      id,
+      { $set: { status } },
+      {
+        new: true,
+        runValidators: false,
+      }
+    );
 
-    return sendSuccess(res, 200, "Status updated", appointment);
+    return sendSuccess(res, 200, "Status updated", updated);
   } catch (err) {
     next(err);
   }

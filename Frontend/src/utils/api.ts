@@ -44,3 +44,23 @@ export const submitLeaveRequest = async (data: any) => { await delay(1000); cons
 export const getReviews = async () => { await delay(800); return { average: 4.8, total: 127, comments: [{ id: 'rev-1', patient: mockPatients[0], rating: 5, comment: 'Excellent care and very professional.', date: '2 days ago' }] }; };
 export const getDoctorProfile = async () => { await delay(400); return { name: 'Dr. Pradeep Sangnod', email: 'pradeep.sangnod@wellnest.com', specialty: 'Cardiology', phone: '+1 (555) 555-5555' }; };
 export const updateDoctorProfile = async (data: any) => { await delay(1000); console.log("Updating profile:", data); return { success: true }; };
+
+export const updateAppointmentStatus = async (id: string, status: string) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`http://localhost:5002/api/appointments/${id}/status`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+    });
+
+    if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(errorBody || "Failed to update appointment status");
+    }
+
+    return res.json();
+};

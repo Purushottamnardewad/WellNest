@@ -3,9 +3,8 @@ import PageTransition from "@/components/shared/PageTransition";
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getDashboardStats, getTodaysSchedule } from '@/utils/api';
+import { getDashboardStats } from '@/utils/api';
 import { Loader2, Clock, FilePlus, Search, Star, Sun, Moon, Monitor } from 'lucide-react';
-import { useNavigate } from "react-router-dom";
 
 const DashboardPage = () => {
 
@@ -28,15 +27,30 @@ const DashboardPage = () => {
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      const [statsData, scheduleData] = await Promise.all([
-        getDashboardStats(),
-        getTodaysSchedule()
-      ]);
+      const statsData = await getDashboardStats();
+
+      const token = localStorage.getItem("token");
+      const res = await fetch("http://localhost:5002/api/doctor/appointments", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      let scheduleData = [];
+      if (data.success) {
+        const today = new Date().toISOString().split("T")[0];
+        scheduleData = data.data.filter((item: any) => {
+          const itemDate = new Date(item.date).toISOString().split("T")[0];
+          return itemDate === today;
+        });
+      }
+
       setStats(statsData);
       setSchedule(scheduleData);
       setLoading(false);
@@ -45,8 +59,9 @@ const DashboardPage = () => {
   }, []);
 
   const getStatusIndicator = (status: string) => {
-    if (status === 'Ongoing') return <span className="inline-block w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>;
-    if (status === 'Completed') return <span className="inline-block w-2 h-2 bg-muted-foreground rounded-full"></span>;
+    if (status === 'approved') return <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>;
+    if (status === 'pending') return <span className="inline-block w-2 h-2 bg-yellow-500 rounded-full"></span>;
+    if (status === 'rejected') return <span className="inline-block w-2 h-2 bg-red-500 rounded-full"></span>;
     return <span className="inline-block w-2 h-2 bg-primary rounded-full"></span>;
   };
 
@@ -123,17 +138,19 @@ const DashboardPage = () => {
             </CardHeader>
 
             <CardContent className="space-y-4">
-              {schedule.map((item) => (
-                <div key={item.id} className="flex items-center space-x-4 p-3 bg-muted rounded-lg">
+              {schedule.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center">No appointments for today</p>
+              ) : schedule.map((item) => (
+                <div key={item._id} className="flex items-center space-x-4 p-3 bg-muted rounded-lg">
 
                   <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0">
                     <span className="text-primary-foreground font-semibold text-sm">
-                      {item.patient.initials}
+                      {(item.bookedForName || "Self").charAt(0)}
                     </span>
                   </div>
 
                   <div className="flex-1">
-                    <p className="font-medium">{item.patient.name}</p>
+                    <p className="font-medium">{item.bookedForName || "Self"}</p>
                     <p className="text-sm text-muted-foreground">{item.type}</p>
                   </div>
 
