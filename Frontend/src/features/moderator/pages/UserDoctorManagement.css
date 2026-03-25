@@ -166,6 +166,14 @@ th {
   font-weight: 600;
 }
 
+td {
+  color: #1e293b !important;
+}
+
+.management-container {
+  color: #1e293b !important;
+}
+
 .email-role {
   display: flex;
   flex-direction: column;
