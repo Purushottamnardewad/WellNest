@@ -24,19 +24,24 @@ const Header = () => {
   const pageTitle = titles[location.pathname] || 'Dashboard';
   const today = format(new Date(), 'eeee, MMMM d, yyyy');
 
-  // Leave reminder logic
-  const [leaveStatus, setLeaveStatus] = useState<{status: string, startDate: string, endDate: string} | null>(null);
-  const [showDropdown, setShowDropdown] = useState(false); // Revert to open on click
+  const [leaveStatus, setLeaveStatus] = useState<any>(null);
+  const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     getLeaveRequests().then((leaves) => {
       if (!leaves || leaves.length === 0) return;
-      // Find the latest leave (by endDate)
-      const sorted = [...leaves].sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime());
+
+      const sorted = [...leaves].sort(
+        (a, b) =>
+          new Date(b.endDate).getTime() -
+          new Date(a.endDate).getTime()
+      );
+
       const latest = sorted[0];
+
       if (latest.status === 'Approved' || latest.status === 'Rejected') {
-        setLeaveStatus({ status: latest.status, startDate: latest.startDate, endDate: latest.endDate });
+        setLeaveStatus(latest);
       } else {
         setLeaveStatus(null);
       }
@@ -45,16 +50,23 @@ const Header = () => {
 
   useEffect(() => {
     if (!showDropdown) return;
+
     function handleClick(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setShowDropdown(false);
       }
     }
+
     function handleEsc(e: KeyboardEvent) {
       if (e.key === 'Escape') setShowDropdown(false);
     }
+
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleEsc);
+
     return () => {
       document.removeEventListener('mousedown', handleClick);
       document.removeEventListener('keydown', handleEsc);
@@ -62,74 +74,86 @@ const Header = () => {
   }, [showDropdown]);
 
   return (
-    <header className="bg-white shadow-sm border-b px-6 py-4 flex-shrink-0">
+    <header className="bg-background border-b border-border px-6 py-4 flex-shrink-0">
       <div className="flex items-center justify-between">
+
+        {/* LEFT */}
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">{pageTitle}</h2>
-          <p className="text-gray-600">Welcome back, {user?.name}</p>
+          <h2 className="text-2xl font-bold text-foreground">
+            {pageTitle}
+          </h2>
+          <p className="text-muted-foreground">
+            Welcome back, {user?.name}
+          </p>
         </div>
+
+        {/* RIGHT */}
         <div className="flex items-center space-x-4">
+
+          {/* NOTIFICATION */}
           <div className="relative">
             <button
-              className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg relative"
-              onClick={() => {
-                setShowDropdown((v) => !v);
-              }}
-              aria-label="Notifications"
+              className="p-2 text-muted-foreground hover:bg-muted rounded-lg relative"
+              onClick={() => setShowDropdown((v) => !v)}
             >
               <Bell className="w-5 h-5" />
             </button>
+
             {leaveStatus && (
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-destructive rounded-full animate-pulse"></div>
             )}
-            {/* Dropdown for leave reminder */}
+
+            {/* DROPDOWN */}
             {showDropdown && (
-              <div ref={dropdownRef} className="absolute right-0 mt-2 w-80 bg-white border-2 border-blue-500 rounded-lg shadow-lg z-50 p-4" style={{paddingTop: '1.5rem'}}>
-                {/* Triangle pointer - centered below bell */}
-                <div style={{
-                  position: 'absolute',
-                  top: '-18px',
-                  right: '6.8px', // move further right to center under bell
-                  width: 0,
-                  height: 0,
-                  borderLeft: '10px solid transparent',
-                  borderRight: '10px solid transparent',
-                  borderBottom: '12px solid #3b82f6',
-                  zIndex: 51
-                }}></div>
-                <div style={{
-                  position: 'absolute',
-                  top: '-15px',
-                  right: '24px', // match above for white fill
-                  width: 0,
-                  height: 0,
-                  borderLeft: '8px solid transparent',
-                  borderRight: '8px solid transparent',
-                  borderBottom: '10px solid #fff',
-                  zIndex: 52
-                }}></div>
+              <div
+                ref={dropdownRef}
+                className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-lg shadow-lg z-50 p-4"
+              >
+
                 {leaveStatus ? (
                   <>
                     <div className="flex items-center space-x-2 mb-2">
-                      <span className={`inline-block w-2 h-2 rounded-full ${leaveStatus.status === 'Approved' ? 'bg-green-500' : 'bg-red-500'}`}></span>
-                      <span className="font-semibold text-gray-800">
-                        {leaveStatus.status === 'Approved' ? 'Leave Approved' : 'Leave Rejected'}
+                      <span
+                        className={`inline-block w-2 h-2 rounded-full ${
+                          leaveStatus.status === 'Approved'
+                            ? 'bg-green-500'
+                            : 'bg-destructive'
+                        }`}
+                      ></span>
+
+                      <span className="font-semibold text-foreground">
+                        {leaveStatus.status === 'Approved'
+                          ? 'Leave Approved'
+                          : 'Leave Rejected'}
                       </span>
                     </div>
-                    <div className="text-sm text-gray-700">
-                      Your leave request for <b>{leaveStatus.startDate}</b> to <b>{leaveStatus.endDate}</b> has been <b>{leaveStatus.status.toLowerCase()}</b> by the moderator.
+
+                    <div className="text-sm text-muted-foreground">
+                      Your leave request for{" "}
+                      <b>{leaveStatus.startDate}</b> to{" "}
+                      <b>{leaveStatus.endDate}</b> has been{" "}
+                      <b>{leaveStatus.status.toLowerCase()}</b>.
                     </div>
                   </>
                 ) : (
-                  <div className="text-center text-teal-600 font-semibold py-4">Oops! No reminders for now</div>
+                  <div className="text-center text-primary font-semibold py-4">
+                    No reminders for now
+                  </div>
                 )}
+
               </div>
             )}
           </div>
+
+          {/* DATE */}
           <div className="text-right">
-            <p className="text-sm font-medium text-gray-800">{today}</p>
+            <p className="text-sm font-medium text-foreground">
+              {today}
+            </p>
           </div>
+
         </div>
+
       </div>
     </header>
   );

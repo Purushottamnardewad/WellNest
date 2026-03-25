@@ -44,10 +44,7 @@ const PrescriptionsPage = () => {
   };
 
   const addMedication = () => {
-    setMedications([
-      ...medications,
-      { name: "", dosage: "", duration: "", instructions: "" }
-    ]);
+    setMedications([...medications, { name: "", dosage: "", duration: "", instructions: "" }]);
   };
 
   const removeMedication = (index: number) => {
@@ -65,22 +62,13 @@ const PrescriptionsPage = () => {
     }
 
     try {
-      const payload = {
-        patientId: selectedPatient,
-        medications,
-        notes,
-      };
-
-      await createPrescription(payload);
-
+      await createPrescription({ patientId: selectedPatient, medications, notes });
       const data = await getPrescriptions();
-      console.log("FETCHED DATA:", data);
       setPrescriptions(data);
 
       setMedications([{ name: "", dosage: "", duration: "", instructions: "" }]);
       setNotes("");
       setSelectedPatient("");
-
       setOpen(false);
     } catch (err) {
       console.error(err);
@@ -91,40 +79,42 @@ const PrescriptionsPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
+      <div className="flex items-center justify-center h-full bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
     <PageTransition>
-      <div className="p-6">
-        <Card>
+      <div className="p-6 bg-background text-foreground min-h-screen">
+
+        <Card className="bg-card text-card-foreground border-border">
+
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>E-Prescriptions</CardTitle>
-              <CardDescription>Create and manage digital prescriptions.</CardDescription>
+              <CardDescription>
+                Create and manage digital prescriptions.
+              </CardDescription>
             </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
                 <Button>
-                  <Plus className="w-4 h-4 mr-2" /> New Prescription
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Prescription
                 </Button>
               </DialogTrigger>
 
-              {/* 🔥 FIXED DIALOG */}
-              <DialogContent className="sm:max-w-[625px] max-h-[90vh]">
+              <DialogContent className="sm:max-w-[625px] max-h-[90vh] bg-card text-card-foreground">
 
                 <DialogHeader>
                   <DialogTitle>Create E-Prescription</DialogTitle>
                 </DialogHeader>
 
-                {/* 🔥 FLEX FORM */}
                 <form onSubmit={handleSubmit} className="flex flex-col max-h-[80vh]">
 
-                  {/* 🔥 SCROLLABLE CONTENT */}
                   <div className="flex-1 overflow-y-auto pr-2 space-y-4">
 
                     {/* PATIENT */}
@@ -146,7 +136,7 @@ const PrescriptionsPage = () => {
 
                     {/* MEDICATIONS */}
                     {medications.map((med, index) => (
-                      <div key={index} className="border rounded-lg p-4 space-y-2">
+                      <div key={index} className="border border-border rounded-lg p-4 space-y-2">
 
                         <div className="grid grid-cols-3 gap-4">
                           <div>
@@ -154,9 +144,7 @@ const PrescriptionsPage = () => {
                             <Input
                               placeholder="e.g., Paracetamol"
                               value={med.name}
-                              onChange={(e) =>
-                                handleMedicationChange(index, "name", e.target.value)
-                              }
+                              onChange={(e) => handleMedicationChange(index, "name", e.target.value)}
                             />
                           </div>
 
@@ -165,9 +153,7 @@ const PrescriptionsPage = () => {
                             <Input
                               placeholder="e.g., 500mg"
                               value={med.dosage}
-                              onChange={(e) =>
-                                handleMedicationChange(index, "dosage", e.target.value)
-                              }
+                              onChange={(e) => handleMedicationChange(index, "dosage", e.target.value)}
                             />
                           </div>
 
@@ -176,9 +162,7 @@ const PrescriptionsPage = () => {
                             <Input
                               placeholder="e.g., 7 days"
                               value={med.duration}
-                              onChange={(e) =>
-                                handleMedicationChange(index, "duration", e.target.value)
-                              }
+                              onChange={(e) => handleMedicationChange(index, "duration", e.target.value)}
                             />
                           </div>
                         </div>
@@ -188,9 +172,7 @@ const PrescriptionsPage = () => {
                           <Input
                             placeholder="e.g., Take after meals"
                             value={med.instructions}
-                            onChange={(e) =>
-                              handleMedicationChange(index, "instructions", e.target.value)
-                            }
+                            onChange={(e) => handleMedicationChange(index, "instructions", e.target.value)}
                           />
                         </div>
 
@@ -200,7 +182,7 @@ const PrescriptionsPage = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => removeMedication(index)}
-                            className="text-red-600 hover:bg-red-50"
+                            className="text-destructive hover:bg-muted"
                           >
                             <Trash2 className="w-4 h-4 mr-2" />
                             Remove
@@ -210,13 +192,7 @@ const PrescriptionsPage = () => {
                       </div>
                     ))}
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      onClick={addMedication}
-                    >
+                    <Button type="button" variant="outline" className="w-full" onClick={addMedication}>
                       + Add Another Medication
                     </Button>
 
@@ -224,7 +200,7 @@ const PrescriptionsPage = () => {
                     <div>
                       <Label>Additional Notes</Label>
                       <Textarea
-                        placeholder="Any other notes for the patient or pharmacy..."
+                        placeholder="Any other notes..."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                       />
@@ -232,8 +208,8 @@ const PrescriptionsPage = () => {
 
                   </div>
 
-                  {/* 🔥 FIXED FOOTER */}
-                  <div className="flex justify-end space-x-2 pt-4 border-t bg-white">
+                  {/* FOOTER */}
+                  <div className="flex justify-end space-x-2 pt-4 border-t border-border bg-card">
                     <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                       Cancel
                     </Button>
@@ -251,20 +227,25 @@ const PrescriptionsPage = () => {
             </Dialog>
           </CardHeader>
 
+          {/* LIST */}
           <CardContent className="space-y-4">
             {prescriptions.map((rx) => (
-              <div key={rx.id} className="border rounded-lg p-4 hover:bg-gray-50">
+              <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted">
+
                 <div className="flex items-center justify-between">
+
                   <div>
-                    <p className="font-semibold">
+                    <p className="font-semibold text-foreground">
                       {rx.patient?.name} - #{rx.id}
                     </p>
-                    <p className="text-sm text-gray-600">
+
+                    <p className="text-sm text-muted-foreground">
                       {rx.medications?.map((m: any) =>
                         `${m.name} ${m.dosage}`
                       ).join(', ')}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">
+
+                    <p className="text-xs text-muted-foreground mt-1">
                       Created: {rx.date}
                     </p>
                   </div>
@@ -273,12 +254,15 @@ const PrescriptionsPage = () => {
                     <Download className="w-4 h-4 mr-2" />
                     PDF
                   </Button>
+
                 </div>
+
               </div>
             ))}
           </CardContent>
 
         </Card>
+
       </div>
     </PageTransition>
   );

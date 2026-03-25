@@ -28,43 +28,118 @@ const QueuePage = () => {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
+    return (
+      <div className="flex items-center justify-center h-full bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
   return (
     <PageTransition>
-      <div className="p-6">
-        <Card>
+      <div className="p-6 bg-background text-foreground min-h-screen">
+
+        <Card className="bg-card text-card-foreground border-border">
+
+          {/* HEADER */}
           <CardHeader className="flex flex-row items-center justify-between">
+
             <CardTitle>Live Patient Queue</CardTitle>
+
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600">Est. wait time: <span className="font-semibold text-teal-600">5 mins</span></span>
+
+              <span className="text-sm text-muted-foreground">
+                Est. wait time:
+                <span className="font-semibold text-primary ml-1">
+                  5 mins
+                </span>
+              </span>
+
               <Button onClick={handleCallNext} disabled={calling}>
-                {calling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <PhoneCall className="w-4 h-4 mr-2" />}
+                {calling ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <PhoneCall className="w-4 h-4 mr-2" />
+                )}
                 Call Next Patient
               </Button>
+
             </div>
           </CardHeader>
+
+          {/* CONTENT */}
           <CardContent className="space-y-4">
-            {queue.map((item, index) => (
-              <div key={item.id} className={`flex items-center justify-between p-4 rounded-lg border-l-4 ${index === 0 ? 'bg-orange-50 border-orange-500' : 'bg-gray-50 border-gray-300'}`}>
-                <div className="flex items-center space-x-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${index === 0 ? 'bg-orange-600' : 'bg-gray-600'}`}>
-                    <span className="text-white font-semibold text-sm">{item.position}</span>
+
+            {queue.map((item, index) => {
+
+              const isNext = index === 0;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`flex items-center justify-between p-4 rounded-lg border-l-4 ${
+                    isNext
+                      ? 'bg-muted border-orange-500'
+                      : 'bg-muted border-border'
+                  }`}
+                >
+
+                  {/* LEFT */}
+                  <div className="flex items-center space-x-4">
+
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        isNext ? 'bg-orange-500' : 'bg-muted'
+                      }`}
+                    >
+                      <span
+                        className={`font-semibold text-sm ${
+                          isNext
+                            ? 'text-white'
+                            : 'text-foreground'
+                        }`}
+                      >
+                        {item.position}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="font-medium text-foreground">
+                        {item.patient.name}
+                      </p>
+
+                      <p className="text-sm text-muted-foreground">
+                        {item.type} • Waiting: {item.waitingTime} mins
+                      </p>
+                    </div>
+
                   </div>
-                  <div>
-                    <p className="font-medium text-gray-800">{item.patient.name}</p>
-                    <p className="text-sm text-gray-600">{item.type} • Waiting: {item.waitingTime} mins</p>
-                  </div>
+
+                  {/* STATUS */}
+                  <span
+                    className={`px-3 py-1 rounded-full text-sm font-medium ${
+                      isNext
+                        ? 'bg-orange-100 text-orange-700'
+                        : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${index === 0 ? 'bg-orange-100 text-orange-700' : 'bg-gray-200 text-gray-700'}`}>
-                  {item.status}
-                </span>
-              </div>
-            ))}
-            {queue.length === 0 && <p className="text-center text-gray-500 py-8">The queue is empty.</p>}
+              );
+            })}
+
+            {queue.length === 0 && (
+              <p className="text-center text-muted-foreground py-8">
+                The queue is empty.
+              </p>
+            )}
+
           </CardContent>
+
         </Card>
+
       </div>
     </PageTransition>
   );

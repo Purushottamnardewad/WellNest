@@ -20,21 +20,32 @@ const BillingPage = () => {
     };
     fetchBills();
   }, []);
-  
+
   if (loading) {
-    return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
+    return (
+      <div className="flex items-center justify-center h-full bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
   }
-  
+
   return (
     <PageTransition>
-      <div className="p-6">
-        <Card>
+      <div className="p-6 bg-background text-foreground min-h-screen">
+
+        <Card className="bg-card text-card-foreground border-border">
+
           <CardHeader>
             <CardTitle>Billing & Invoices</CardTitle>
-            <CardDescription>View and manage patient invoices.</CardDescription>
+            <CardDescription>
+              View and manage patient invoices.
+            </CardDescription>
           </CardHeader>
+
           <CardContent>
+
             <Table>
+
               <TableHeader>
                 <TableRow>
                   <TableHead>Invoice ID</TableHead>
@@ -45,27 +56,51 @@ const BillingPage = () => {
                   <TableHead>Action</TableHead>
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {bills.map((bill) => (
-                  <TableRow key={bill.id}>
-                    <TableCell className="font-medium">{bill.id.toUpperCase()}</TableCell>
-                    <TableCell>{bill.patient.name}</TableCell>
-                    <TableCell>{bill.date}</TableCell>
-                    <TableCell>${bill.amount.toFixed(2)}</TableCell>
+                  <TableRow key={bill.id} className="hover:bg-muted">
+
+                    <TableCell className="font-medium">
+                      {bill.id.toUpperCase()}
+                    </TableCell>
+
                     <TableCell>
-                      <Badge variant={bill.status === 'Paid' ? 'default' : 'destructive'}>
+                      {bill.patient.name}
+                    </TableCell>
+
+                    <TableCell>
+                      {bill.date}
+                    </TableCell>
+
+                    <TableCell>
+                      ${bill.amount.toFixed(2)}
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge
+                        variant={bill.status === 'Paid' ? 'default' : 'destructive'}
+                      >
                         {bill.status}
                       </Badge>
                     </TableCell>
+
                     <TableCell>
-                        <Button variant="outline" size="sm">View Invoice</Button>
+                      <Button variant="outline" size="sm">
+                        View Invoice
+                      </Button>
                     </TableCell>
+
                   </TableRow>
                 ))}
               </TableBody>
+
             </Table>
+
           </CardContent>
+
         </Card>
+
       </div>
     </PageTransition>
   );
