@@ -30,6 +30,23 @@ const RecordsPage = () => {
     setModalOpen(true);
   };
 
+  // ✅ NEW: file upload handler
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedPatient) return;
+
+    const newDoc = {
+      id: Date.now(),
+      name: file.name,
+      type: file.type.includes('pdf') ? 'pdf' : 'image',
+    };
+
+    setSelectedPatient((prev: any) => ({
+      ...prev,
+      documents: [...prev.documents, newDoc],
+    }));
+  };
+
   const filteredPatients = patients.filter(p =>
     p.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -198,9 +215,19 @@ const RecordsPage = () => {
                         </div>
                       ))}
 
+                      {/* ✅ hidden file input */}
+                      <input
+                        type="file"
+                        id="fileUpload"
+                        className="hidden"
+                        onChange={handleFileUpload}
+                      />
+
+                      {/* ✅ updated button */}
                       <Button
                         variant="outline"
                         className="h-full flex flex-col items-center justify-center"
+                        onClick={() => document.getElementById('fileUpload')?.click()}
                       >
                         <Upload className="w-8 h-8 text-muted-foreground" />
                         <p className="mt-2 text-sm">Upload New</p>
