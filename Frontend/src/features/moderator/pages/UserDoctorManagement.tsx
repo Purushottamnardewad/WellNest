@@ -7,6 +7,7 @@ import ReportsComponent from './ReportsComponent'; // 1. Import the new Reports 
 import DisputesComponent from './DisputesComponent';
 import AnnouncementsComponent from './AnnouncementsComponent';
 import SecurityLogsComponent from './SecurityLogsComponent';
+const [theme, setTheme] = useState<"light" | "dark" | "default">("default");
 // --- TYPE DEFINITIONS ---
 type User = {
   id: number;
@@ -195,6 +196,61 @@ const UserDoctorManagement = () => {
                 </nav>
             </aside>
             <main className="main-content">
+              <div style={{
+  position: "absolute",
+  top: "20px",
+  right: "30px",
+  display: "flex",
+  alignItems: "center",
+  background: "#1e293b",
+  borderRadius: "10px",
+  padding: "4px",
+  gap: "4px"
+}}>
+
+  <button
+    onClick={() => setTheme("light")}
+    style={{
+      padding: "6px",
+      borderRadius: "6px",
+      border: "none",
+      background: theme === "light" ? "#0f172a" : "transparent",
+      color: "#cbd5e1",
+      cursor: "pointer"
+    }}
+  >
+    ☀️
+  </button>
+
+  <button
+    onClick={() => setTheme("dark")}
+    style={{
+      padding: "6px",
+      borderRadius: "6px",
+      border: "none",
+      background: theme === "dark" ? "#0f172a" : "transparent",
+      color: "#cbd5e1",
+      cursor: "pointer"
+    }}
+  >
+    🌙
+  </button>
+
+  <button
+    onClick={() => setTheme("default")}
+    style={{
+      padding: "6px",
+      borderRadius: "6px",
+      border: "none",
+      background: theme === "default" ? "#0f172a" : "transparent",
+      color: "#cbd5e1",
+      cursor: "pointer"
+    }}
+  >
+    💻
+  </button>
+
+</div>
                 {renderContent()}
             </main>
         </div>

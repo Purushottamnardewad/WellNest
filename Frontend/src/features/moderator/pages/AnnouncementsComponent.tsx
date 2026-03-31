@@ -105,57 +105,127 @@ const AnnouncementsComponent = () => {
         <h3 className="chart-title">{isEditing ? "Edit Announcement" : "Create New Announcement"}</h3>
         <form onSubmit={handleSubmit}>
 
-          {/* --- Fields re-ordered to Title, Message, Target Audience --- */}
-          <div className="form-field">
-            <label htmlFor="title">Title</label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              value={formData.title}
-              onChange={handleInputChange}
-              placeholder="e.g., System Maintenance"
-            />
-          </div>
+  {/* 🔥 ROW 1: TITLE + MESSAGE */}
+  <div style={{
+    display: "grid",
+    gridTemplateColumns: "1fr 2fr",
+    gap: "20px",
+    marginBottom: "20px"
+  }}>
 
-          <div className="form-field">
-            <label htmlFor="message">Message</label>
-            <textarea
-              id="message"
-              name="message"
-              rows={4}
-              value={formData.message}
-              onChange={handleInputChange}
-              placeholder="Enter the full announcement message..."
-            />
-          </div>
-          
-          {/* Removed the "form-field-center" class for a clean stack */}
-          <div className="form-field">
-            <label htmlFor="targetAudience">Target Audience</label>
-            <select
-              id="targetAudience"
-              name="targetAudience"
-              value={formData.targetAudience}
-              onChange={handleInputChange}
-            >
-              <option value="All">All Users</option>
-              <option value="Doctors">Doctors Only</option>
-              <option value="Users">Patients Only</option>
-            </select>
-          </div>
+    {/* TITLE */}
+    <div>
+      <label style={{
+        display: "block",
+        marginBottom: "6px",
+        fontWeight: 500,
+        color: "#1e293b"
+      }}>
+        Title
+      </label>
 
-          <div className="action-buttons form-actions">
-            <button type="submit" className="btn btn-approve">
-              {isEditing ? "Update Announcement" : "Create Announcement"}
-            </button>
-            {isEditing && (
-              <button type="button" className="btn btn-neutral" onClick={handleCancelEdit}>
-                Cancel Edit
-              </button>
-            )}
-          </div>
-        </form>
+      <input
+        type="text"
+        name="title"
+        value={formData.title}
+        onChange={handleInputChange}
+        placeholder="e.g., System Maintenance"
+        style={{
+          width: "100%",
+          padding: "10px",
+          borderRadius: "6px",
+          border: "1px solid #e2e8f0",
+          color: "#1e293b",            // 🔥 FIX TEXT VISIBILITY
+          backgroundColor: "#ffffff"
+        }}
+      />
+    </div>
+
+    {/* MESSAGE */}
+    <div>
+      <label style={{
+        display: "block",
+        marginBottom: "6px",
+        fontWeight: 500,
+        color: "#1e293b"
+      }}>
+        Message
+      </label>
+
+      <textarea
+        name="message"
+        rows={4}
+        value={formData.message}
+        onChange={handleInputChange}
+        placeholder="Enter the full announcement message..."
+        style={{
+          width: "100%",
+          padding: "10px",
+          borderRadius: "6px",
+          border: "1px solid #e2e8f0",
+          resize: "none",
+          color: "#1e293b",            // 🔥 FIX TEXT VISIBILITY
+          backgroundColor: "#ffffff"
+        }}
+      />
+    </div>
+
+  </div>
+
+  {/* 🔥 ROW 2 */}
+  <div style={{
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "20px"
+  }}>
+
+    {/* TARGET */}
+    <div style={{ flex: 1 }}>
+      <label style={{
+        display: "block",
+        marginBottom: "6px",
+        fontWeight: 500,
+        color: "#1e293b"
+      }}>
+        Target Audience
+      </label>
+
+      <select
+        name="targetAudience"
+        value={formData.targetAudience}
+        onChange={handleInputChange}
+        style={{
+          width: "100%",
+          padding: "10px",
+          borderRadius: "6px",
+          border: "1px solid #e2e8f0",
+          color: "#1e293b",
+          backgroundColor: "#ffffff"
+        }}
+      >
+        <option value="All">All Users</option>
+        <option value="Doctors">Doctors Only</option>
+        <option value="Users">Patients Only</option>
+      </select>
+    </div>
+
+    {/* BUTTONS */}
+    <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
+      <button type="submit" className="btn btn-approve">
+        {isEditing ? "Update" : "Create"}
+      </button>
+
+      {isEditing && (
+        <button type="button" className="btn btn-neutral" onClick={handleCancelEdit}>
+          Cancel
+        </button>
+      )}
+    </div>
+
+  </div>
+
+</form>
       </div>
 
       {/* --- Existing Announcements Table --- */}

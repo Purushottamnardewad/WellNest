@@ -76,37 +76,135 @@ const ReportsComponent = () => {
             <h1 className="header-title">Reports & Analytics</h1>
             <p className="header-subtitle">View key metrics and trends across the platform.</p>
 
-            {/* --- KPI Grid --- */}
-            <div className="kpi-grid">
-                <div className="kpi-card">
-                    <div className="kpi-icon-container"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
-                    <div className="kpi-text">
-                        <span className="kpi-value">1,480</span>
-                        <span className="kpi-title">Total Users</span>
-                    </div>
-                </div>
-                <div className="kpi-card">
-                    <div className="kpi-icon-container"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
-                    <div className="kpi-text">
-                        <span className="kpi-value">320</span>
-                        <span className="kpi-title">Total Doctors</span>
-                    </div>
-                </div>
-                <div className="kpi-card">
-                    <div className="kpi-icon-container"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"></path></svg></div>
-                    <div className="kpi-text">
-                        <span className="kpi-value">12</span>
-                        <span className="kpi-title">Pending Verifications</span>
-                    </div>
-                </div>
-                <div className="kpi-card">
-                    <div className="kpi-icon-container"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
-                    <div className="kpi-text">
-                        <span className="kpi-value">$15,200</span>
-                        <span className="kpi-title">Revenue (This Month)</span>
-                    </div>
-                </div>
-            </div>
+           {/* --- KPI Grid --- */}
+<div style={{
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+  gap: "20px",
+  marginBottom: "32px"
+}}>
+
+  {/* CARD 1 */}
+  <div style={{
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "12px",
+    padding: "20px",
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.05)"
+  }}>
+    <div style={{
+      width: "44px",
+      height: "44px",
+      borderRadius: "10px",
+      background: "#dbeafe",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }}>
+      <svg width="20" height="20" fill="none" stroke="#3b82f6" strokeWidth="2">
+        <circle cx="10" cy="6" r="4"></circle>
+      </svg>
+    </div>
+    <div>
+      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>1,480</div>
+      <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Total Users</div>
+    </div>
+  </div>
+
+  {/* CARD 2 */}
+  <div style={{
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "12px",
+    padding: "20px",
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.05)"
+  }}>
+    <div style={{
+      width: "44px",
+      height: "44px",
+      borderRadius: "10px",
+      background: "#d1fae5",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }}>
+      <svg width="20" height="20" fill="none" stroke="#10b981" strokeWidth="2">
+        <circle cx="10" cy="6" r="4"></circle>
+      </svg>
+    </div>
+    <div>
+      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>320</div>
+      <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Total Doctors</div>
+    </div>
+  </div>
+
+  {/* CARD 3 */}
+  <div style={{
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "12px",
+    padding: "20px",
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.05)"
+  }}>
+    <div style={{
+      width: "44px",
+      height: "44px",
+      borderRadius: "10px",
+      background: "#fef3c7",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }}>
+      <svg width="20" height="20" fill="none" stroke="#f59e0b" strokeWidth="2">
+        <circle cx="10" cy="6" r="4"></circle>
+      </svg>
+    </div>
+    <div>
+      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>12</div>
+      <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Pending Verifications</div>
+    </div>
+  </div>
+
+  {/* CARD 4 */}
+  <div style={{
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "12px",
+    padding: "20px",
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.05)"
+  }}>
+    <div style={{
+      width: "44px",
+      height: "44px",
+      borderRadius: "10px",
+      background: "#e0e7ff",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }}>
+      <svg width="20" height="20" fill="none" stroke="#6366f1" strokeWidth="2">
+        <line x1="10" y1="2" x2="10" y2="18"></line>
+      </svg>
+    </div>
+    <div>
+      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>$15,200</div>
+      <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Revenue (This Month)</div>
+    </div>
+  </div>
+
+</div>
 
             {/* --- Main Grid Layout (Charts, Lists) --- */}
             <div className="reports-grid-layout">
