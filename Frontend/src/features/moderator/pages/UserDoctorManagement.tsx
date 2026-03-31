@@ -7,7 +7,7 @@ import ReportsComponent from './ReportsComponent'; // 1. Import the new Reports 
 import DisputesComponent from './DisputesComponent';
 import AnnouncementsComponent from './AnnouncementsComponent';
 import SecurityLogsComponent from './SecurityLogsComponent';
-const [theme, setTheme] = useState<"light" | "dark" | "default">("default");
+
 // --- TYPE DEFINITIONS ---
 type User = {
   id: number;
@@ -36,6 +36,7 @@ const UserManagementComponent = () => {
     const [users, setUsers] = useState<User[]>(initialUsers);
     const [searchTerm, setSearchTerm] = useState("");
     const [roleFilter, setRoleFilter] = useState<'Doctor' | 'User'>('Doctor');
+    
 
     const handleStatusChange = (id: number, newStatus: User["status"]) => {
         setUsers(users.map((user) => (user.id === id ? { ...user, status: newStatus } : user)));
@@ -165,6 +166,7 @@ const Icon = ({ name }: { name: string }) => {
 
 const UserDoctorManagement = () => {
     const [activeTab, setActiveTab] = useState('user-management');
+    const [theme, setTheme] = useState<"light" | "dark" | "default">("default");
 
     const renderContent = () => {
         switch (activeTab) {

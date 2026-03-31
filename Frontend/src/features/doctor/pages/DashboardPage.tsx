@@ -4,7 +4,7 @@ import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDashboardStats } from '@/utils/api';
-import { Clock, FilePlus, Search, Star, Sun, Moon, Monitor } from 'lucide-react';
+import { Clock, FilePlus, Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
 const DashboardPage = () => {
@@ -16,6 +16,8 @@ const DashboardPage = () => {
 
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
+  const [reminders, setReminders] = useState<any[]>([]);
+  const [showReminders, setShowReminders] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -43,6 +45,12 @@ const DashboardPage = () => {
 
       setStats(statsData);
       setSchedule(scheduleData);
+
+      const stored = localStorage.getItem("announcements");
+      if (stored) {
+        setReminders(JSON.parse(stored));
+      }
+
       setLoading(false);
     };
     fetchData();
@@ -74,41 +82,76 @@ const DashboardPage = () => {
 
           <h1 className="text-2xl font-bold">Dashboard</h1>
 
-          {/* THEME TOGGLE */}
-          <div className="flex items-center bg-muted rounded-lg p-1">
+          {/* RIGHT SIDE */}
+          <div className="flex items-center gap-4 relative">
 
+            {/* 🔔 SINGLE BELL */}
             <button
-              onClick={() => setTheme("light")}
-              className={`p-2 rounded-md transition ${
-                theme === "light"
-                  ? "bg-card shadow"
-                  : "hover:bg-accent"
-              }`}
+              onClick={() => setShowReminders(prev => !prev)}
+              className="p-2 rounded-md hover:bg-accent"
             >
-              <Sun className="w-4 h-4" />
+              <Bell className="w-5 h-5" />
             </button>
 
-            <button
-              onClick={() => setTheme("dark")}
-              className={`p-2 rounded-md transition ${
-                theme === "dark"
-                  ? "bg-card shadow"
-                  : "hover:bg-accent"
-              }`}
-            >
-              <Moon className="w-4 h-4" />
-            </button>
+            {/* 🔽 DROPDOWN */}
+            {showReminders && (
+              <div className="absolute top-12 right-0 bg-card border border-border rounded-lg shadow-lg w-64 p-4 z-50">
 
-            <button
-              onClick={() => setTheme("default")}
-              className={`p-2 rounded-md transition ${
-                theme === "default"
-                  ? "bg-card shadow"
-                  : "hover:bg-accent"
-              }`}
-            >
-              <Monitor className="w-4 h-4" />
-            </button>
+                {reminders.length === 0 ? (
+                  <p className="text-sm text-green-400 text-center">
+                    No reminders for now
+                  </p>
+                ) : (
+                  reminders.slice(0, 3).map((ann: any) => (
+                    <div key={ann.id} className="mb-2 border-b pb-2">
+                      <p className="font-semibold text-sm">{ann.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ann.message}
+                      </p>
+                    </div>
+                  ))
+                )}
+
+              </div>
+            )}
+
+            {/* THEME TOGGLE */}
+            <div className="flex items-center bg-muted rounded-lg p-1">
+
+              <button
+                onClick={() => setTheme("light")}
+                className={`p-2 rounded-md transition ${
+                  theme === "light"
+                    ? "bg-card shadow"
+                    : "hover:bg-accent"
+                }`}
+              >
+                <Sun className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => setTheme("dark")}
+                className={`p-2 rounded-md transition ${
+                  theme === "dark"
+                    ? "bg-card shadow"
+                    : "hover:bg-accent"
+                }`}
+              >
+                <Moon className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => setTheme("default")}
+                className={`p-2 rounded-md transition ${
+                  theme === "default"
+                    ? "bg-card shadow"
+                    : "hover:bg-accent"
+                }`}
+              >
+                <Monitor className="w-4 h-4" />
+              </button>
+
+            </div>
 
           </div>
         </div>

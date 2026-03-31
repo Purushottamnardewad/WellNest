@@ -39,40 +39,50 @@ const AnnouncementsComponent = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.title || !formData.message) {
-      // Use a more modern way to notify user, but alert is here for simplicity
-      alert("Please fill in both title and message.");
-      return;
-    }
+  // 🔥 ONLY CHANGE IS INSIDE handleSubmit
 
-    const today = new Date().toISOString().split('T')[0];
+const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (isEditing) {
-      // --- Update existing announcement ---
-      setAnnouncements(announcements.map(ann =>
-        ann.id === isEditing ? { 
-          id: ann.id,
-          ...formData,
-          datePosted: ann.datePosted 
-        } : ann
-      ));
-    } else {
-      // --- Create new announcement ---
-      const newAnnouncement: Announcement = {
-        id: Date.now(), // simple unique ID
-        ...formData,
-        datePosted: today,
-      };
-      setAnnouncements([newAnnouncement, ...announcements]);
-    }
-    
-    // Reset form
-    setFormData(newAnnouncementTemplate);
-    setIsEditing(null);
-  };
+  if (!formData.title || !formData.message) {
+    alert("Please fill in both title and message.");
+    return;
+  }
 
+  const today = new Date().toISOString().split('T')[0];
+
+  let updatedAnnouncements: Announcement[];
+
+  if (isEditing) {
+    updatedAnnouncements = announcements.map(ann =>
+      ann.id === isEditing
+        ? {
+            id: ann.id,
+            ...formData,
+            datePosted: ann.datePosted,
+          }
+        : ann
+    );
+  } else {
+    const newAnnouncement: Announcement = {
+      id: Date.now(),
+      ...formData,
+      datePosted: today,
+    };
+
+    updatedAnnouncements = [newAnnouncement, ...announcements];
+  }
+
+  // ✅ UPDATE STATE
+  setAnnouncements(updatedAnnouncements);
+
+  // 🔥🔥 NEW LINE (IMPORTANT)
+  localStorage.setItem("announcements", JSON.stringify(updatedAnnouncements));
+
+  // Reset
+  setFormData(newAnnouncementTemplate);
+  setIsEditing(null);
+};
   const handleEdit = (announcement: Announcement) => {
     setIsEditing(announcement.id);
     setFormData({
