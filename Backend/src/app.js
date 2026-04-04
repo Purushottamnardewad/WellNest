@@ -4,7 +4,7 @@ const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
-// ✅ MERGED CORS (combined all origins)
+// ✅ FINAL CORS (clean + stable)
 const corsOptions = {
   origin: [
     "http://localhost:5173",
@@ -35,11 +35,11 @@ app.use("/api/auth",         require("./modules/auth/auth.routes"));
 app.use("/api/appointments", require("./modules/appointment/appointment.routes"));
 app.use("/api",              require("./modules/appointment/appointment.routes"));
 
-app.use("/api/prescriptions", require("./modules/prescription/prescription.routes")); // from HEAD
+app.use("/api/prescriptions", require("./modules/prescription/prescription.routes"));
 
 app.use("/api/billing",      require("./modules/billing/billing.routes"));
 app.use("/api/bills",        require("./modules/billing/billing.routes"));
-app.use("/api/payments",     require("./modules/payments/payments.routes")); // IMPORTANT
+app.use("/api/payments",     require("./modules/payments/payments.routes"));
 
 app.use("/api/patient",      require("./modules/patient/patient.routes"));
 app.use("/api/doctor",       require("./modules/doctor/doctor.routes"));

@@ -6,11 +6,12 @@ const {
   updateAppointmentStatus,
   callNextPatient,
 } = require("../appointment/appointment.controller");
-const { getAllDoctors } = require("./doctor.controller");
+const { getAllDoctors, getAllPatients } = require("./doctor.controller");
 
 const router = express.Router();
 
 router.get("/all", getAllDoctors);
+router.get("/patients", getAllPatients);
 
 router.get("/profile", verifyToken, requireRole("doctor"), (req, res) => {
   res.json({ message: "Doctor access granted" });

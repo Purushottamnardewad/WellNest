@@ -408,7 +408,7 @@ const BillingPage = () => {
                 <TableRow>
                   <TableHead>Invoice ID</TableHead>
                   <TableHead>Patient</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Date / Time</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Action</TableHead>
@@ -424,7 +424,7 @@ const BillingPage = () => {
                     <TableRow key={bill.id || bill._id} className="hover:bg-muted">
                       <TableCell className="font-medium">{(bill.id || bill._id || '').toString().toUpperCase()}</TableCell>
                       <TableCell>{displayPatient}</TableCell>
-                      <TableCell>{bill.date}</TableCell>
+                      <TableCell>{new Date(bill.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                       <TableCell>₹{displayAmount.toFixed(2)}</TableCell>
                       <TableCell>
                         <Badge variant={(bill.status || '').toLowerCase() === 'paid' ? 'default' : 'destructive'}>

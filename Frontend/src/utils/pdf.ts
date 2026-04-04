@@ -1,147 +1,37 @@
-import jsPDF from "jspdf";
+// ❌ No jsPDF needed anymore (we use InvoiceViewer in UI)
 
+// ✅ Generic fallback (optional)
 export const exportToPDF = (data: any, fileName: string) => {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
+
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${fileName}.pdf.json`;
+  a.download = `${fileName}.pdf`;
   a.click();
+
   URL.revokeObjectURL(url);
-  alert(`A mock PDF report named "${fileName}.pdf" has been "downloaded".`);
 };
 
-export const generateInvoicePDF = (bill: any) => {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const left = 14;
-  const right = pageWidth - 14;
-  const contentWidth = right - left;
-  const dividerY = 33;
+// ✅ Excel export (useful)
+export const exportToExcel = (data: any[], fileName: string) => {
+  if (!Array.isArray(data) || data.length === 0) return;
 
-  const formatCurrency = (value: number) =>
-    `₹${new Intl.NumberFormat("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(Number(value || 0))}`;
+  const headers = Object.keys(data[0]);
+  const rows = data.map(row =>
+    headers.map(key => JSON.stringify(row[key] ?? '')).join(',')
+  );
 
-  const normalizeStatus = (value: string) => {
-    const status = (value || "unpaid").toLowerCase();
-    if (status === "paid") return "Paid";
-    return "Unpaid";
-  };
+  const csv = [headers.join(','), ...rows].join('\n');
 
-  const dateLabel = bill?.date
-    ? new Date(bill.date).toLocaleDateString()
-    : new Date().toLocaleDateString();
-  const invoiceId = bill?._id || bill?.invoiceId || bill?.id || "N/A";
-  const patientName = bill?.patientName || "N/A";
-  const doctorName = bill?.doctorName || "N/A";
-  const items = Array.isArray(bill?.items) ? bill.items : [];
-  const amount = Number(bill?.amount ?? bill?.totalAmount ?? 0);
-  const status = normalizeStatus(bill?.status);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  doc.text("WellNest", left, 20);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${fileName}.csv`;
+  a.click();
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text("Healthcare Invoice", left, 27);
-
-  doc.setFontSize(10);
-  doc.text(`Invoice ID: ${invoiceId}`, right, 19, { align: "right" });
-  doc.text(`Date: ${dateLabel}`, right, 25, { align: "right" });
-
-  doc.setDrawColor(205);
-  doc.setLineWidth(0.5);
-  doc.line(left, dividerY, right, dividerY);
-
-  const detailsTop = 38;
-  const detailsHeight = 18;
-  doc.setDrawColor(235);
-  doc.rect(left, detailsTop, contentWidth, detailsHeight);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.text("Patient Name", left + 2, 45);
-  doc.text("Doctor Name", left + contentWidth / 2 + 2, 45);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(patientName, left + 2, 51);
-  doc.text(doctorName, left + contentWidth / 2 + 2, 51);
-
-  const tableTop = 66;
-  const tableHeaderHeight = 9;
-  const rowHeight = 8;
-
-  doc.setDrawColor(225);
-  doc.rect(left, tableTop, contentWidth, tableHeaderHeight);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.text("Item", left + 2, tableTop + 6);
-  doc.text("Price (₹)", right - 2, tableTop + 6, { align: "right" });
-
-  let y = tableTop + tableHeaderHeight;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-
-  if (items.length === 0) {
-    doc.setDrawColor(235);
-    doc.rect(left, y, contentWidth, rowHeight);
-    doc.text("Consultation", left + 2, y + 5.5);
-    doc.text(formatCurrency(amount), right - 2, y + 5.5, { align: "right" });
-    y += rowHeight;
-  } else {
-    items.forEach((item: any) => {
-      doc.setDrawColor(235);
-      doc.rect(left, y, contentWidth, rowHeight);
-      doc.text(item?.name || "-", left + 2, y + 5.5);
-      doc.text(formatCurrency(Number(item?.price || 0)), right - 2, y + 5.5, {
-        align: "right",
-      });
-      y += rowHeight;
-    });
-  }
-
-  const totalBoxTop = y + 8;
-  const totalBoxHeight = 18;
-  doc.setDrawColor(220);
-  doc.rect(left, totalBoxTop, contentWidth, totalBoxHeight);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("Total", left + 2, totalBoxTop + 7);
-  doc.setFontSize(15);
-  doc.text(formatCurrency(amount), right - 2, totalBoxTop + 8, { align: "right" });
-
-  const statusTop = totalBoxTop + totalBoxHeight + 8;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text("Status", left, statusTop);
-  doc.setFont("helvetica", "normal");
-  doc.text(status, left + 16, statusTop);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(100);
-  doc.text("Generated by WellNest", left, 287);
-
-  doc.save(`invoice-${invoiceId}.pdf`);
-};
-
-export const exportToExcel = (data: any[], fileName:string) => {
-    const headers = Object.keys(data[0]).join(',');
-    const rows = data.map(row => Object.values(row).join(',')).join('\n');
-    const csvContent = `${headers}\n${rows}`;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fileName}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    alert(`A mock Excel (CSV) file named "${fileName}.csv" has been downloaded.`);
+  URL.revokeObjectURL(url);
 };

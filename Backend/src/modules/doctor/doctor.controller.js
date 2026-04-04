@@ -10,4 +10,13 @@ const getAllDoctors = async (req, res, next) => {
   }
 };
 
-module.exports = { getAllDoctors };
+const getAllPatients = async (req, res, next) => {
+  try {
+    const patients = await User.find({ role: "patient" }).select("_id name email");
+    return sendSuccess(res, 200, "Patients fetched successfully", patients);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getAllDoctors, getAllPatients };

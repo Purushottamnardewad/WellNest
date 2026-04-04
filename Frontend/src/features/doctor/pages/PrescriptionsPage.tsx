@@ -6,9 +6,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { getPrescriptions, createPrescription, getPatients } from '@/utils/api';
+import { getPrescriptions, createPrescription, getPatients, getPatientDetails, getDoctorProfile } from '@/utils/api';
 import { Loader2, Plus, Download, Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { generatePrescriptionPDF } from '@/utils/pdf';
+
+const durationOptions = Array.from({ length: 15 }, (_, i) => `${i + 1} days`);
 
 const PrescriptionsPage = () => {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
@@ -16,6 +19,7 @@ const PrescriptionsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
+  const [doctorName, setDoctorName] = useState('');
 
   const [selectedPatient, setSelectedPatient] = useState("");
   const [notes, setNotes] = useState("");
@@ -26,12 +30,21 @@ const PrescriptionsPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      const [prescriptionsData, patientsData] = await Promise.all([
+      const [prescriptionsData, patientsData, doctorData] = await Promise.all([
         getPrescriptions(),
-        getPatients()
+        getPatients(),
+        getDoctorProfile()
       ]);
-      setPrescriptions(prescriptionsData);
+
+      const normalizedPrescriptions = prescriptionsData.map((rx: any) => ({
+        ...rx,
+        patientName: rx.patientName || rx.patient?.name || '',
+        createdAt: rx.createdAt || rx.date || ''
+      }));
+
+      setPrescriptions(normalizedPrescriptions);
       setPatients(patientsData);
+      setDoctorName(doctorData.name);
       setLoading(false);
     };
     fetchData();
@@ -62,14 +75,38 @@ const PrescriptionsPage = () => {
     }
 
     try {
-      await createPrescription({ patientId: selectedPatient, medications, notes });
-      const data = await getPrescriptions();
-      setPrescriptions(data);
+      const now = new Date();
+      const createdAt = now.toISOString();
+
+      const patient = patients.find(p => p.id === selectedPatient);
+      const createdPrescription = await createPrescription({
+        patientId: selectedPatient,
+        patientName: patient?.name || '',
+        doctorName,
+        medications,
+        notes,
+        createdAt,
+      });
+
+      setPrescriptions(prev => [createdPrescription, ...prev]);
+      setOpen(false);
+
+      const patientDetails = await getPatientDetails(selectedPatient);
+
+      generatePrescriptionPDF({
+        patientName: createdPrescription.patientName,
+        age: patient?.age || 0,
+        gender: patient?.gender || '',
+        contact: patientDetails?.phone || '',
+        doctorName,
+        medications,
+        notes,
+        createdAt
+      });
 
       setMedications([{ name: "", dosage: "", duration: "", instructions: "" }]);
       setNotes("");
       setSelectedPatient("");
-      setOpen(false);
     } catch (err) {
       console.error(err);
     }
@@ -159,21 +196,42 @@ const PrescriptionsPage = () => {
 
                           <div>
                             <Label>Duration</Label>
-                            <Input
-                              placeholder="e.g., 7 days"
+                            <Select
                               value={med.duration}
-                              onChange={(e) => handleMedicationChange(index, "duration", e.target.value)}
-                            />
+                              onValueChange={(value) => handleMedicationChange(index, "duration", value)}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select duration" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {durationOptions.map((duration) => (
+                                  <SelectItem key={duration} value={duration}>
+                                    {duration}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
                         </div>
 
                         <div>
                           <Label>Instructions</Label>
-                          <Input
-                            placeholder="e.g., Take after meals"
+                          <Select
                             value={med.instructions}
-                            onChange={(e) => handleMedicationChange(index, "instructions", e.target.value)}
-                          />
+                            onValueChange={(value) => handleMedicationChange(index, "instructions", value)}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select instruction" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="before">Take Before Meal - One Time</SelectItem>
+                              <SelectItem value="before">Take Before Meal - Two Times</SelectItem>
+                              <SelectItem value="before">Take Before Meal - Three Times</SelectItem>
+                              <SelectItem value="after">Take After Meal - One Time</SelectItem>
+                              <SelectItem value="after">Take After Meal - Two Times</SelectItem>
+                              <SelectItem value="after">Take After Meal - Three Times</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         <div className="flex justify-end">
@@ -229,36 +287,52 @@ const PrescriptionsPage = () => {
 
           {/* LIST */}
           <CardContent className="space-y-4">
-            {prescriptions.map((rx) => (
-              <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted">
+            {prescriptions.map((rx) => {
+              const firstMedication = rx.medications?.[0];
+              const summary = firstMedication ? `${firstMedication.name} ${firstMedication.dosage}` : '';
+              return (
+                <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted">
 
-                <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between">
 
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {rx.patient?.name} - #{rx.id}
-                    </p>
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        {rx.patientName || rx.patient?.name} - #{rx.id}
+                      </p>
 
-                    <p className="text-sm text-muted-foreground">
-                      {rx.medications?.map((m: any) =>
-                        `${m.name} ${m.dosage}`
-                      ).join(', ')}
-                    </p>
+                      <p className="text-sm text-muted-foreground">
+                        {summary}
+                      </p>
 
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Created: {rx.date}
-                    </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Created: {rx.createdAt ? new Date(rx.createdAt).toLocaleString() : rx.date}
+                      </p>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => generatePrescriptionPDF({
+                        patientName: rx.patientName || rx.patient?.name || '',
+                        age: 0,
+                        gender: '',
+                        contact: '',
+                        doctorName,
+                        medications: rx.medications || [],
+                        notes: '',
+                        createdAt: rx.createdAt || rx.date
+                      })}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      PDF
+                    </Button>
+
                   </div>
 
-                  <Button variant="outline" size="sm">
-                    <Download className="w-4 h-4 mr-2" />
-                    PDF
-                  </Button>
-
                 </div>
-
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
 
         </Card>

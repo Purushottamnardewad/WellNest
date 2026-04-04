@@ -15,7 +15,7 @@ import SettingsPage from './features/doctor/pages/SettingsPage';
 import BillingPage from './features/doctor/pages/BillingPage';
 import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboardPage';
 import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
-import { useAuth } from './hooks/useAuth';
+import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { AnimatePresence } from 'framer-motion';
 
