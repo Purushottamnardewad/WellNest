@@ -1,7 +1,11 @@
 const express = require("express");
 const verifyToken = require("../../middleware/verifyToken");
 const requireRole = require("../../middleware/requireRole");
-const { getDoctorAppointments, updateAppointmentStatus } = require("../appointment/appointment.controller");
+const {
+  getDoctorAppointments,
+  updateAppointmentStatus,
+  callNextPatient,
+} = require("../appointment/appointment.controller");
 const { getAllDoctors } = require("./doctor.controller");
 
 const router = express.Router();
@@ -13,6 +17,20 @@ router.get("/profile", verifyToken, requireRole("doctor"), (req, res) => {
 });
 
 router.get("/appointments", verifyToken, requireRole("doctor"), getDoctorAppointments);
+
+router.post(
+  "/appointments/call-next",
+  verifyToken,
+  requireRole("doctor"),
+  callNextPatient
+);
+
+router.post(
+  "/call-next",
+  verifyToken,
+  requireRole("doctor"),
+  callNextPatient
+);
 
 router.patch(
   "/appointments/:id",

@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PatientLayout } from "../layouts/PatientLayout";
 import { StatsCard } from "../components/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
@@ -7,6 +7,7 @@ import { QueueStatus } from "../components/QueueStatus";
 import { ReminderItem } from "../components/ReminderItem";
 import { FamilyMemberCard } from "../components/FamilyMemberCard";
 import { Calendar, Pill, Receipt, Clock, Bell } from "lucide-react";
+import { toast } from "sonner";
 import AppointmentsPage from "./AppointmentsPage";
 import PrescriptionsPage from "./PrescriptionsPage";
 import BillsPage from "./BillsPage";
@@ -14,25 +15,140 @@ import QueuePage from "./QueuePage";
 import RemindersPage from "./RemindersPage";
 import FamilyPage from "./FamilyPage";
 
-// Mock data for dashboard
-const upcomingAppointments = [
-  {
-    doctor: "Dr. Priya Sharma",
-    specialty: "Cardiologist",
-    date: "Jan 2, 2025",
-    time: "10:00 AM",
-    location: "Building A",
-    status: "upcoming" as const,
-  },
-  {
-    doctor: "Dr. Arun Patel",
-    specialty: "General Physician",
-    date: "Jan 5, 2025",
-    time: "2:30 PM",
-    location: "Building B",
-    status: "upcoming" as const,
-  },
-];
+const API_BASE_URL = "http://localhost:5002";
+
+interface DashboardAppointment {
+  _id: string;
+  doctor?: {
+    name?: string;
+  };
+  doctorName?: string;
+  specialty?: string;
+  date?: string;
+  appointmentDate?: string;
+  time?: string;
+  location?: string;
+  type?: string;
+  status?: string;
+}
+
+interface UpcomingAppointmentCardData {
+  id: string;
+  doctor: string;
+  specialty: string;
+  date: string;
+  time: string;
+  location: string;
+  status: "pending" | "approved" | "upcoming";
+  countdownDate: string;
+  countdownTime: string;
+}
+
+interface QueueState {
+  position: number | null;
+  total: number | null;
+  isLive: boolean;
+}
+
+const getAppointmentDateTimeFromAppointment = (appointment: DashboardAppointment) => {
+  const rawDate = appointment.date || appointment.appointmentDate;
+
+  if (!rawDate) return new Date();
+
+  const dateObj = new Date(rawDate);
+
+  if (appointment.time) {
+    const time = appointment.time.trim();
+    const amPmMatch = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+
+    if (amPmMatch) {
+      let hours = Number(amPmMatch[1]);
+      const minutes = Number(amPmMatch[2]);
+      const period = amPmMatch[3].toUpperCase();
+
+      if (period === "PM" && hours < 12) hours += 12;
+      if (period === "AM" && hours === 12) hours = 0;
+
+      dateObj.setHours(hours, minutes, 0, 0);
+    } else {
+      const [hours, minutes] = time.split(":").map(Number);
+      if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+        dateObj.setHours(hours, minutes, 0, 0);
+      }
+    }
+  }
+
+  return dateObj;
+};
+
+const getAppointmentDateTime = (date: string, time?: string) => {
+  const d = new Date(date);
+
+  if (time) {
+    const rawTime = time.trim();
+    const amPmMatch = rawTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+
+    if (amPmMatch) {
+      let hours = Number(amPmMatch[1]);
+      const minutes = Number(amPmMatch[2]);
+      const period = amPmMatch[3].toUpperCase();
+
+      if (period === "PM" && hours < 12) hours += 12;
+      if (period === "AM" && hours === 12) hours = 0;
+
+      d.setHours(hours, minutes, 0, 0);
+    } else {
+      const [hours, minutes] = rawTime.split(":").map(Number);
+      if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+        d.setHours(hours, minutes, 0, 0);
+      }
+    }
+  }
+
+  return d;
+};
+
+function getDisplayDate(rawDate?: string) {
+  const datePart = rawDate?.includes("T") ? rawDate.split("T")[0] : rawDate;
+  const parsedDate = new Date(datePart ?? "");
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return datePart ?? "Date TBD";
+  }
+
+  return parsedDate.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getDatePart(rawDate?: string) {
+  return rawDate?.includes("T") ? rawDate.split("T")[0] : (rawDate ?? "");
+}
+
+function calculateRemainingTime(date: string, time: string, now: Date) {
+  const appointmentTime = getAppointmentDateTime(date, time);
+
+  if (Number.isNaN(appointmentTime.getTime())) {
+    return "";
+  }
+
+  const diff = appointmentTime.getTime() - now.getTime();
+
+  if (diff <= 0) {
+    return "Started";
+  }
+
+  const minutes = Math.floor(diff / 60000);
+
+  if (minutes < 60) {
+    return `Starts in ${minutes} min`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  return `Starts in ${hours} hr${hours > 1 ? "s" : ""}`;
+}
 
 const todayReminders = [
   {
@@ -75,6 +191,17 @@ const familyMembers = [
 // Dashboard content component
 function DashboardContent() {
   const [userName, setUserName] = useState("User");
+  const [now, setNow] = useState(new Date());
+  const [appointments, setAppointments] = useState<DashboardAppointment[]>([]);
+  const [appointmentsLoading, setAppointmentsLoading] = useState(true);
+  const [queue, setQueue] = useState<QueueState>({
+    position: null,
+    total: null,
+    isLive: false,
+  });
+  const [showNotification, setShowNotification] = useState(false);
+  const prevAppointmentsRef = useRef<DashboardAppointment[]>([]);
+  const notificationTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -91,8 +218,198 @@ function DashboardContent() {
     }
   }, []);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60 * 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const fetchAppointments = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setAppointments([]);
+        setAppointmentsLoading(false);
+        return;
+      }
+
+      try {
+        setAppointmentsLoading(true);
+
+        const headers = { Authorization: `Bearer ${token}` };
+        const response = await fetch(`${API_BASE_URL}/api/patient/appointments`, {
+          headers,
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch patient appointments");
+        }
+
+        const payload = await response.json();
+        const apiAppointments: DashboardAppointment[] = payload?.data ?? [];
+        console.log("Appointments from API:", apiAppointments);
+        console.log(
+          "Parsed appointment times:",
+          apiAppointments.map((appointment) => ({
+            time: appointment.time,
+            parsed: getAppointmentDateTimeFromAppointment(appointment),
+          }))
+        );
+        setAppointments(apiAppointments);
+      } catch (error) {
+        console.error("Failed to fetch patient appointments", error);
+        setAppointments([]);
+      } finally {
+        setAppointmentsLoading(false);
+      }
+    };
+
+    fetchAppointments();
+    const intervalId = window.setInterval(fetchAppointments, 15000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const fetchQueue = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setQueue({ position: null, total: null, isLive: false });
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/patient/queue`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch queue");
+        }
+
+        const payload = await response.json();
+        const queueData = payload?.data ?? payload;
+        setQueue({
+          position:
+            typeof queueData?.position === "number" ? queueData.position : null,
+          total: typeof queueData?.total === "number" ? queueData.total : null,
+          isLive: Boolean(queueData?.isLive),
+        });
+      } catch (error) {
+        console.error("Failed to fetch queue", error);
+      }
+    };
+
+    fetchQueue();
+    const interval = window.setInterval(fetchQueue, 5000);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!prevAppointmentsRef.current.length) {
+      prevAppointmentsRef.current = appointments;
+      return;
+    }
+
+    const previousAppointments = prevAppointmentsRef.current;
+
+    appointments.forEach((currentAppointment) => {
+      const oldAppointment = previousAppointments.find(
+        (appointment) => appointment._id === currentAppointment._id
+      );
+
+      if (
+        oldAppointment &&
+        oldAppointment.status?.toLowerCase() === "pending" &&
+        currentAppointment.status?.toLowerCase() === "approved"
+      ) {
+        toast.success("Your appointment has been approved");
+        setShowNotification(true);
+
+        if (notificationTimeoutRef.current) {
+          window.clearTimeout(notificationTimeoutRef.current);
+        }
+
+        notificationTimeoutRef.current = window.setTimeout(() => {
+          setShowNotification(false);
+        }, 4000);
+      }
+    });
+
+    prevAppointmentsRef.current = appointments;
+  }, [appointments]);
+
+  useEffect(() => {
+    return () => {
+      if (notificationTimeoutRef.current) {
+        window.clearTimeout(notificationTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const currentTime = new Date();
+
+  const upcomingAppointments: UpcomingAppointmentCardData[] = appointments
+    .filter((appointment) => {
+      const d = getAppointmentDateTimeFromAppointment(appointment);
+      const status = appointment.status?.toLowerCase();
+      return (
+        (status === "approved" || status === "pending") &&
+        !Number.isNaN(d.getTime()) &&
+        d >= currentTime
+      );
+    })
+    .sort(
+      (a, b) =>
+        getAppointmentDateTimeFromAppointment(a).getTime() -
+        getAppointmentDateTimeFromAppointment(b).getTime()
+    )
+    .map((appointment) => {
+      const rawDate = appointment.date || appointment.appointmentDate;
+      const datePart = getDatePart(rawDate);
+      const timeValue = appointment.time || "00:00";
+      const normalizedStatus = appointment.status?.toLowerCase();
+
+      return {
+        id: appointment._id,
+        doctor: appointment.doctor?.name ?? appointment.doctorName ?? "Doctor",
+        specialty: appointment.specialty ?? appointment.type ?? "General Consultation",
+        date: getDisplayDate(rawDate),
+        time: appointment.time ?? "Time TBD",
+        location: appointment.location ?? "Clinic",
+        status: normalizedStatus === "approved" ? "approved" : "pending",
+        countdownDate: datePart,
+        countdownTime: timeValue,
+      };
+    });
+
+  const sortedUpcomingAppointments = [...upcomingAppointments].sort(
+    (a, b) =>
+      getAppointmentDateTime(a.countdownDate, a.countdownTime).getTime() -
+      getAppointmentDateTime(b.countdownDate, b.countdownTime).getTime()
+  );
+
   return (
     <PatientLayout>
+      {showNotification ? (
+        <div className="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-slide-in">
+          Appointment Approved ✅
+        </div>
+      ) : null}
+
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Greeting Header */}
         <div>
@@ -120,7 +437,7 @@ function DashboardContent() {
           />
           <StatsCard
             title="Upcoming Appointments"
-            value={2}
+            value={upcomingAppointments.length}
             icon={<Calendar className="h-5 w-5" />}
             variant="primary"
           />
@@ -147,19 +464,48 @@ function DashboardContent() {
               </Link>
             </div>
 
-            <div className="space-y-3">
-              {upcomingAppointments.map((appointment, index) => (
-                <AppointmentCard
-                  key={index}
-                  doctor={appointment.doctor}
-                  specialty={appointment.specialty}
-                  date={appointment.date}
-                  time={appointment.time}
-                  location={appointment.location}
-                  status={appointment.status}
-                />
-              ))}
-            </div>
+            {appointmentsLoading ? (
+              <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
+                Loading upcoming appointments...
+              </div>
+            ) : sortedUpcomingAppointments.length === 0 ? (
+              <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
+                No upcoming appointments.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sortedUpcomingAppointments.map((appointment, index) => (
+                  <div
+                    key={appointment.id}
+                    className={`p-4 rounded-lg border ${
+                      index === 0
+                        ? "border-green-500 bg-green-50 shadow-md"
+                        : "border-border"
+                    }`}
+                  >
+                    {index === 0 ? (
+                      <span className="inline-flex mb-2 text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 font-medium">
+                        Next Appointment
+                      </span>
+                    ) : null}
+
+                    <AppointmentCard
+                      doctor={appointment.doctor}
+                      specialty={appointment.specialty}
+                      date={appointment.date}
+                      time={appointment.time}
+                      location={appointment.location}
+                      status={appointment.status}
+                      countdownText={calculateRemainingTime(
+                        appointment.countdownDate,
+                        appointment.countdownTime,
+                        now
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -167,9 +513,15 @@ function DashboardContent() {
               Queue Status
             </h2>
             <QueueStatus
-              position={3}
-              totalWaiting={12}
-              estimatedWait="25 mins"
+              position={queue.position ?? 0}
+              totalWaiting={queue.total ?? 0}
+              estimatedWait={
+                queue.isLive
+                  ? "Now"
+                  : queue.position && queue.position > 1
+                    ? `${(queue.position - 1) * 10} mins`
+                    : "-"
+              }
               department="Cardiology"
             />
           </div>

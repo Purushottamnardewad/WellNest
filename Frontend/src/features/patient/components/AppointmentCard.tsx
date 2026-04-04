@@ -7,11 +7,14 @@ interface AppointmentCardProps {
   date: string;
   time: string;
   location: string;
-  status: "upcoming" | "completed" | "cancelled";
+  status: "upcoming" | "pending" | "approved" | "completed" | "cancelled";
+  countdownText?: string;
 }
 
 const statusStyles = {
   upcoming: "bg-info/10 text-info",
+  pending: "bg-yellow-100 text-yellow-700",
+  approved: "bg-green-100 text-green-700",
   completed: "bg-success/10 text-success",
   cancelled: "bg-destructive/10 text-destructive",
 };
@@ -23,6 +26,7 @@ export function AppointmentCard({
   time,
   location,
   status,
+  countdownText,
 }: AppointmentCardProps) {
   return (
     <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-card hover:shadow-card-hover transition-all duration-300">
@@ -66,6 +70,12 @@ export function AppointmentCard({
               {location}
             </span>
           </div>
+
+          {status === "upcoming" || status === "pending" || status === "approved" ? (
+            <p className="mt-2 text-sm font-medium text-primary">
+              {countdownText || "Starting soon"}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

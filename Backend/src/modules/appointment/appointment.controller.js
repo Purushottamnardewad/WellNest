@@ -1,6 +1,29 @@
 const Appointment = require("./appointment.model");
 const { sendSuccess, sendError } = require("../../utils/response");
 
+const timeToMinutes = (time = "") => {
+  const value = time.trim();
+  const amPmMatch = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+
+  if (amPmMatch) {
+    let hours = Number(amPmMatch[1]);
+    const minutes = Number(amPmMatch[2]);
+    const period = amPmMatch[3].toUpperCase();
+
+    if (period === "PM" && hours < 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+
+    return hours * 60 + minutes;
+  }
+
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+    return hours * 60 + minutes;
+  }
+
+  return Number.MAX_SAFE_INTEGER;
+};
+
 const createAppointment = async (req, res, next) => {
   try {
     console.log("REQ BODY:", req.body);
@@ -107,4 +130,67 @@ const updateAppointmentStatus = async (req, res, next) => {
   }
 };
 
-module.exports = { createAppointment, getMyAppointments, getDoctorAppointments, updateAppointmentStatus };
+const callNextPatient = async (req, res, next) => {
+  try {
+    const doctorId = req.user.id;
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+
+    const dayEnd = new Date();
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const appointments = await Appointment.find({
+      $or: [{ doctorId }, { doctor: doctorId }],
+      date: { $gte: dayStart, $lte: dayEnd },
+      status: { $in: ["approved", "ongoing"] },
+    });
+
+    const sortedAppointments = appointments.sort((a, b) => {
+      const timeDiff = timeToMinutes(a.time) - timeToMinutes(b.time);
+      if (timeDiff !== 0) {
+        return timeDiff;
+      }
+
+      return new Date(a.date).getTime() - new Date(b.date).getTime();
+    });
+
+    const current = sortedAppointments.find(
+      (appointment) => appointment.status === "ongoing"
+    );
+
+    if (current) {
+      await Appointment.findByIdAndUpdate(
+        current._id,
+        { $set: { status: "completed" } },
+        { new: true, runValidators: false }
+      );
+    }
+
+    const nextAppointment = sortedAppointments.find(
+      (appointment) => appointment.status === "approved"
+    );
+
+    if (nextAppointment) {
+      await Appointment.findByIdAndUpdate(
+        nextAppointment._id,
+        { $set: { status: "ongoing" } },
+        { new: true, runValidators: false }
+      );
+    }
+
+    return sendSuccess(res, 200, "Queue advanced successfully", {
+      completedAppointmentId: current?._id ?? null,
+      nextAppointmentId: nextAppointment?._id ?? null,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+module.exports = {
+  createAppointment,
+  getMyAppointments,
+  getDoctorAppointments,
+  updateAppointmentStatus,
+  callNextPatient,
+};

@@ -105,12 +105,16 @@ const DashboardPage = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const callNextPatient = async () => {
-    const next = schedule.find((a: any) => a.status === "approved");
+  const callNext = async () => {
+    const token = localStorage.getItem("token");
 
-    if (!next) return;
+    await fetch("http://localhost:5002/api/doctor/call-next", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-    await updateAppointmentStatus(next._id, "ongoing");
     fetchData();
   };
 
@@ -129,6 +133,8 @@ const DashboardPage = () => {
     if (status === 'rejected') return <span className="inline-block w-2 h-2 bg-red-500 rounded-full"></span>;
     return <span className="inline-block w-2 h-2 bg-primary rounded-full"></span>;
   };
+
+  const currentPatientId = schedule.find((item: any) => item.status === "ongoing")?._id;
 
   if (loading) {
     return (
@@ -243,7 +249,14 @@ const DashboardPage = () => {
               {schedule.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center">No appointments for today</p>
               ) : schedule.map((item) => (
-                <div key={item._id} className="flex items-center space-x-4 p-3 bg-muted rounded-lg">
+                <div
+                  key={item._id}
+                  className={`flex items-center space-x-4 p-3 rounded-lg transition-all duration-200 ${
+                    item._id === currentPatientId
+                      ? "bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 scale-[1.02] shadow-[0_0_0_1px_rgba(34,197,94,0.2),0_8px_24px_-12px_rgba(34,197,94,0.65)]"
+                      : "bg-muted"
+                  }`}
+                >
 
                   <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0">
                     <span className="text-primary-foreground font-semibold text-sm">
@@ -282,7 +295,7 @@ const DashboardPage = () => {
             <CardContent className="grid grid-cols-2 gap-4">
 
               <div className="flex gap-2 col-span-2">
-                <Button onClick={callNextPatient}>Call Next</Button>
+                <Button onClick={callNext}>Call Next</Button>
                 <Button variant="outline" onClick={completeCurrentPatient}>
                   Mark Completed
                 </Button>
