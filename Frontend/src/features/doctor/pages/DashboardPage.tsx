@@ -3,8 +3,8 @@ import PageTransition from "@/components/shared/PageTransition";
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getDashboardStats } from '@/utils/api';
-import { Clock, FilePlus, Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
+import { getDashboardStats, updateAppointmentStatus } from '@/utils/api';
+import { Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
 const DashboardPage = () => {
@@ -20,66 +20,82 @@ const DashboardPage = () => {
   const [showReminders, setShowReminders] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async (showLoader = false) => {
-      try {
-        if (showLoader) {
-          setLoading(true);
-        }
+  const toMinutes = (time: string) => {
+    if (!time) return Number.MAX_SAFE_INTEGER;
 
-        const statsData = await getDashboardStats();
+    const [t, modifier] = time.split(" ");
+    let [hours, minutes] = t.split(":").map(Number);
 
-        const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:5002/api/doctor/appointments", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+    if (modifier === "PM" && hours !== 12) hours += 12;
+    if (modifier === "AM" && hours === 12) hours = 0;
 
-        const data = await res.json();
-        const allAppointments = data.success ? data.data : [];
-        const today = new Date().toISOString().split("T")[0];
+    return hours * 60 + minutes;
+  };
 
-        const scheduleData = allAppointments.filter((item: any) => {
-          const itemDate = new Date(item.date).toISOString().split("T")[0];
-          return itemDate === today;
-        });
-
-        const todaysAppointmentsCount = scheduleData.length;
-        const completedCount = allAppointments.filter((item: any) => {
-          const itemDate = new Date(item.date).toISOString().split("T")[0];
-          return itemDate === today && (item.status === "completed" || item.status === "rejected");
-        }).length;
-        const queueCount = allAppointments.filter((item: any) => item.status === "pending").length;
-
-        const reactiveStats = statsData.map((stat: any) => {
-          if (stat.title === "Today's Appointments") {
-            return { ...stat, value: String(todaysAppointmentsCount) };
-          }
-          if (stat.title === "Patients in Queue") {
-            return { ...stat, value: String(queueCount) };
-          }
-          if (stat.title === "Completed Today") {
-            return { ...stat, value: String(completedCount) };
-          }
-          return stat;
-        });
-
-        setStats(reactiveStats);
-        setSchedule(scheduleData);
-
-        const stored = localStorage.getItem("announcements");
-        if (stored) {
-          setReminders(JSON.parse(stored));
-        }
-
-      } finally {
-        if (showLoader) {
-          setLoading(false);
-        }
+  const fetchData = async (showLoader = false) => {
+    try {
+      if (showLoader) {
+        setLoading(true);
       }
-    };
 
+      const statsData = await getDashboardStats();
+
+      const token = localStorage.getItem("token");
+      const res = await fetch("http://localhost:5002/api/doctor/appointments", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+      const allAppointments = data.success ? data.data : [];
+      const today = new Date().toISOString().split("T")[0];
+
+      const scheduleData = allAppointments.filter((item: any) => {
+        const itemDate = new Date(item.date).toISOString().split("T")[0];
+        return itemDate === today;
+      }).sort((a: any, b: any) => {
+        if (a.status === "ongoing" && b.status !== "ongoing") return -1;
+        if (b.status === "ongoing" && a.status !== "ongoing") return 1;
+        return toMinutes(a.time) - toMinutes(b.time);
+      });
+
+      const todaysAppointmentsCount = scheduleData.length;
+      const completedCount = allAppointments.filter((item: any) => {
+        const itemDate = new Date(item.date).toISOString().split("T")[0];
+        return itemDate === today && (item.status === "completed" || item.status === "rejected");
+      }).length;
+      const queueCount = allAppointments.filter((item: any) => item.status === "pending").length;
+
+      const reactiveStats = statsData.map((stat: any) => {
+        if (stat.title === "Today's Appointments") {
+          return { ...stat, value: String(todaysAppointmentsCount) };
+        }
+        if (stat.title === "Patients in Queue") {
+          return { ...stat, value: String(queueCount) };
+        }
+        if (stat.title === "Completed Today") {
+          return { ...stat, value: String(completedCount) };
+        }
+        return stat;
+      });
+
+      setStats(reactiveStats);
+      setSchedule(scheduleData);
+
+      const stored = localStorage.getItem("announcements");
+      if (stored) {
+        setReminders(JSON.parse(stored));
+      }
+
+    } finally {
+      if (showLoader) {
+        setLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
     fetchData(true);
 
     const interval = setInterval(() => {
@@ -88,6 +104,24 @@ const DashboardPage = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  const callNextPatient = async () => {
+    const next = schedule.find((a: any) => a.status === "approved");
+
+    if (!next) return;
+
+    await updateAppointmentStatus(next._id, "ongoing");
+    fetchData();
+  };
+
+  const completeCurrentPatient = async () => {
+    const current = schedule.find((a: any) => a.status === "ongoing");
+
+    if (!current) return;
+
+    await updateAppointmentStatus(current._id, "completed");
+    fetchData();
+  };
 
   const getStatusIndicator = (status: string) => {
     if (status === 'approved') return <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>;
@@ -218,7 +252,14 @@ const DashboardPage = () => {
                   </div>
 
                   <div className="flex-1">
-                    <p className="font-medium">{item.bookedForName || "Self"}</p>
+                    <p className="font-medium">
+                      {item.bookedForName || "Self"}
+                      {item.status === "ongoing" && (
+                        <span className="text-xs bg-red-500 text-white px-2 py-1 rounded-full ml-2">
+                          Live
+                        </span>
+                      )}
+                    </p>
                     <p className="text-sm text-muted-foreground">{item.type}</p>
                   </div>
 
@@ -240,15 +281,12 @@ const DashboardPage = () => {
 
             <CardContent className="grid grid-cols-2 gap-4">
 
-              <Button variant="outline" className="h-24 flex flex-col items-center justify-center">
-                <FilePlus className="w-8 h-8 text-primary mb-2"/>
-                <p>New Prescription</p>
-              </Button>
-
-              <Button variant="outline" className="h-24 flex flex-col items-center justify-center">
-                <Clock className="w-8 h-8 text-orange-500 mb-2"/>
-                <p>View Queue</p>
-              </Button>
+              <div className="flex gap-2 col-span-2">
+                <Button onClick={callNextPatient}>Call Next</Button>
+                <Button variant="outline" onClick={completeCurrentPatient}>
+                  Mark Completed
+                </Button>
+              </div>
 
               <Button variant="outline" className="h-24 flex flex-col items-center justify-center">
                 <Search className="w-8 h-8 text-blue-500 mb-2"/>

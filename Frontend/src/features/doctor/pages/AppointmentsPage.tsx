@@ -67,40 +67,60 @@ const AppointmentsPage = () => {
   };
 
   const groupAppointments = (data: any[]) => {
-    const isToday = (d: Date) => {
-      const today = new Date();
-      return d.toDateString() === today.toDateString();
+    const now = new Date();
+    const isToday = (d: Date) => d.toDateString() === now.toDateString();
+    const isFuture = (d: Date) => d > now;
+    const isBeforeToday = (d: Date) => {
+      const todayStart = new Date(now);
+      todayStart.setHours(0, 0, 0, 0);
+
+      const dateStart = new Date(d);
+      dateStart.setHours(0, 0, 0, 0);
+
+      return dateStart < todayStart;
     };
+    const toMinutes = (time: string) => {
+      if (!time) return Number.MAX_SAFE_INTEGER;
 
-    const isFuture = (d: Date) => d > new Date();
+      const [t, modifier] = time.split(" ");
+      let [hours, minutes] = t.split(":").map(Number);
 
-    const isPast = (d: Date) => d < new Date();
+      if (modifier === "PM" && hours !== 12) hours += 12;
+      if (modifier === "AM" && hours === 12) hours = 0;
+
+      return hours * 60 + minutes;
+    };
+    const sortByTimeAsc = (a: any, b: any) => toMinutes(a.time) - toMinutes(b.time);
 
     const grouped = {
       upcoming: data.filter((a: any) => {
         const d = getAppointmentDateTime(a);
+        if (isBeforeToday(d)) return false;
+
         return (
           a.status === "pending" ||
           (a.status === "approved" && isFuture(d))
         );
-      }),
+      }).sort(sortByTimeAsc),
 
       ongoing: data.filter((a: any) => {
         const d = getAppointmentDateTime(a);
+        if (isBeforeToday(d)) return false;
+
         return (
-          (a.status === "approved" && isToday(d) && d <= new Date()) ||
-          a.status === "ongoing"
+          (a.status === "approved" && isToday(d)) ||
+          (a.status === "ongoing" && isToday(d))
         );
-      }),
+      }).sort(sortByTimeAsc),
 
       completed: data.filter((a: any) => {
         const d = getAppointmentDateTime(a);
         return (
+          isBeforeToday(d) ||
           a.status === "completed" ||
-          a.status === "rejected" ||
-          (a.status === "approved" && isPast(d) && !isToday(d))
+          a.status === "rejected"
         );
-      }),
+      }).sort(sortByTimeAsc),
     };
 
     return {
@@ -250,8 +270,14 @@ const AppointmentsPage = () => {
   };
 
   const AppointmentCard = memo(({ appointment }: { appointment: any }) => {
-    const isLive = appointment.status === "approved" &&
-      getAppointmentDateTime(appointment).toDateString() === new Date().toDateString();
+    const appointmentDateTime = getAppointmentDateTime(appointment);
+    const isTodayAppointment = appointmentDateTime.toDateString() === new Date().toDateString();
+    const displayTime = appointment.time || "--:--";
+    const formattedAppointmentDateTime = isTodayAppointment
+      ? displayTime
+      : `${appointmentDateTime.toLocaleDateString([], { month: "short", day: "numeric" })}, ${displayTime}`;
+
+    const isLive = appointment.status === "approved" && isTodayAppointment;
     const countdownLabel = getCountdownLabel(appointment);
 
     return (
@@ -286,7 +312,7 @@ const AppointmentsPage = () => {
             )}
             </div>
             <p className="text-sm text-muted-foreground">
-              {appointment.type} • {appointment.time}
+              {appointment.type} • {formattedAppointmentDateTime}
             </p>
             {countdownLabel && (
               <p className="text-xs text-muted-foreground">{countdownLabel}</p>
