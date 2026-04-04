@@ -1,1 +1,28 @@
-// Prescription schema
+const mongoose = require('mongoose');
+
+const MedicationSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    dosage: { type: String, required: true },
+    duration: { type: String, required: true },
+    instructions: { type: String, required: true },
+  },
+  { _id: false }
+);
+
+const PrescriptionSchema = new mongoose.Schema(
+  {
+    patientId: { type: String, required: true },
+    patientName: { type: String, required: true },
+    doctorName: { type: String, required: true },
+    medications: { type: [MedicationSchema], required: true },
+    notes: { type: String, default: '' },
+    createdAt: { type: String, required: true },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+module.exports = mongoose.model('Prescription', PrescriptionSchema);
+

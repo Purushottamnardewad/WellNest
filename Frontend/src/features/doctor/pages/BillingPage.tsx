@@ -115,6 +115,7 @@ const BillingPage = () => {
   };
 
   const handleCreateBill = () => {
+    const timestamp = new Date().toISOString();
     const newBill: Bill = {
       id: `inv-${Date.now()}`,
       patientName,
@@ -122,7 +123,7 @@ const BillingPage = () => {
       visitingCharges,
       items,
       totalAmount,
-      date: new Date().toLocaleDateString(),
+      date: timestamp,
       status: 'Paid',
     };
 
@@ -137,8 +138,13 @@ const BillingPage = () => {
     const margin = 40;
     const green = '#16803d';
     const lineHeight = 18;
-    const invoiceDate = bill.date || new Date().toLocaleDateString('en-IN');
-    const invoiceTime = new Date().toLocaleTimeString('en-IN', {
+    const invoiceDateObj = bill.date ? new Date(bill.date) : new Date();
+    const invoiceDate = invoiceDateObj.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    const invoiceTime = invoiceDateObj.toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
@@ -389,7 +395,7 @@ const BillingPage = () => {
                 <TableRow>
                   <TableHead>Invoice ID</TableHead>
                   <TableHead>Patient</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Date / Time</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Action</TableHead>
@@ -405,7 +411,7 @@ const BillingPage = () => {
                     <TableRow key={bill.id} className="hover:bg-muted">
                       <TableCell className="font-medium">{bill.id.toUpperCase()}</TableCell>
                       <TableCell>{displayPatient}</TableCell>
-                      <TableCell>{bill.date}</TableCell>
+                      <TableCell>{new Date(bill.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                       <TableCell>₹{displayAmount.toFixed(2)}</TableCell>
                       <TableCell>
                         <Badge variant={bill.status === 'Paid' ? 'default' : 'destructive'}>

@@ -1,50 +1,37 @@
-import { PatientLayout } from "../layouts/PatientLayout";
-import { Pill, AlertTriangle, RefreshCw, Eye } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { PatientLayout } from '../layouts/PatientLayout';
+import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { getPrescriptions } from '@/utils/api';
+import { generatePrescriptionPDF } from '@/utils/pdf';
 
 export default function PrescriptionsPage() {
+  const { user } = useAuth();
+  const [prescriptions, setPrescriptions] = useState<any[]>([]);
 
-  // 🔥 UPDATED DATA STRUCTURE (document-based)
-  const prescriptions = [
-    {
-      id: 1,
-      title: "General Checkup Prescription",
-      doctor: "Dr. Priya Sharma",
-      expiryDate: "Mar 1, 2025",
-      status: "active" as const,
-    },
-    {
-      id: 2,
-      title: "Diabetes Follow-up",
-      doctor: "Dr. Arun Patel",
-      expiryDate: "Feb 15, 2025",
-      status: "active" as const,
-    },
-    {
-      id: 3,
-      title: "Cardiac Review",
-      doctor: "Dr. Priya Sharma",
-      expiryDate: "Jan 1, 2025",
-      status: "expiring" as const,
-    },
-    {
-      id: 4,
-      title: "Blood Pressure Treatment",
-      doctor: "Dr. Kavita Reddy",
-      expiryDate: "Dec 1, 2024",
-      status: "expired" as const,
-    },
-  ];
+  useEffect(() => {
+    if (!user?.id) return;
 
-  // ✅ DOWNLOAD
-  const downloadPDF = async (id: number) => {
+    const fetchPrescriptions = async () => {
+      try {
+        const data = await getPrescriptions(user.id);
+        setPrescriptions(data);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchPrescriptions();
+  }, [user?.id]);
+
+  const downloadPDF = async (id: string) => {
     try {
-      const res = await fetch(`/api/prescription/download/${id}`);
-      if (!res.ok) throw new Error("Failed to download");
+      const res = await fetch(`http://localhost:5002/api/prescriptions/download/${id}`);
+      if (!res.ok) throw new Error('Failed to download');
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
-
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = `prescription-${id}.pdf`;
       a.click();
@@ -53,9 +40,17 @@ export default function PrescriptionsPage() {
     }
   };
 
-  // ✅ VIEW
-  const viewPDF = (id: number) => {
-    window.open(`/api/prescription/download/${id}`, "_blank");
+  const viewPDF = (prescription: any) => {
+    generatePrescriptionPDF({
+      patientName: prescription.patientName || '',
+      age: prescription.age || 0,
+      gender: prescription.gender || '',
+      contact: prescription.contact || '',
+      doctorName: prescription.doctorName || '',
+      medications: prescription.medications || [],
+      notes: prescription.notes || '',
+      createdAt: prescription.createdAt,
+    });
   };
 
   return (
@@ -99,6 +94,18 @@ export default function PrescriptionsPage() {
 
           <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
             <div className="flex items-center gap-4">
+              <div className="bg-amber-100 dark:bg-amber-900/30 rounded-lg p-3">
+                <AlertTriangle className="h-6 w-6 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Recent</p>
+                <p className="text-3xl font-bold">{prescriptions.slice(0, 3).length}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
+            <div className="flex items-center gap-4">
               <div className="bg-blue-100 dark:bg-blue-900/30 rounded-lg p-3">
                 <RefreshCw className="h-6 w-6 text-blue-600" />
               </div>
@@ -111,50 +118,54 @@ export default function PrescriptionsPage() {
 
         </div>
 
-        {/* 🔥 NEW CARDS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {prescriptions.map((prescription) => (
-            <div
-              key={prescription.id}
-              className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6"
-            >
-              {/* Title + Expiry */}
-              <div className="flex justify-between items-center mb-4">
-                <div>
-                  <h3 className="text-lg font-bold">
-                    {prescription.title}
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Prescribed by {prescription.doctor}
-                  </p>
+          {prescriptions.map((prescription) => {
+            const title = prescription.notes?.trim()
+              ? prescription.notes.split('\n')[0]
+              : `Prescription`;
+            return (
+              <div
+                key={prescription.id}
+                className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6"
+              >
+                <div className="flex justify-between items-center mb-4">
+                  <div>
+                    <h3 className="text-lg font-bold">{title}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Prescribed by {prescription.doctorName}
+                    </p>
+                  </div>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                    {prescription.createdAt ? new Date(prescription.createdAt).toLocaleString() : 'Unknown date'}
+                  </span>
                 </div>
 
-                <span className="text-sm text-red-500 font-medium">
-                  Expires: {prescription.expiryDate}
-                </span>
+                <div className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                  {prescription.medications?.[0]
+                    ? `${prescription.medications[0].name} ${prescription.medications[0].dosage}`
+                    : 'No medication listed'}
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t dark:border-gray-700">
+                  <button
+                    onClick={() => viewPDF(prescription)}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm"
+                  >
+                    <Eye className="h-4 w-4" />
+                    View
+                  </button>
+
+                  <button
+                    onClick={() => downloadPDF(prescription.id)}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download
+                  </button>
+                </div>
               </div>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t dark:border-gray-700">
-
-                <button
-                  onClick={() => viewPDF(prescription.id)}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm"
-                >
-                  <Eye className="h-4 w-4" />
-                  View
-                </button>
-
-                <button
-                  onClick={() => downloadPDF(prescription.id)}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm"
-                >
-                  Download
-                </button>
-
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
       </div>
