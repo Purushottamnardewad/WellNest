@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { updateAppointmentStatus } from '@/utils/api';
-import { Video, FileText, Loader2 } from 'lucide-react';
+import { Video, FileText, Loader2, CalendarX2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -13,35 +13,60 @@ const AppointmentsPage = () => {
     <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
   );
 
+  const EmptyState = () => (
+    <div className="flex flex-col items-center justify-center text-center py-12 px-4">
+      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-3">
+        <CalendarX2 className="h-6 w-6 text-muted-foreground" />
+      </div>
+      <p className="text-base font-medium text-foreground">No appointments yet</p>
+      <p className="text-sm text-muted-foreground mt-1">New bookings will appear here</p>
+    </div>
+  );
+
   const [appointments, setAppointments] = useState({
     upcoming: [],
     ongoing: [],
     completed: [],
   } as any);
+  const [timeTick, setTimeTick] = useState(Date.now());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const prevPendingIdsRef = useRef<Set<string>>(new Set());
   const hasLoadedOnceRef = useRef(false);
   const notificationSoundRef = useRef<HTMLAudioElement | null>(null);
+  const appointmentsSignatureRef = useRef<string>("");
 
   useEffect(() => {
     notificationSoundRef.current = new Audio('/notification.mp3');
   }, []);
 
+  const getAppointmentDateTime = (a: any) => {
+    const rawDate = (a.date || a.appointmentDate || "").toString();
+    const datePart = rawDate.includes("T") ? rawDate.split("T")[0] : rawDate;
+    const dateTime = new Date(`${datePart} ${a.time || "00:00"}`);
+
+    if (Number.isNaN(dateTime.getTime())) {
+      return new Date(rawDate);
+    }
+
+    return dateTime;
+  };
+
+  const getCountdownLabel = (a: any) => {
+    const diffMs = getAppointmentDateTime(a).getTime() - timeTick;
+    if (diffMs <= 0) return null;
+
+    const totalMinutes = Math.floor(diffMs / 60000);
+    if (totalMinutes < 60) {
+      return `Starts in ${totalMinutes} min`;
+    }
+
+    const totalHours = Math.floor(totalMinutes / 60);
+    return `Starts in ${totalHours} hr${totalHours > 1 ? "s" : ""}`;
+  };
+
   const groupAppointments = (data: any[]) => {
-    const getAppointmentDate = (a: any) => {
-      const rawDate = (a.date || a.appointmentDate || "").toString();
-      const datePart = rawDate.includes("T") ? rawDate.split("T")[0] : rawDate;
-      const dateTime = new Date(`${datePart} ${a.time || "00:00"}`);
-
-      if (Number.isNaN(dateTime.getTime())) {
-        return new Date(rawDate);
-      }
-
-      return dateTime;
-    };
-
     const isToday = (d: Date) => {
       const today = new Date();
       return d.toDateString() === today.toDateString();
@@ -53,7 +78,7 @@ const AppointmentsPage = () => {
 
     const grouped = {
       upcoming: data.filter((a: any) => {
-        const d = getAppointmentDate(a);
+        const d = getAppointmentDateTime(a);
         return (
           a.status === "pending" ||
           (a.status === "approved" && isFuture(d))
@@ -61,19 +86,19 @@ const AppointmentsPage = () => {
       }),
 
       ongoing: data.filter((a: any) => {
-        const d = getAppointmentDate(a);
+        const d = getAppointmentDateTime(a);
         return (
-          (a.status === "approved" && isToday(d)) ||
+          (a.status === "approved" && isToday(d) && d <= new Date()) ||
           a.status === "ongoing"
         );
       }),
 
       completed: data.filter((a: any) => {
-        const d = getAppointmentDate(a);
+        const d = getAppointmentDateTime(a);
         return (
           a.status === "completed" ||
           a.status === "rejected" ||
-          (a.status === "approved" && isPast(d))
+          (a.status === "approved" && isPast(d) && !isToday(d))
         );
       }),
     };
@@ -101,6 +126,17 @@ const AppointmentsPage = () => {
         },
       })),
     };
+  };
+
+  const setAppointmentsIfChanged = (nextAppointments: any) => {
+    const nextSignature = JSON.stringify(nextAppointments);
+    if (nextSignature === appointmentsSignatureRef.current) {
+      return false;
+    }
+
+    appointmentsSignatureRef.current = nextSignature;
+    setAppointments(nextAppointments);
+    return true;
   };
 
   const fetchAppointments = async (showLoader = false) => {
@@ -134,16 +170,17 @@ const AppointmentsPage = () => {
 
         if (hasNewPending) {
           notificationSoundRef.current?.play().catch(() => {});
+          toast.success("New appointment received");
         }
       }
 
       prevPendingIdsRef.current = currentPendingIds;
       hasLoadedOnceRef.current = true;
 
-      setAppointments(groupAppointments(data));
+      setAppointmentsIfChanged(groupAppointments(data));
     } catch (err) {
       console.error(err);
-      setAppointments({ upcoming: [], ongoing: [], completed: [] });
+      setAppointmentsIfChanged({ upcoming: [], ongoing: [], completed: [] });
     } finally {
       if (showLoader) {
         setLoading(false);
@@ -163,6 +200,26 @@ const AppointmentsPage = () => {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const minuteInterval = setInterval(() => {
+      setTimeTick(Date.now());
+      setAppointments((prev: any) => {
+        const all = [...prev.upcoming, ...prev.ongoing, ...prev.completed];
+        const regrouped = groupAppointments(all);
+        const nextSignature = JSON.stringify(regrouped);
+
+        if (nextSignature === appointmentsSignatureRef.current) {
+          return prev;
+        }
+
+        appointmentsSignatureRef.current = nextSignature;
+        return regrouped;
+      });
+    }, 60000);
+
+    return () => clearInterval(minuteInterval);
+  }, []);
+
   const handleStatusChange = async (id: string, status: string) => {
     try {
       setLoadingId(id);
@@ -177,7 +234,13 @@ const AppointmentsPage = () => {
       }
 
       await fetchAppointments(false);
-      toast.success(`Appointment ${status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Updated"}`);
+      if (status === "approved") {
+        toast.success("Appointment approved");
+      } else if (status === "rejected") {
+        toast.error("Appointment rejected");
+      } else {
+        toast.success("Appointment updated");
+      }
     } catch (error) {
       console.error("Failed to update status:", error);
       toast.error("Failed to update appointment");
@@ -186,14 +249,19 @@ const AppointmentsPage = () => {
     }
   };
 
-  const AppointmentCard = ({ appointment }: { appointment: any }) => (
+  const AppointmentCard = memo(({ appointment }: { appointment: any }) => {
+    const isLive = appointment.status === "approved" &&
+      getAppointmentDateTime(appointment).toDateString() === new Date().toDateString();
+    const countdownLabel = getCountdownLabel(appointment);
+
+    return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.3 }}
-      className="border border-border bg-card rounded-lg p-4 hover:shadow-md transition-shadow"
+      className="border border-border bg-card rounded-lg p-4 hover:shadow-lg transition-all duration-200"
     >
       <div className="flex items-center justify-between">
 
@@ -207,12 +275,22 @@ const AppointmentsPage = () => {
           </div>
 
           <div>
+            <div className="flex items-center gap-2">
             <p className="font-semibold text-foreground">
               {appointment.patient.name}
             </p>
+            {isLive && (
+              <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
+                Live
+              </span>
+            )}
+            </div>
             <p className="text-sm text-muted-foreground">
               {appointment.type} • {appointment.time}
             </p>
+            {countdownLabel && (
+              <p className="text-xs text-muted-foreground">{countdownLabel}</p>
+            )}
             <span
               className={`inline-flex mt-2 px-2 py-1 text-xs font-medium rounded-full ${
                 appointment.status === "pending"
@@ -292,6 +370,7 @@ const AppointmentsPage = () => {
       </div>
     </motion.div>
   );
+  });
 
   if (loading) {
     return (
@@ -340,21 +419,33 @@ const AppointmentsPage = () => {
               </TabsList>
 
               <TabsContent value="upcoming" className="mt-4 space-y-4">
-                {appointments.upcoming.map((apt: any) => (
-                  <AppointmentCard key={apt._id} appointment={apt} />
-                ))}
+                {appointments.upcoming.length === 0 ? (
+                  <EmptyState />
+                ) : (
+                  appointments.upcoming.map((apt: any) => (
+                    <AppointmentCard key={apt._id} appointment={apt} />
+                  ))
+                )}
               </TabsContent>
 
               <TabsContent value="ongoing" className="mt-4 space-y-4">
-                {appointments.ongoing.map((apt: any) => (
-                  <AppointmentCard key={apt._id} appointment={apt} />
-                ))}
+                {appointments.ongoing.length === 0 ? (
+                  <EmptyState />
+                ) : (
+                  appointments.ongoing.map((apt: any) => (
+                    <AppointmentCard key={apt._id} appointment={apt} />
+                  ))
+                )}
               </TabsContent>
 
               <TabsContent value="completed" className="mt-4 space-y-4">
-                {appointments.completed.map((apt: any) => (
-                  <AppointmentCard key={apt._id} appointment={apt} />
-                ))}
+                {appointments.completed.length === 0 ? (
+                  <EmptyState />
+                ) : (
+                  appointments.completed.map((apt: any) => (
+                    <AppointmentCard key={apt._id} appointment={apt} />
+                  ))
+                )}
               </TabsContent>
 
             </Tabs>

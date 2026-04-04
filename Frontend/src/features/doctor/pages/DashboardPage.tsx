@@ -21,39 +21,72 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const statsData = await getDashboardStats();
+    const fetchData = async (showLoader = false) => {
+      try {
+        if (showLoader) {
+          setLoading(true);
+        }
 
-      const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5002/api/doctor/appointments", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+        const statsData = await getDashboardStats();
 
-      const data = await res.json();
+        const token = localStorage.getItem("token");
+        const res = await fetch("http://localhost:5002/api/doctor/appointments", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
-      let scheduleData = [];
-      if (data.success) {
+        const data = await res.json();
+        const allAppointments = data.success ? data.data : [];
         const today = new Date().toISOString().split("T")[0];
-        scheduleData = data.data.filter((item: any) => {
+
+        const scheduleData = allAppointments.filter((item: any) => {
           const itemDate = new Date(item.date).toISOString().split("T")[0];
           return itemDate === today;
         });
+
+        const todaysAppointmentsCount = scheduleData.length;
+        const completedCount = allAppointments.filter((item: any) => {
+          const itemDate = new Date(item.date).toISOString().split("T")[0];
+          return itemDate === today && (item.status === "completed" || item.status === "rejected");
+        }).length;
+        const queueCount = allAppointments.filter((item: any) => item.status === "pending").length;
+
+        const reactiveStats = statsData.map((stat: any) => {
+          if (stat.title === "Today's Appointments") {
+            return { ...stat, value: String(todaysAppointmentsCount) };
+          }
+          if (stat.title === "Patients in Queue") {
+            return { ...stat, value: String(queueCount) };
+          }
+          if (stat.title === "Completed Today") {
+            return { ...stat, value: String(completedCount) };
+          }
+          return stat;
+        });
+
+        setStats(reactiveStats);
+        setSchedule(scheduleData);
+
+        const stored = localStorage.getItem("announcements");
+        if (stored) {
+          setReminders(JSON.parse(stored));
+        }
+
+      } finally {
+        if (showLoader) {
+          setLoading(false);
+        }
       }
-
-      setStats(statsData);
-      setSchedule(scheduleData);
-
-      const stored = localStorage.getItem("announcements");
-      if (stored) {
-        setReminders(JSON.parse(stored));
-      }
-
-      setLoading(false);
     };
-    fetchData();
+
+    fetchData(true);
+
+    const interval = setInterval(() => {
+      fetchData(false);
+    }, 25000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const getStatusIndicator = (status: string) => {
