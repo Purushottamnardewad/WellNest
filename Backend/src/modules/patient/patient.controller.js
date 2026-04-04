@@ -1,4 +1,5 @@
 const Appointment = require("../appointment/appointment.model");
+const Bill = require("../billing/bill.model");
 const { sendSuccess } = require("../../utils/response");
 
 const timeToMinutes = (time = "") => {
@@ -77,7 +78,44 @@ const getQueuePosition = async (req, res, next) => {
 	}
 };
 
+const getPatientBills = async (req, res, next) => {
+	try {
+		await Bill.updateMany(
+			{
+				$or: [
+					{ status: { $exists: false } },
+					{ status: null },
+					{ status: { $nin: ["unpaid", "paid"] } },
+				],
+			},
+			{ $set: { status: "unpaid" } }
+		);
+
+		const bills = await Bill.find({ patientId: req.user.id }).sort({ createdAt: -1 });
+
+		const formattedBills = bills.map((bill) => ({
+			id: bill._id,
+			status: bill.status,
+			amount: bill.totalAmount,
+			date: bill.billedAt || bill.createdAt,
+			patientName: bill.patientName,
+			doctorName: bill.doctorName,
+			items: bill.items || [],
+		}));
+
+		return sendSuccess(
+			res,
+			200,
+			"Patient bills fetched successfully",
+			formattedBills
+		);
+	} catch (error) {
+		return next(error);
+	}
+};
+
 module.exports = {
 	getPatientAppointments,
 	getQueuePosition,
+	getPatientBills,
 };

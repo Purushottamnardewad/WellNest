@@ -37,7 +37,44 @@ export const getPrescriptions = async () => { await delay(600); return [{ id: 'r
 export const createPrescription = async (data: any) => { await delay(1000); console.log("Creating prescription:", data); return { success: true }; };
 export const getPatients = async () => { await delay(800); return mockPatients; };
 export const getPatientDetails = async (patientId: string) => { await delay(600); return { ...mockPatients.find(p => p.id === patientId), phone: '+1 (555) 123-4567', email: 'jonathan.amral@email.com', history: [{ date: '2025-09-24', diagnosis: 'Hypertension follow-up', prescription: 'Lisinopril 10mg' }], documents: [{ id: 'doc-1', name: 'Blood Test Report.pdf', date: '2025-09-10', type: 'pdf' }] }; };
-export const getBills = async () => { await delay(700); return [{ id: 'bill-001', patient: mockPatients[0], date: '2025-09-26', amount: 150.00, status: 'Paid' }]; };
+export const getBills = async () => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch("http://localhost:5002/api/billing", {
+        headers: {
+            "Authorization": `Bearer ${token}`,
+        },
+    });
+
+    if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(errorBody || "Failed to fetch bills");
+    }
+
+    const payload = await res.json();
+    return payload?.data ?? [];
+};
+
+export const createBill = async (billData: any) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch("http://localhost:5002/api/billing", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(billData),
+    });
+
+    if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(errorBody || "Failed to create bill");
+    }
+
+    const payload = await res.json();
+    return payload?.data;
+};
 export const getEarningsData = async () => { await delay(900); return { today: { value: 850, change: 12 }, monthly: { value: 18450, month: 'September 2025' }, total: { value: 125680 }, trend: [ { name: 'Mon', value: 600 }, { name: 'Tue', value: 800 }, { name: 'Wed', value: 1200 }, { name: 'Thu', value: 1000 }, { name: 'Fri', value: 1400 }, { name: 'Sat', value: 900 }, { name: 'Sun', value: 700 } ] }; };
 export const getLeaveRequests = async () => { await delay(500); return [{ id: 'leave-01', startDate: '2025-10-25', endDate: '2025-10-27', reason: 'Personal', status: 'Pending' }, { id: 'leave-02', startDate: '2025-10-05', endDate: '2025-10-08', reason: 'Vacation', status: 'Approved' }]; };
 export const submitLeaveRequest = async (data: any) => { await delay(1000); console.log("Submitting leave request:", data); return { success: true }; };

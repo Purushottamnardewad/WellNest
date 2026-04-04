@@ -1,70 +1,102 @@
 import { PatientLayout } from "../layouts/PatientLayout";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Receipt, FileText, Download, CreditCard, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import InvoiceViewer from "@/components/shared/InvoiceViewer";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
-// Mock data for bills
-const billsData = [
-  {
-    id: "INV-2024-001",
-    title: "Cardiology Consultation",
-    department: "Cardiology",
-    date: "Dec 26, 2024",
-    amount: 2500,
-    status: "pending" as const,
-  },
-  {
-    id: "INV-2024-002",
-    title: "Blood Work & Lab Tests",
-    department: "Laboratory",
-    date: "Dec 20, 2024",
-    amount: 3500,
-    status: "pending" as const,
-  },
-  {
-    id: "INV-2024-003",
-    title: "X-Ray Imaging",
-    department: "Radiology",
-    date: "Dec 15, 2024",
-    amount: 1800,
-    status: "overdue" as const,
-  },
-  {
-    id: "INV-2024-004",
-    title: "General Checkup",
-    department: "General Medicine",
-    date: "Dec 10, 2024",
-    amount: 1200,
-    status: "paid" as const,
-  },
-  {
-    id: "INV-2024-005",
-    title: "Prescription Medications",
-    department: "Pharmacy",
-    date: "Dec 5, 2024",
-    amount: 650,
-    status: "paid" as const,
-  },
-];
+type BillStatus = "unpaid" | "paid";
+
+interface PatientBill {
+  id: string;
+  status: string;
+  amount: number;
+  date: string;
+  patientName?: string;
+  doctorName?: string;
+  items?: { name: string; price: number }[];
+}
 
 const statusConfig = {
-  pending: {
-    label: "Pending",
+  unpaid: {
+    label: "Unpaid",
     icon: Clock,
-    className: "bg-warning/10 text-warning",
-  },
-  overdue: {
-    label: "Overdue",
-    icon: AlertCircle,
-    className: "bg-destructive/10 text-destructive",
+    className: "bg-yellow-100 text-yellow-700",
   },
   paid: {
     label: "Paid",
     icon: CheckCircle,
-    className: "bg-success/10 text-success",
+    className: "bg-green-100 text-green-700",
   },
 };
 
 export default function BillsPage() {
+  const [bills, setBills] = useState<PatientBill[]>([]);
+  const [selectedBill, setSelectedBill] = useState<PatientBill | null>(null);
+  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+
+  const fetchBills = useCallback(async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setBills([]);
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:5002/api/patient/bills", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+      setBills(data.data ?? []);
+    } catch (error) {
+      console.error("Failed to fetch patient bills", error);
+      setBills([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchBills();
+  }, [fetchBills]);
+
+  const normalizedBills = useMemo(() => {
+    return bills.map((bill) => {
+      const normalizedStatus = (bill.status || "").toLowerCase();
+      const status: BillStatus =
+        normalizedStatus === "paid" ? "paid" : "unpaid";
+
+      return {
+        ...bill,
+        status,
+      };
+    });
+  }, [bills]);
+
+  const totalPending = useMemo(
+    () => normalizedBills.filter((bill) => bill.status !== "paid").reduce((sum, bill) => sum + Number(bill.amount || 0), 0),
+    [normalizedBills]
+  );
+
+  const dueSoonCount = useMemo(
+    () => normalizedBills.filter((bill) => bill.status === "unpaid").length,
+    [normalizedBills]
+  );
+
+  const overdueAmount = useMemo(
+    () => normalizedBills.filter((bill) => bill.status === "unpaid").reduce((sum, bill) => sum + Number(bill.amount || 0), 0),
+    [normalizedBills]
+  );
+
   return (
     <PatientLayout>
       <div className="max-w-6xl mx-auto space-y-6">
@@ -83,8 +115,8 @@ export default function BillsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Total Pending</p>
-                <p className="text-3xl font-bold">₹7,800</p>
-                <p className="text-xs text-destructive mt-1">↑ 2 new this week</p>
+                <p className="text-3xl font-bold">₹{totalPending.toLocaleString()}</p>
+                <p className="text-xs text-destructive mt-1">{dueSoonCount} active bills</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
                 <Receipt className="h-6 w-6 text-destructive" />
@@ -97,7 +129,7 @@ export default function BillsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Due Soon</p>
-                <p className="text-3xl font-bold">2 bills</p>
+                <p className="text-3xl font-bold">{dueSoonCount} bills</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-warning/10 flex items-center justify-center">
                 <Clock className="h-6 w-6 text-warning" />
@@ -110,7 +142,7 @@ export default function BillsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Overdue</p>
-                <p className="text-3xl font-bold">₹1,800</p>
+                <p className="text-3xl font-bold">₹{overdueAmount.toLocaleString()}</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
                 <AlertCircle className="h-6 w-6 text-destructive" />
@@ -126,9 +158,13 @@ export default function BillsPage() {
           </div>
 
           <div className="divide-y divide-border">
-            {billsData.map((bill) => {
+            {normalizedBills.map((bill) => {
               const statusInfo = statusConfig[bill.status];
               const StatusIcon = statusInfo.icon;
+              const billDate = bill.date
+                ? new Date(bill.date).toLocaleDateString()
+                : "-";
+              const itemCount = bill.items?.length ?? 0;
 
               return (
                 <div
@@ -142,13 +178,13 @@ export default function BillsPage() {
 
                   {/* Bill Details */}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-foreground">{bill.title}</h3>
+                    <h3 className="font-semibold text-foreground">Consultation Bill</h3>
                     <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                       <span>{bill.id}</span>
                       <span>•</span>
-                      <span>{bill.department}</span>
+                      <span>{itemCount} item(s)</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">{bill.date}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{billDate}</p>
                   </div>
 
                   {/* Status Badge */}
@@ -164,13 +200,18 @@ export default function BillsPage() {
 
                   {/* Amount */}
                   <div className="text-right">
-                    <p className="text-xl font-bold">₹{bill.amount.toLocaleString()}</p>
+                    <p className="text-xl font-bold">₹{Number(bill.amount || 0).toLocaleString()}</p>
                   </div>
 
                   {/* Download Button */}
                   <button
                     className="p-2 rounded-lg hover:bg-muted transition-colors"
                     title="Download Invoice"
+                    type="button"
+                    onClick={() => {
+                      setSelectedBill(bill);
+                      setIsInvoiceDialogOpen(true);
+                    }}
                   >
                     <Download className="h-5 w-5 text-muted-foreground" />
                   </button>
@@ -187,6 +228,84 @@ export default function BillsPage() {
             })}
           </div>
         </div>
+
+        <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+          <DialogContent className="max-w-3xl overflow-y-auto bg-card text-card-foreground">
+            <DialogHeader>
+              <DialogTitle>Invoice Preview</DialogTitle>
+            </DialogHeader>
+
+            {selectedBill ? (
+              <InvoiceViewer
+                bill={selectedBill}
+                allowPay
+                onPaid={(updatedBill) => {
+                  const updatedId = updatedBill._id || updatedBill.id;
+                  if (!updatedId) return;
+
+                  const normalizedItems = Array.isArray(updatedBill.items)
+                    ? updatedBill.items.map((item) => ({
+                        name: item.name || "-",
+                        price: Number(item.price || 0),
+                      }))
+                    : undefined;
+
+                  const normalizedStatus = (updatedBill.status || "Paid").toLowerCase();
+                  const paidStatus = normalizedStatus === "paid" ? "paid" : "unpaid";
+                  const normalizedAmount = Number(
+                    updatedBill.amount ?? updatedBill.totalAmount ?? 0
+                  );
+
+                  setBills((current) =>
+                    current.map((bill) => {
+                      const billId = bill.id;
+                      if (String(billId) !== String(updatedId)) {
+                        return bill;
+                      }
+
+                      return {
+                        ...bill,
+                        status: paidStatus,
+                        amount: normalizedAmount || Number(bill.amount || 0),
+                        date: updatedBill.date || bill.date,
+                        patientName: updatedBill.patientName || bill.patientName,
+                        doctorName: updatedBill.doctorName || bill.doctorName,
+                        items: normalizedItems || bill.items,
+                      };
+                    })
+                  );
+
+                  setSelectedBill((current) =>
+                    current
+                      ? {
+                          ...current,
+                          status: paidStatus,
+                        amount: normalizedAmount || Number(current.amount || 0),
+                        date: updatedBill.date || current.date,
+                        patientName: updatedBill.patientName || current.patientName,
+                        doctorName: updatedBill.doctorName || current.doctorName,
+                        items: normalizedItems || current.items,
+                        }
+                      : current
+                  );
+
+                  // Keep UI instant with optimistic update, then sync with server state.
+                  fetchBills();
+                }}
+              />
+            ) : null}
+
+            <DialogFooter className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setIsInvoiceDialogOpen(false)}
+              >
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </PatientLayout>
   );
