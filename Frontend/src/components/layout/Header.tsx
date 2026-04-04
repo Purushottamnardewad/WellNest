@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { format } from 'date-fns';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/context/AuthContext';
 import { useEffect, useState, useRef } from 'react';
 import { getLeaveRequests } from '@/utils/api';
 

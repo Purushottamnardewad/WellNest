@@ -19,6 +19,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.2.10",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.395.0",
     "react": "^19.1.1",
     "react-day-picker": "^8.10.1",
