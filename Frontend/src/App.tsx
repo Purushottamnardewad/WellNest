@@ -14,6 +14,8 @@ import ReviewsPage from './features/doctor/pages/ReviewsPage';
 import SettingsPage from './features/doctor/pages/SettingsPage';
 import BillingPage from './features/doctor/pages/BillingPage';
 import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboardPage';
+import LeaveManagement from './features/moderator/pages/LeaveManagement';
+import { ModeratorLayout } from './features/moderator/layouts/ModeratorLayout';
 import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
@@ -86,10 +88,20 @@ function App() {
 
           {/* Protected Moderator Routes */}
           <Route 
-            path="/moderator/*" 
+            path="/moderator" 
             element={
               <ProtectedRoute role="moderator">
                 <ModeratorDashboardPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/moderator/leave" 
+            element={
+              <ProtectedRoute role="moderator">
+                <ModeratorLayout>
+                  <LeaveManagement />
+                </ModeratorLayout>
               </ProtectedRoute>
             } 
           />

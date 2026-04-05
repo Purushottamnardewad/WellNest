@@ -1,4 +1,5 @@
 import React, { useState, type JSX } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './UserDoctorManagement.css';
 import AppointmentsComponent from './AppointmentsComponent'; 
 import ContentControlComponent from './ContentControlComponent';
@@ -7,6 +8,7 @@ import ReportsComponent from './ReportsComponent'; // 1. Import the new Reports 
 import DisputesComponent from './DisputesComponent';
 import AnnouncementsComponent from './AnnouncementsComponent';
 import SecurityLogsComponent from './SecurityLogsComponent';
+import LeaveManagement from './LeaveManagement';
 
 // --- TYPE DEFINITIONS ---
 type User = {
@@ -167,6 +169,12 @@ const Icon = ({ name }: { name: string }) => {
 const UserDoctorManagement = () => {
     const [activeTab, setActiveTab] = useState('user-management');
     const [theme, setTheme] = useState<"light" | "dark" | "default">("default");
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        localStorage.clear();
+        navigate("/login");
+    };
 
     const renderContent = () => {
         switch (activeTab) {
@@ -178,6 +186,7 @@ const UserDoctorManagement = () => {
             case 'disputes': return <DisputesComponent />;
             case 'announcements': return <AnnouncementsComponent />;
             case 'security': return <SecurityLogsComponent/>;
+            case 'leave-management': return <LeaveManagement />;
             default: return <UserManagementComponent />;
         }
     };
@@ -189,6 +198,7 @@ const UserDoctorManagement = () => {
                 <nav className="sidebar-nav">
                     <a href="#" className={activeTab === 'user-management' ? 'active' : ''} onClick={() => setActiveTab('user-management')}><Icon name="users" /> User Management</a>
                     <a href="#" className={activeTab === 'appointments' ? 'active' : ''} onClick={() => setActiveTab('appointments')}><Icon name="calendar" /> Appointments</a>
+                    <a href="#" className={activeTab === 'leave-management' ? 'active' : ''} onClick={() => setActiveTab('leave-management')}><Icon name="calendar" /> Leave Requests</a>
                     <a href="#" className={activeTab === 'content-control' ? 'active' : ''} onClick={() => setActiveTab('content-control')}><Icon name="edit-3" /> Content Control</a> 
                     <a href="#" className={activeTab === 'billing' ? 'active' : ''} onClick={() => setActiveTab('billing')}><Icon name="credit-card" /> Billing</a>
                     <a href="#" className={activeTab === 'reports' ? 'active' : ''} onClick={() => setActiveTab('reports')}><Icon name="bar-chart-2" /> Reports</a>
@@ -196,6 +206,11 @@ const UserDoctorManagement = () => {
                     <a href="#" className={activeTab === 'announcements' ? 'active' : ''} onClick={() => setActiveTab('announcements')}><Icon name="bell" /> Announcements</a>
                     <a href="#" className={activeTab === 'security' ? 'active' : ''} onClick={() => setActiveTab('security')}><Icon name="activity" /> Security & Logs</a>
                 </nav>
+                <div className="logout-container">
+                    <button className="logout-btn" onClick={handleLogout}>
+                        Logout
+                    </button>
+                </div>
             </aside>
             <main className="main-content">
               <div style={{

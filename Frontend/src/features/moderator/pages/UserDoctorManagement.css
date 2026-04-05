@@ -73,6 +73,27 @@
   font-weight: 600;
 }
 
+.logout-container {
+  margin-top: auto;
+  padding: 16px;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.logout-btn:hover {
+  background: #dc2626;
+}
+
 /* FIX: positioning context */
 .main-content {
   flex: 1;
