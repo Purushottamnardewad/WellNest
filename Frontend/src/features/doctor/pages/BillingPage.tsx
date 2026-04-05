@@ -15,10 +15,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { getBills } from '@/utils/api';
+import { createBill, getBills } from '@/utils/api';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import jsPDF from 'jspdf';
+import InvoiceViewer from '@/components/shared/InvoiceViewer';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/useAuth';
 
 interface BillItem {
   id: string;
@@ -38,6 +39,9 @@ interface BillItem {
 
 interface Bill {
   id: string;
+  _id?: string;
+  patientId?: string;
+  doctorId?: string;
   patientName?: string;
   doctorName?: string;
   visitingCharges?: number;
@@ -49,12 +53,22 @@ interface Bill {
   status: string;
 }
 
+interface PatientOption {
+  id: string;
+  name: string;
+}
+
 const BillingPage = () => {
+  const { user } = useAuth();
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+  const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
   const [patientName, setPatientName] = useState('');
-  const [doctorName, setDoctorName] = useState('Profile');
+  const [selectedPatientId, setSelectedPatientId] = useState('');
+  const [patientOptions, setPatientOptions] = useState<PatientOption[]>([]);
+  const [doctorName, setDoctorName] = useState('');
   const [visitingCharges, setVisitingCharges] = useState(0);
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<BillItem[]>([
@@ -71,6 +85,66 @@ const BillingPage = () => {
     fetchBills();
   }, []);
 
+  useEffect(() => {
+    const fetchPatientsForBilling = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      try {
+        const response = await fetch('http://localhost:5002/api/doctor/appointments', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) return;
+
+        const payload = await response.json();
+        const appointments = payload?.data ?? [];
+
+        const uniquePatientsMap = new Map<string, PatientOption>();
+
+        appointments.forEach((appointment: any) => {
+          const patientId = appointment?.patientId;
+          const patientLabel = appointment?.bookedForName || 'Patient';
+          if (!patientId) return;
+
+          uniquePatientsMap.set(String(patientId), {
+            id: String(patientId),
+            name: patientLabel,
+          });
+        });
+
+        setPatientOptions(Array.from(uniquePatientsMap.values()));
+      } catch (error) {
+        console.error('Failed to load patient options for billing', error);
+      }
+    };
+
+    fetchPatientsForBilling();
+  }, []);
+
+  useEffect(() => {
+    if (user?.name) {
+      setDoctorName(user.name);
+      return;
+    }
+
+    const storedUser = localStorage.getItem('user');
+    if (!storedUser) {
+      return;
+    }
+
+    try {
+      const parsedUser = JSON.parse(storedUser);
+      if (parsedUser?.name) {
+        setDoctorName(parsedUser.name);
+      }
+    } catch {
+      setDoctorName('');
+    }
+  }, [user]);
+
   const totalAmount = useMemo(() => {
     return (
       visitingCharges +
@@ -80,7 +154,7 @@ const BillingPage = () => {
 
   const resetForm = () => {
     setPatientName('');
-    setDoctorName('');
+    setSelectedPatientId('');
     setVisitingCharges(0);
     setNotes('');
     setItems([{ id: 'item-1', name: '', price: 0 }]);
@@ -114,120 +188,27 @@ const BillingPage = () => {
     );
   };
 
-  const handleCreateBill = () => {
-    const timestamp = new Date().toISOString();
-    const newBill: Bill = {
-      id: `inv-${Date.now()}`,
+  const handleCreateBill = async () => {
+    if (!selectedPatientId) {
+      alert('Please select a patient');
+      return;
+    }
+
+    const payload = {
+      patientId: selectedPatientId,
       patientName,
       doctorName,
       visitingCharges,
       items,
+      notes,
       totalAmount,
-      date: timestamp,
-      status: 'Paid',
+      status: 'unpaid',
     };
 
-    setBills((current) => [newBill, ...current]);
+    const created = await createBill(payload);
+    setBills((current) => [created, ...current]);
     setIsDialogOpen(false);
     resetForm();
-  };
-
-  const generateInvoicePDF = (bill: Bill) => {
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = 40;
-    const green = '#16803d';
-    const lineHeight = 18;
-    const invoiceDateObj = bill.date ? new Date(bill.date) : new Date();
-    const invoiceDate = invoiceDateObj.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-    const invoiceTime = invoiceDateObj.toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-    const formatCurrency = (value: number) => `₹${Number(value).toFixed(2)}`;
-
-    doc.setTextColor(green);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(28);
-    doc.text('WELLNEST.com', margin, 60);
-
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Medical Invoice', margin, 86);
-
-    const detailsTop = 110;
-    const detailsHeight = 90;
-    doc.setDrawColor(220);
-    doc.setLineWidth(1);
-    doc.rect(margin, detailsTop, pageWidth - margin * 2, detailsHeight);
-
-    doc.setFontSize(11);
-    doc.setTextColor('#000000');
-    doc.text(`Patient Name: ${bill.patientName ?? 'N/A'}`, margin + 10, detailsTop + lineHeight);
-    doc.text(`Doctor Name: ${bill.doctorName ?? 'N/A'}`, margin + 10, detailsTop + lineHeight * 2);
-    doc.text(`Date: ${invoiceDate}`, margin + 10, detailsTop + lineHeight * 3);
-    doc.text(`Time: ${invoiceTime}`, margin + 10, detailsTop + lineHeight * 4);
-    doc.text(`Invoice ID: ${bill.id}`, pageWidth - margin - 10, detailsTop + lineHeight, { align: 'right' });
-
-    const itemsSectionTop = detailsTop + detailsHeight + 30;
-    const itemsList = bill.items ?? [];
-    const itemsTotal = itemsList.reduce((sum, item) => sum + Number(item.price || 0), 0);
-    const finalTotal = Number(bill.totalAmount ?? (Number(bill.visitingCharges ?? 0) + itemsTotal));
-    const tableHeaderY = itemsSectionTop;
-    const rowHeight = 24;
-    const tableHeight = rowHeight * (itemsList.length + 1) + 10;
-
-    doc.setDrawColor(220);
-    doc.rect(margin, itemsSectionTop - 20, pageWidth - margin * 2, tableHeight + 15);
-
-    doc.setFontSize(12);
-    doc.setTextColor(green);
-    doc.text('Billing Details', margin + 10, itemsSectionTop - 4);
-
-    const priceX = pageWidth - margin - 10;
-    doc.setFontSize(10);
-    doc.setTextColor('#000000');
-    doc.text('Item Name', margin + 10, tableHeaderY + rowHeight / 2);
-    doc.text('Price', priceX, tableHeaderY + rowHeight / 2, { align: 'right' });
-    doc.setLineWidth(0.5);
-    doc.line(margin + 10, tableHeaderY + rowHeight / 2 + 4, pageWidth - margin - 10, tableHeaderY + rowHeight / 2 + 4);
-
-    itemsList.forEach((item, index) => {
-      const rowY = tableHeaderY + rowHeight + index * rowHeight;
-      doc.text(item.name || '-', margin + 10, rowY + rowHeight / 2 - 4);
-      const formattedPrice = formatCurrency(Number(item.price ?? 0));
-      doc.text(formattedPrice, priceX, rowY + rowHeight / 2 - 4, { align: 'right' });
-    });
-
-    const summaryTop = itemsSectionTop + tableHeight + 25;
-    const summaryHeight = 80;
-    doc.setDrawColor(220);
-    doc.rect(margin, summaryTop, pageWidth - margin * 2, summaryHeight);
-
-    doc.setFontSize(12);
-    doc.setTextColor(green);
-    doc.text('Summary', margin + 10, summaryTop + 20);
-
-    doc.setFontSize(10);
-    doc.setTextColor('#000000');
-    doc.text(`Visiting Charges: ${formatCurrency(Number(bill.visitingCharges ?? 0))}`, margin + 10, summaryTop + 40);
-    doc.text(`Items Total: ${formatCurrency(itemsTotal)}`, margin + 10, summaryTop + 58);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(green);
-    doc.text(`Final Total: ${formatCurrency(finalTotal)}`, margin + 10, summaryTop + 76);
-
-    const pdfBlob = doc.output('blob');
-    const url = URL.createObjectURL(pdfBlob);
-    window.open(url);
-
-    // Optional cleanup: revoke the object URL after the preview has had time to open.
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
   if (loading) {
@@ -261,12 +242,24 @@ const BillingPage = () => {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="patientName">Patient Name</Label>
-                  <Input
+                  <select
                     id="patientName"
-                    value={patientName}
-                    onChange={(event) => setPatientName(event.target.value)}
-                    placeholder="Enter patient name"
-                  />
+                    value={selectedPatientId}
+                    onChange={(event) => {
+                      const patientId = event.target.value;
+                      setSelectedPatientId(patientId);
+                      const selectedPatient = patientOptions.find((patient) => patient.id === patientId);
+                      setPatientName(selectedPatient?.name ?? '');
+                    }}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">Select patient</option>
+                    {patientOptions.map((patient) => (
+                      <option key={patient.id} value={patient.id}>
+                        {patient.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid gap-2">
@@ -274,8 +267,8 @@ const BillingPage = () => {
                   <Input
                     id="doctorName"
                     value={doctorName}
-                    onChange={(event) => setDoctorName(event.target.value)}
-                    placeholder="Enter doctor name"
+                    readOnly
+                    placeholder="Doctor name"
                   />
                 </div>
               </div>
@@ -384,6 +377,26 @@ const BillingPage = () => {
           </DialogContent>
         </Dialog>
 
+        <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+          <DialogContent className="max-w-3xl overflow-y-auto bg-card text-card-foreground">
+            <DialogHeader>
+              <DialogTitle>Invoice Preview</DialogTitle>
+            </DialogHeader>
+
+            {selectedBill ? <InvoiceViewer bill={selectedBill} /> : null}
+
+            <DialogFooter className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setIsInvoiceDialogOpen(false)}
+              >
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <Card className="bg-card text-card-foreground border-border">
           <CardHeader>
             <CardTitle>Invoice List</CardTitle>
@@ -408,18 +421,26 @@ const BillingPage = () => {
                   const displayPatient = bill.patientName ?? bill.patient?.name ?? 'Unknown';
 
                   return (
-                    <TableRow key={bill.id} className="hover:bg-muted">
-                      <TableCell className="font-medium">{bill.id.toUpperCase()}</TableCell>
+                    <TableRow key={bill.id || bill._id} className="hover:bg-muted">
+                      <TableCell className="font-medium">{(bill.id || bill._id || '').toString().toUpperCase()}</TableCell>
                       <TableCell>{displayPatient}</TableCell>
                       <TableCell>{new Date(bill.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                       <TableCell>₹{displayAmount.toFixed(2)}</TableCell>
                       <TableCell>
-                        <Badge variant={bill.status === 'Paid' ? 'default' : 'destructive'}>
+                        <Badge variant={(bill.status || '').toLowerCase() === 'paid' ? 'default' : 'destructive'}>
                           {bill.status}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Button variant="outline" size="sm" type="button" onClick={() => generateInvoicePDF(bill)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          onClick={() => {
+                            setSelectedBill(bill);
+                            setIsInvoiceDialogOpen(true);
+                          }}
+                        >
                           View Invoice
                         </Button>
                       </TableCell>

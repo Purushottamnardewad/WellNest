@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 const mockPatients = [
@@ -34,63 +35,63 @@ export const getAppointments = async () => { await delay(700); return mockAppoin
 export const getPatientQueue = async () => { await delay(300); return mockQueue; };
 export const callNextPatient = async () => { await delay(500); mockQueue.shift(); return mockQueue; };
 const API_BASE = 'http://localhost:5000/api';
+=======
+const API_BASE = 'http://localhost:5002/api';
+>>>>>>> b667897743843bfca734a0f22991b049fdab7f37
 
+// ✅ PRESCRIPTIONS (REAL API)
 export const getPrescriptions = async (patientId?: string) => {
-    const url = new URL(`${API_BASE}/prescriptions`);
-    if (patientId) {
-        url.searchParams.append('patientId', patientId);
-    }
+  const token = localStorage.getItem("token");
 
-    const res = await fetch(url.toString());
-    if (!res.ok) {
-        throw new Error('Could not fetch prescriptions');
-    }
+  const url = new URL(`${API_BASE}/prescriptions`);
+  if (patientId) url.searchParams.append('patientId', patientId);
 
-    const body = await res.json();
-    return body.data || [];
+  const res = await fetch(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error('Failed to fetch prescriptions');
+
+  const body = await res.json();
+  return body.data || [];
 };
 
 export const createPrescription = async (data: any) => {
-    const res = await fetch(`${API_BASE}/prescriptions`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-    });
+  const token = localStorage.getItem("token");
 
-    const body = await res.json();
-    if (!res.ok) {
-        throw new Error(body.message || 'Failed to create prescription');
-    }
-
-    return body.data;
-};
-
-export const getPatients = async () => {
-  const res = await fetch(`${API_BASE}/doctor/patients`);
-  if (!res.ok) {
-    throw new Error('Failed to fetch patients');
-  }
+  const res = await fetch(`${API_BASE}/prescriptions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
 
   const body = await res.json();
-  return (body.data || []).map((patient: any) => ({
-    id: patient._id || patient.id,
-    name: patient.name,
-    email: patient.email,
-  }));
+  if (!res.ok) throw new Error(body.message || 'Failed to create prescription');
+
+  return body.data;
 };
 
-export const getPatientDetails = async (patientId: string) => {
-  await delay(600);
-  return {
-    ...mockPatients.find(p => p.id === patientId),
-    phone: '+1 (555) 123-4567',
-    email: 'jonathan.amral@email.com',
-    history: [{ date: '2025-09-24', diagnosis: 'Hypertension follow-up', prescription: 'Lisinopril 10mg' }],
-    documents: [{ id: 'doc-1', name: 'Blood Test Report.pdf', date: '2025-09-10', type: 'pdf' }],
-  };
+// ✅ PATIENTS (REAL API)
+export const getPatients = async () => {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(`${API_BASE}/doctor/patients`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error('Failed to fetch patients');
+
+  const body = await res.json();
+  return body.data || [];
 };
+<<<<<<< HEAD
 export const getBills = async () => { await delay(700); return [{ id: 'bill-001', patient: mockPatients[0], date: '2025-09-26', amount: 150.00, status: 'Paid' }]; };
 export const getEarningsData = async () => { await delay(900); return { today: { value: 850, change: 12 }, monthly: { value: 18450, month: 'September 2025' }, total: { value: 125680 }, trend: [ { name: 'Mon', value: 600 }, { name: 'Tue', value: 800 }, { name: 'Wed', value: 1200 }, { name: 'Thu', value: 1000 }, { name: 'Fri', value: 1400 }, { name: 'Sat', value: 900 }, { name: 'Sun', value: 700 } ] }; };
 export const getLeaveRequests = async () => {
@@ -154,23 +155,45 @@ export const updateLeaveStatus = async (id: string, data: { status: string; reje
 export const getReviews = async () => { await delay(800); return { average: 4.8, total: 127, comments: [{ id: 'rev-1', patient: mockPatients[0], rating: 5, comment: 'Excellent care and very professional.', date: '2 days ago' }] }; };
 export const getDoctorProfile = async () => { await delay(400); return { name: 'Dr. Pradeep Sangnod', email: 'pradeep.sangnod@wellnest.com', specialty: 'Cardiology', phone: '+1 (555) 555-5555' }; };
 export const updateDoctorProfile = async (data: any) => { await delay(1000); console.log("Updating profile:", data); return { success: true }; };
+=======
+>>>>>>> b667897743843bfca734a0f22991b049fdab7f37
 
-export const updateAppointmentStatus = async (id: string, status: string) => {
-    const token = localStorage.getItem("token");
+// ✅ BILLS (REAL API)
+export const getBills = async () => {
+  const token = localStorage.getItem("token");
 
-    const res = await fetch(`http://localhost:5002/api/appointments/${id}/status`, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status }),
-    });
+  const res = await fetch(`${API_BASE}/billing`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
 
-    if (!res.ok) {
-        const errorBody = await res.text();
-        throw new Error(errorBody || "Failed to update appointment status");
-    }
+  if (!res.ok) {
+    const errorBody = await res.text();
+    throw new Error(errorBody || "Failed to fetch bills");
+  }
 
-    return res.json();
+  const payload = await res.json();
+  return payload?.data ?? [];
+};
+
+export const createBill = async (billData: any) => {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(`${API_BASE}/billing`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(billData),
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.text();
+    throw new Error(errorBody || "Failed to create bill");
+  }
+
+  const payload = await res.json();
+  return payload?.data;
 };
