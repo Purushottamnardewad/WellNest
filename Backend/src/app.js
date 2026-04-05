@@ -24,10 +24,11 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth",         require("./modules/auth/auth.routes"));
 app.use("/api/appointments", require("./modules/appointment/appointment.routes"));
-app.use("/api",              require("./modules/appointment/appointment.routes"));
+app.use("/api/prescriptions", require("./modules/prescription/prescription.routes"));
 app.use("/api/patient",      require("./modules/patient/patient.routes"));
 app.use("/api/doctor",       require("./modules/doctor/doctor.routes"));
 app.use("/api/moderator",    require("./modules/moderator/moderator.routes"));
+app.use("/api/leave",        require("./modules/leave/leave.routes"));
 
 app.use((req, res) => {
   res.status(404).json({

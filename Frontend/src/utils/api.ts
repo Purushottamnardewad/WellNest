@@ -33,7 +33,7 @@ export const getNotifications = async () => { await delay(500); return [ { id: '
 export const getAppointments = async () => { await delay(700); return mockAppointments; };
 export const getPatientQueue = async () => { await delay(300); return mockQueue; };
 export const callNextPatient = async () => { await delay(500); mockQueue.shift(); return mockQueue; };
-const API_BASE = 'http://localhost:5002/api';
+const API_BASE = 'http://localhost:5000/api';
 
 export const getPrescriptions = async (patientId?: string) => {
     const url = new URL(`${API_BASE}/prescriptions`);
@@ -93,8 +93,64 @@ export const getPatientDetails = async (patientId: string) => {
 };
 export const getBills = async () => { await delay(700); return [{ id: 'bill-001', patient: mockPatients[0], date: '2025-09-26', amount: 150.00, status: 'Paid' }]; };
 export const getEarningsData = async () => { await delay(900); return { today: { value: 850, change: 12 }, monthly: { value: 18450, month: 'September 2025' }, total: { value: 125680 }, trend: [ { name: 'Mon', value: 600 }, { name: 'Tue', value: 800 }, { name: 'Wed', value: 1200 }, { name: 'Thu', value: 1000 }, { name: 'Fri', value: 1400 }, { name: 'Sat', value: 900 }, { name: 'Sun', value: 700 } ] }; };
-export const getLeaveRequests = async () => { await delay(500); return [{ id: 'leave-01', startDate: '2025-10-25', endDate: '2025-10-27', reason: 'Personal', status: 'Pending' }, { id: 'leave-02', startDate: '2025-10-05', endDate: '2025-10-08', reason: 'Vacation', status: 'Approved' }]; };
-export const submitLeaveRequest = async (data: any) => { await delay(1000); console.log("Submitting leave request:", data); return { success: true }; };
+export const getLeaveRequests = async () => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_BASE}/leave`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error('Failed to fetch leave requests');
+  }
+  const body = await res.json();
+  return body.data || [];
+};
+
+export const submitLeaveRequest = async (data: { doctorId: string; startDate: string; endDate: string; reason: string }) => {
+  const token = localStorage.getItem('token');
+  
+  console.log("API: submitLeaveRequest called");
+  console.log("API: Token present:", !!token);
+  console.log("API: Endpoint:", `${API_BASE}/leave`);
+  
+  const res = await fetch(`${API_BASE}/leave`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  
+  console.log("API: Response status:", res.status);
+  
+  const body = await res.json();
+  console.log("API: Response body:", body);
+  
+  if (!res.ok) {
+    throw new Error(body.message || `Failed to submit leave request (${res.status})`);
+  }
+  
+  return body.data;
+};
+
+export const updateLeaveStatus = async (id: string, data: { status: string; rejectionReason?: string }) => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_BASE}/leave/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  const body = await res.json();
+  if (!res.ok) {
+    throw new Error(body.message || 'Failed to update leave status');
+  }
+  return body.data;
+};
 export const getReviews = async () => { await delay(800); return { average: 4.8, total: 127, comments: [{ id: 'rev-1', patient: mockPatients[0], rating: 5, comment: 'Excellent care and very professional.', date: '2 days ago' }] }; };
 export const getDoctorProfile = async () => { await delay(400); return { name: 'Dr. Pradeep Sangnod', email: 'pradeep.sangnod@wellnest.com', specialty: 'Cardiology', phone: '+1 (555) 555-5555' }; };
 export const updateDoctorProfile = async (data: any) => { await delay(1000); console.log("Updating profile:", data); return { success: true }; };

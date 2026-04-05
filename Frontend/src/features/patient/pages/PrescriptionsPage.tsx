@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PatientLayout } from '../layouts/PatientLayout';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/context/AuthContext';
 import { getPrescriptions } from '@/utils/api';
 import { generatePrescriptionPDF } from '@/utils/pdf';
 
