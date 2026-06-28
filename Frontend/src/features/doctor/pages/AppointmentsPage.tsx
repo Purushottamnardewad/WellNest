@@ -6,8 +6,11 @@ import { updateAppointmentStatus, API_BASE } from '@/utils/api';
 import { Video, FileText, Loader2, CalendarX2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { AppointmentDetailsModal } from '../components/AppointmentDetailsModal';
 
 const AppointmentsPage = () => {
+  const [detailsModalId, setDetailsModalId] = useState<string | null>(null);
+
   const SkeletonCard = () => (
     <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
   );
@@ -339,7 +342,7 @@ const AppointmentsPage = () => {
         <div className="flex space-x-2">
 
           <motion.div whileTap={{ scale: 0.95 }}>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={() => setDetailsModalId(appointment._id || appointment.id)}>
               <FileText className="w-4 h-4 mr-2" />
               Details
             </Button>
@@ -480,6 +483,11 @@ const AppointmentsPage = () => {
         </Card>
 
       </div>
+      <AppointmentDetailsModal 
+        isOpen={!!detailsModalId}
+        appointmentId={detailsModalId!}
+        onClose={() => setDetailsModalId(null)}
+      />
     </>
   );
 };

@@ -115,6 +115,25 @@ export const updateAppointmentStatus = async (appointmentId: string, status: str
   return payload?.data;
 };
 
+export const getAppointmentById = async (appointmentId: string) => {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(`${API_BASE}/appointments/${appointmentId}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.text();
+    throw new Error(errorBody || "Failed to fetch appointment details");
+  }
+
+  const payload = await res.json();
+  return payload?.data;
+};
+
 // ✅ DASHBOARD STATS (REAL API)
 export const getDashboardStats = async () => {
   const token = localStorage.getItem("token");

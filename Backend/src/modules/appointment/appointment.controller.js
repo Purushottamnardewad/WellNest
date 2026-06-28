@@ -230,10 +230,54 @@ const callNextPatient = async (req, res, next) => {
   }
 };
 
+const getAppointmentById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const appointment = await Appointment.findById(id)
+      .populate("patientId", "name email phone age gender")
+      .populate("doctorId", "name");
+
+    if (!appointment) {
+      return sendError(res, 404, "Appointment not found");
+    }
+
+    const payload = {
+      appointmentId: appointment._id,
+      patient: appointment.patientId ? {
+        id: appointment.patientId._id,
+        name: appointment.patientId.name,
+        email: appointment.patientId.email,
+        phone: appointment.patientId.phone,
+        age: appointment.patientId.age,
+        gender: appointment.patientId.gender,
+      } : null,
+      doctor: appointment.doctorId ? {
+        id: appointment.doctorId._id,
+        name: appointment.doctorId.name,
+      } : null,
+      appointmentType: appointment.type,
+      date: appointment.date,
+      time: appointment.time,
+      status: appointment.status,
+      reason: appointment.reason,
+      symptoms: appointment.symptoms, // The user requested symptoms and notes, though they aren't on the model. We can fall back to null if undefined.
+      notes: appointment.notes,
+      createdAt: appointment.createdAt,
+      updatedAt: appointment.updatedAt,
+    };
+
+    return sendSuccess(res, 200, "Appointment retrieved successfully", payload);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createAppointment,
   getMyAppointments,
   getDoctorAppointments,
   updateAppointmentStatus,
   callNextPatient,
+  getAppointmentById,
 };
