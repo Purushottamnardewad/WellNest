@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getLeaveRequests, submitLeaveRequest } from '@/utils/api';
+import { getLeaveRequests, submitLeaveRequest, API_BASE } from '@/utils/api';
 import { Loader2, Plus, Clock, CheckCircle, XCircle, Info } from "lucide-react";
 import { useAuth } from '@/context/AuthContext';
 import { io, Socket } from 'socket.io-client';
@@ -29,7 +29,7 @@ const LeavePage = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const newSocket = io('http://localhost:5000');
+    const newSocket = io(API_BASE.replace('/api', ''));
     setSocket(newSocket);
 
     newSocket.on('connect', () => {

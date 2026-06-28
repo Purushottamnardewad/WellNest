@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "react-router-dom";
+import { API_BASE } from "@/utils/api";
 
 export interface BookAppointmentFormProps {
   onClose: () => void;
@@ -31,7 +32,7 @@ export default function BookAppointmentForm({
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
 
   useEffect(() => {
-    fetch("http://localhost:5002/api/doctor/all")
+    fetch(`${API_BASE}/doctor/all`)
       .then((res) => res.json())
       .then((data) => {
         console.log("DOCTORS API:", data);
@@ -118,7 +119,7 @@ export default function BookAppointmentForm({
       });
       console.log("BEFORE FETCH");
 
-      const response = await fetch("http://localhost:5002/api/appointments", {
+      const response = await fetch(`${API_BASE}/appointments`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

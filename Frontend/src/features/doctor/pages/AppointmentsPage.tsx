@@ -3,7 +3,7 @@ import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { updateAppointmentStatus } from '@/utils/api';
+import { updateAppointmentStatus, API_BASE } from '@/utils/api';
 import { Video, FileText, Loader2, CalendarX2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -127,22 +127,22 @@ const AppointmentsPage = () => {
       upcoming: grouped.upcoming.map((a: any) => ({
         ...a,
         patient: {
-          name: a.bookedForName || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patient?.name || "Self").charAt(0),
+          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
+          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
         },
       })),
       ongoing: grouped.ongoing.map((a: any) => ({
         ...a,
         patient: {
-          name: a.bookedForName || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patient?.name || "Self").charAt(0),
+          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
+          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
         },
       })),
       completed: grouped.completed.map((a: any) => ({
         ...a,
         patient: {
-          name: a.bookedForName || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patient?.name || "Self").charAt(0),
+          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
+          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
         },
       })),
     };
@@ -168,7 +168,7 @@ const AppointmentsPage = () => {
       }
       const token = localStorage.getItem("token");
 
-      const res = await fetch("http://localhost:5002/api/doctor/appointments", {
+      const res = await fetch(`${API_BASE}/doctor/appointments`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -247,8 +247,8 @@ const AppointmentsPage = () => {
 
       const response = await updateAppointmentStatus(id, status);
 
-      if (!response?.success) {
-        console.error("Failed to update status:", response);
+      if (!response) {
+        console.error("Failed to update status: empty response");
         toast.error("Failed to update appointment");
         return;
       }

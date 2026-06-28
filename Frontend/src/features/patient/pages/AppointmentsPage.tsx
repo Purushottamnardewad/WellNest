@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { PatientLayout } from "../layouts/PatientLayout";
 import { Calendar, Clock, MapPin, Video, User, Plus } from "lucide-react";
 import BookAppointmentForm from "../components/BookAppointmentForm";
+import { API_BASE } from "@/utils/api";
 
 interface Appointment {
   _id: string;
@@ -23,7 +24,7 @@ export default function AppointmentsPage() {
   const fetchAppointments = async () => {
     const token = localStorage.getItem("token");
     try {
-      const res = await fetch("http://localhost:5002/api/appointments", {
+      const res = await fetch(`${API_BASE}/appointments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

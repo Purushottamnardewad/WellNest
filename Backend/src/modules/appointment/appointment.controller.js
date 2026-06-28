@@ -78,7 +78,9 @@ const getDoctorAppointments = async (req, res, next) => {
   try {
     const appointments = await Appointment.find({
       $or: [{ doctorId: req.user.id }, { doctor: req.user.id }],
-    }).sort({ createdAt: -1 });
+    })
+      .populate("patientId", "name")
+      .sort({ createdAt: -1 });
 
     return sendSuccess(res, 200, "Doctor appointments fetched successfully", appointments);
   } catch (err) {

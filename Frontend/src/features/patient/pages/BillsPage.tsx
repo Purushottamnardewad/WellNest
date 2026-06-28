@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Receipt, FileText, Download, CreditCard, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InvoiceViewer from "@/components/shared/InvoiceViewer";
+import { API_BASE } from "@/utils/api";
 import {
   Dialog,
   DialogContent,
@@ -51,7 +52,7 @@ export default function BillsPage() {
     }
 
     try {
-      const res = await fetch("http://localhost:5002/api/patient/bills", {
+      const res = await fetch(`${API_BASE}/patient/bills`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

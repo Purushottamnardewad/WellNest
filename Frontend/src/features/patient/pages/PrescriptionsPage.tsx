@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { PatientLayout } from '../layouts/PatientLayout';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getPrescriptions } from '@/utils/api';
+import { getPrescriptions, API_BASE } from '@/utils/api';
+import { generatePrescriptionPDF } from '@/utils/pdf';
 
 export default function PrescriptionsPage() {
   const { user } = useAuth();
@@ -25,7 +26,7 @@ export default function PrescriptionsPage() {
 
   const downloadPDF = async (id: string) => {
     try {
-      const res = await fetch(`http://localhost:5002/api/prescriptions/download/${id}`);
+      const res = await fetch(`${API_BASE}/prescriptions/download/${id}`);
       if (!res.ok) throw new Error('Failed to download');
 
       const blob = await res.blob();

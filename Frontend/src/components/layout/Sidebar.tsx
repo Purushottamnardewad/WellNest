@@ -52,7 +52,7 @@ const Sidebar = () => {
       </div>
 
       {/* NAV */}
-      <nav className="mt-6 flex-1 px-4 space-y-2">
+      <nav className="mt-6 flex-1 px-4 space-y-2 overflow-y-auto min-h-0">
         {navItems.map((item) => (
           <NavLink
             key={item.label}

@@ -14,8 +14,7 @@ import BillsPage from "./BillsPage";
 import QueuePage from "./QueuePage";
 import RemindersPage from "./RemindersPage";
 import FamilyPage from "./FamilyPage";
-
-const API_BASE_URL = "http://localhost:5002";
+import { API_BASE } from "@/utils/api";
 
 interface DashboardAppointment {
   _id: string;
@@ -242,7 +241,7 @@ function DashboardContent() {
         setAppointmentsLoading(true);
 
         const headers = { Authorization: `Bearer ${token}` };
-        const response = await fetch(`${API_BASE_URL}/api/patient/appointments`, {
+        const response = await fetch(`${API_BASE}/patient/appointments`, {
           headers,
         });
 
@@ -287,7 +286,7 @@ function DashboardContent() {
       }
 
       try {
-        const response = await fetch(`${API_BASE_URL}/api/patient/queue`, {
+        const response = await fetch(`${API_BASE}/patient/queue`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

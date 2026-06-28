@@ -15,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { createBill, getBills } from '@/utils/api';
+import { createBill, getBills, API_BASE } from '@/utils/api';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
@@ -91,7 +91,7 @@ const BillingPage = () => {
       if (!token) return;
 
       try {
-        const response = await fetch('http://localhost:5002/api/doctor/appointments', {
+        const response = await fetch(`${API_BASE}/doctor/appointments`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -105,12 +105,13 @@ const BillingPage = () => {
         const uniquePatientsMap = new Map<string, PatientOption>();
 
         appointments.forEach((appointment: any) => {
-          const patientId = appointment?.patientId;
-          const patientLabel = appointment?.bookedForName || 'Patient';
-          if (!patientId) return;
+          const patientIdObj = appointment?.patientId;
+          const actualPatientId = typeof patientIdObj === 'object' && patientIdObj !== null ? patientIdObj._id : patientIdObj;
+          const patientLabel = appointment?.bookedForName || appointment?.patientId?.name || appointment?.patient?.name || 'Patient';
+          if (!actualPatientId) return;
 
-          uniquePatientsMap.set(String(patientId), {
-            id: String(patientId),
+          uniquePatientsMap.set(String(actualPatientId), {
+            id: String(actualPatientId),
             name: patientLabel,
           });
         });

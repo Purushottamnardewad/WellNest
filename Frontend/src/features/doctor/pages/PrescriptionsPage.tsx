@@ -29,23 +29,28 @@ const PrescriptionsPage = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
-      const [prescriptionsData, patientsData, doctorData] = await Promise.all([
-        getPrescriptions(),
-        getPatients(),
-        getDoctorProfile()
-      ]);
+      try {
+        setLoading(true);
+        const [prescriptionsData, patientsData, doctorData] = await Promise.all([
+          getPrescriptions(),
+          getPatients(),
+          getDoctorProfile()
+        ]);
 
-      const normalizedPrescriptions = prescriptionsData.map((rx: any) => ({
-        ...rx,
-        patientName: rx.patientName || rx.patient?.name || '',
-        createdAt: rx.createdAt || rx.date || ''
-      }));
+        const normalizedPrescriptions = prescriptionsData.map((rx: any) => ({
+          ...rx,
+          patientName: rx.patientName || rx.patient?.name || '',
+          createdAt: rx.createdAt || rx.date || ''
+        }));
 
-      setPrescriptions(normalizedPrescriptions);
-      setPatients(patientsData);
-      setDoctorName(doctorData.name);
-      setLoading(false);
+        setPrescriptions(normalizedPrescriptions);
+        setPatients(patientsData);
+        setDoctorName(doctorData.name);
+      } catch (err) {
+        console.error("Failed to fetch prescriptions data:", err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchData();
   }, []);

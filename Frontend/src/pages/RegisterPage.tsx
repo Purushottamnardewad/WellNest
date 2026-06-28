@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Stethoscope } from 'lucide-react';
 import { motion } from 'framer-motion';
 
+import { API_BASE } from '@/utils/api';
+
 const RegisterPage = () => {
   const navigate = useNavigate();
   const [name, setName] = useState('');
@@ -21,7 +23,7 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5002/api/auth/register', {
+      const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password, role }),

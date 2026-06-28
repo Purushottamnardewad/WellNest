@@ -3,7 +3,7 @@ import PageTransition from "@/components/shared/PageTransition";
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getDashboardStats, updateAppointmentStatus } from '@/utils/api';
+import { API_BASE, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -41,7 +41,7 @@ const DashboardPage = () => {
       const statsData = await getDashboardStats();
 
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5002/api/doctor/appointments", {
+      const res = await fetch(`${API_BASE}/doctor/appointments`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -108,7 +108,7 @@ const DashboardPage = () => {
   const callNext = async () => {
     const token = localStorage.getItem("token");
 
-    await fetch("http://localhost:5002/api/doctor/call-next", {
+    await fetch(`${API_BASE}/doctor/call-next`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -260,13 +260,13 @@ const DashboardPage = () => {
 
                   <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0">
                     <span className="text-primary-foreground font-semibold text-sm">
-                      {(item.bookedForName || "Self").charAt(0)}
+                      {(item.bookedForName || item.patientId?.name || item.patient?.name || "Self").charAt(0)}
                     </span>
                   </div>
 
                   <div className="flex-1">
                     <p className="font-medium">
-                      {item.bookedForName || "Self"}
+                      {item.bookedForName || item.patientId?.name || item.patient?.name || "Self"}
                       {item.status === "ongoing" && (
                         <span className="text-xs bg-red-500 text-white px-2 py-1 rounded-full ml-2">
                           Live

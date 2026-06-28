@@ -14,6 +14,8 @@ interface AuthContextType {
 /* eslint-enable @typescript-eslint/no-unused-vars, no-unused-vars */
 
 // ❗ keep context internal (not directly exported as const declaration)
+import { API_BASE } from "@/utils/api";
+
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -39,7 +41,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      const res = await fetch("http://localhost:5000/api/auth/login", {
+      const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),

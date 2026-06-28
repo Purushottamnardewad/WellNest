@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { generateInvoicePDF } from "@/utils/pdf";
 import { toast } from "sonner";
 import { useState } from "react";
+import { createPaymentOrder, verifyPayment } from "@/utils/api";
 
 type InvoiceItem = {
   name?: string;
@@ -133,25 +134,7 @@ export default function InvoiceViewer({
         throw new Error("Unable to load Razorpay checkout");
       }
 
-      const orderResponse = await fetch("http://localhost:5002/api/payments/create-order", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          amount: totalAmount,
-          billId: billIdentifier,
-        }),
-      });
-
-      const orderPayload = await orderResponse.json();
-
-      if (!orderResponse.ok || !orderPayload?.success) {
-        throw new Error(orderPayload?.message || "Failed to create payment order");
-      }
-
-      const order: RazorpayOrder = orderPayload.data;
+      const order: RazorpayOrder = await createPaymentOrder(totalAmount, billIdentifier);
       const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined;
 
       if (!razorpayKey) {
@@ -174,25 +157,10 @@ export default function InvoiceViewer({
         },
         handler: async (response: RazorpayPaymentResponse) => {
           try {
-            const verifyResponse = await fetch("http://localhost:5002/api/payments/verify", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({
-                ...response,
-                billId: billIdentifier,
-              }),
+            const updatedBill = await verifyPayment({
+              ...response,
+              billId: billIdentifier,
             });
-
-            const verifyPayload = await verifyResponse.json();
-
-            if (!verifyResponse.ok || !verifyPayload?.success) {
-              throw new Error(verifyPayload?.message || "Payment verification failed");
-            }
-
-            const updatedBill = verifyPayload.data;
             onPaid?.({
               ...bill,
               ...updatedBill,

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getLeaveRequests, updateLeaveStatus } from '@/utils/api';
+import { getLeaveRequests, updateLeaveStatus, API_BASE } from '@/utils/api';
 import { Loader2, Clock, CheckCircle, XCircle } from "lucide-react";
 import { io, Socket } from 'socket.io-client';
 
@@ -16,7 +16,7 @@ const LeaveManagement = () => {
   const [rejectionReason, setRejectionReason] = useState('');
 
   useEffect(() => {
-    const newSocket = io('http://localhost:5000');
+    const newSocket = io(API_BASE.replace('/api', ''));
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
