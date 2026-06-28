@@ -5,8 +5,15 @@ const errorHandler = (err, req, res, next) => {
   console.error(err);
 
   if (err.name === "ValidationError") {
-    const messages = Object.values(err.errors).map((e) => e.message);
-    return sendError(res, 422, "Validation failed", messages);
+    const errors = {};
+    for (const field in err.errors) {
+      errors[field] = err.errors[field].message;
+    }
+    return res.status(422).json({
+      success: false,
+      message: "Validation failed",
+      errors
+    });
   }
 
   if (err.code === 11000) {

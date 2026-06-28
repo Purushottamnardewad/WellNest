@@ -83,11 +83,24 @@ const PrescriptionsPage = () => {
       const createdAt = now.toISOString();
 
       const patient = patients.find(p => p.id === selectedPatient);
+      
+      const validMedications = medications.filter(
+        m => m.name.trim() !== '' || m.dosage.trim() !== '' || m.duration.trim() !== '' || m.instructions.trim() !== ''
+      );
+
+      for (const m of validMedications) {
+        if (!m.name.trim() || !m.dosage.trim() || !m.duration.trim() || !m.instructions.trim()) {
+          alert("Please fill out all fields (name, dosage, duration, instructions) for the entered medications.");
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       const createdPrescription = await createPrescription({
         patientId: selectedPatient,
         patientName: patient?.name || '',
         doctorName,
-        medications,
+        medications: validMedications,
         notes,
         createdAt,
       });
