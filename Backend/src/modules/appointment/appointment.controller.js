@@ -26,7 +26,6 @@ const timeToMinutes = (time = "") => {
 
 const createAppointment = async (req, res, next) => {
   try {
-    console.log("REQ BODY:", req.body);
 
     const {
       doctorId,
@@ -93,7 +92,6 @@ const updateAppointmentStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    console.log("REQ USER:", req.user.id);
 
     if (!["approved", "rejected", "ongoing", "completed"].includes(status)) {
       return sendError(res, 400, "Invalid status");
@@ -101,7 +99,6 @@ const updateAppointmentStatus = async (req, res, next) => {
 
     const appointment = await Appointment.findById(id);
 
-    console.log("APPOINTMENT:", appointment);
 
     if (!appointment) {
       return sendError(res, 404, "Appointment not found");

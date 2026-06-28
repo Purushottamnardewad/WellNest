@@ -132,7 +132,16 @@ export const getDashboardStats = async () => {
     }
 
     const payload = await res.json();
-    return payload?.data || [];
+    const data = payload?.data;
+    
+    if (!data) return [];
+
+    return [
+      { title: "Today's Appointments", value: data.todayAppointments?.toString() || "0", trend: "0%", trendUp: true, icon: "Calendar" },
+      { title: "Patients in Queue", value: data.patientsInQueue?.toString() || "0", trend: "0%", trendUp: true, icon: "Clock" },
+      { title: "Completed Today", value: data.completedToday?.toString() || "0", trend: "0%", trendUp: true, icon: "CheckCircle" },
+      { title: "Today's Earnings", value: `$${data.todayEarnings || 0}`, trend: "0%", trendUp: true, icon: "DollarSign" },
+    ];
   } catch (error) {
     console.warn("Dashboard stats not available", error);
     return [];

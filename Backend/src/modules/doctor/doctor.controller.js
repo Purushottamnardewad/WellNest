@@ -1,5 +1,6 @@
 const User = require("../users/user.model");
 const { sendSuccess } = require("../../utils/response");
+const doctorService = require("./doctor.service");
 
 const getAllDoctors = async (req, res, next) => {
   try {
@@ -19,4 +20,57 @@ const getAllPatients = async (req, res, next) => {
   }
 };
 
-module.exports = { getAllDoctors, getAllPatients };
+const getDoctorProfile = async (req, res, next) => {
+  try {
+    const data = await doctorService.getDoctorProfile(req.user.id);
+    return sendSuccess(res, 200, "Doctor profile fetched successfully", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDoctorStats = async (req, res, next) => {
+  try {
+    const data = await doctorService.getDoctorStats(req.user.id);
+    return sendSuccess(res, 200, "Doctor stats fetched successfully", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDoctorQueue = async (req, res, next) => {
+  try {
+    const data = await doctorService.getDoctorQueue(req.user.id);
+    return sendSuccess(res, 200, "Doctor queue fetched successfully", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDoctorEarnings = async (req, res, next) => {
+  try {
+    const data = await doctorService.getDoctorEarnings(req.user.id);
+    return sendSuccess(res, 200, "Doctor earnings fetched successfully", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDoctorReviews = async (req, res, next) => {
+  try {
+    const data = await doctorService.getDoctorReviews(req.user.id);
+    return sendSuccess(res, 200, "Doctor reviews fetched successfully", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = {
+  getAllDoctors,
+  getAllPatients,
+  getDoctorProfile,
+  getDoctorStats,
+  getDoctorQueue,
+  getDoctorEarnings,
+  getDoctorReviews,
+};

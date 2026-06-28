@@ -17,7 +17,15 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === "JsonWebTokenError") return sendError(res, 401, "Invalid token");
   if (err.name === "TokenExpiredError")  return sendError(res, 401, "Token expired");
 
-  return sendError(res, err.statusCode || 500, err.message || "Something went wrong");
+  const statusCode = err.statusCode || 500;
+  const isProduction = process.env.NODE_ENV === "production";
+  
+  // Hide internal server errors in production
+  const message = (isProduction && statusCode === 500) 
+    ? "Internal Server Error" 
+    : (err.message || "Something went wrong");
+
+  return sendError(res, statusCode, message);
 };
 
 module.exports = errorHandler;
