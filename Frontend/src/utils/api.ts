@@ -127,7 +127,7 @@ export const getDashboardStats = async () => {
     });
 
     if (!res.ok) {
-      console.warn("Failed to fetch dashboard stats, returning empty");
+      console.warn("Failed to fetch dashboard stats, returning empty array");
       return [];
     }
 
@@ -333,14 +333,14 @@ export const getEarningsData = async () => {
     });
 
     if (!res.ok) {
-      return { totalEarnings: 0, monthlyEarnings: 0, transactionHistory: [] };
+      return null;
     }
 
     const data = await res.json();
-    return data?.data || { totalEarnings: 0, monthlyEarnings: 0, transactionHistory: [] };
+    return data?.data || null;
   } catch (error) {
     console.warn("Failed to fetch earnings data", error);
-    return { totalEarnings: 0, monthlyEarnings: 0, transactionHistory: [] };
+    return null;
   }
 };
 
@@ -356,14 +356,14 @@ export const getReviews = async () => {
     });
 
     if (!res.ok) {
-      return [];
+      return null;
     }
 
     const data = await res.json();
-    return data?.data || [];
+    return data?.data || null;
   } catch (error) {
     console.warn("Failed to fetch reviews", error);
-    return [];
+    return null;
   }
 };
 

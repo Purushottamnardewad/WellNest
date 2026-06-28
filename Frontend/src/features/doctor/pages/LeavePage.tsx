@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import PageTransition from "@/components/shared/PageTransition";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -178,7 +177,7 @@ const LeavePage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       {/* Success Notification */}
       {success && (
         <div
@@ -365,7 +364,7 @@ const LeavePage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

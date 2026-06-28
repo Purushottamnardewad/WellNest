@@ -1,5 +1,4 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -296,14 +295,14 @@ const AppointmentsPage = () => {
 
           <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
             <span className="text-primary-foreground font-semibold">
-              {appointment.patient.initials}
+              {appointment?.patient?.initials || 'U'}
             </span>
           </div>
 
           <div>
             <div className="flex items-center gap-2">
             <p className="font-semibold text-foreground">
-              {appointment.patient.name}
+              {appointment?.patient?.name || 'Unknown Patient'}
             </p>
             {isLive && (
               <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
@@ -409,7 +408,7 @@ const AppointmentsPage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
 
         <Card className="bg-card text-card-foreground border-border">
@@ -481,7 +480,7 @@ const AppointmentsPage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

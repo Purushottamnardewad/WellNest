@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { PatientLayout } from "../layouts/PatientLayout";
 import { Plus, CheckCircle2, AlertCircle, Calendar, Pill, Edit2, Trash2, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddReminderForm } from "../components/AddReminderForm";
@@ -94,7 +93,7 @@ export default function RemindersPage() {
       : reminders.filter((r) => r.type === activeTab);
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-7xl mx-auto text-gray-900 dark:text-white">
 
         {/* Header */}
@@ -233,6 +232,6 @@ export default function RemindersPage() {
           </div>
         </div>
       )}
-    </PatientLayout>
+    </>
   );
 }

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,8 +38,22 @@ const SettingsPage = () => {
     );
   }
 
+  if (!profile) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-background p-6">
+        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+          <span className="text-muted-foreground font-semibold text-xl">N/A</span>
+        </div>
+        <h2 className="text-2xl font-bold text-foreground">Profile Not Available</h2>
+        <p className="text-muted-foreground text-center mt-2 max-w-md">
+          Your profile data could not be loaded because the server endpoint is not implemented yet.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
 
         <Card className="max-w-2xl mx-auto bg-card text-card-foreground border-border">
@@ -63,8 +76,8 @@ const SettingsPage = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-xl font-bold">{profile.name}</h3>
-                  <p className="text-muted-foreground">{profile.specialty}</p>
+                  <h3 className="text-xl font-bold">{profile?.name || 'Doctor'}</h3>
+                  <p className="text-muted-foreground">{profile?.specialty || 'Specialty N/A'}</p>
                 </div>
 
               </div>
@@ -74,7 +87,7 @@ const SettingsPage = () => {
                 <Label htmlFor="name">Full Name</Label>
                 <Input
                   id="name"
-                  value={profile.name}
+                  value={profile?.name || ''}
                   onChange={(e) =>
                     setProfile({ ...profile, name: e.target.value })
                   }
@@ -86,7 +99,7 @@ const SettingsPage = () => {
                 <Input
                   id="email"
                   type="email"
-                  value={profile.email}
+                  value={profile?.email || ''}
                   onChange={(e) =>
                     setProfile({ ...profile, email: e.target.value })
                   }
@@ -97,7 +110,7 @@ const SettingsPage = () => {
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   id="phone"
-                  value={profile.phone}
+                  value={profile?.phone || ''}
                   onChange={(e) =>
                     setProfile({ ...profile, phone: e.target.value })
                   }
@@ -120,7 +133,7 @@ const SettingsPage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

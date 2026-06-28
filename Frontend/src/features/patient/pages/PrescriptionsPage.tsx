@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { PatientLayout } from '../layouts/PatientLayout';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getPrescriptions, API_BASE } from '@/utils/api';
@@ -54,7 +53,7 @@ export default function PrescriptionsPage() {
   };
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-7xl mx-auto text-gray-900 dark:text-white">
 
         {/* Header */}
@@ -169,6 +168,6 @@ export default function PrescriptionsPage() {
         </div>
 
       </div>
-    </PatientLayout>
+    </>
   );
 }

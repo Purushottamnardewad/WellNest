@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PageTransition from "@/components/shared/PageTransition";
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -147,7 +146,7 @@ const DashboardPage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 space-y-6 bg-background text-foreground min-h-screen">
 
         {/* HEADER */}
@@ -230,11 +229,17 @@ const DashboardPage = () => {
         </div>
 
         {/* STATS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat) => (
-            <StatCard key={stat.title} {...stat} iconName={stat.icon as any} />
-          ))}
-        </div>
+        {stats.length === 0 ? (
+          <div className="w-full p-6 bg-card border border-border rounded-lg text-center">
+            <p className="text-muted-foreground">Dashboard stats are currently not implemented on the server.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {stats.map((stat) => (
+              <StatCard key={stat.title} {...stat} iconName={stat.icon as any} />
+            ))}
+          </div>
+        )}
 
         {/* MAIN CONTENT */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -317,7 +322,7 @@ const DashboardPage = () => {
         </div>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

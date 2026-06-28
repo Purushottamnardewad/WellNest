@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getPatients, getPatientDetails } from '@/utils/api';
@@ -60,7 +59,7 @@ const RecordsPage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
 
         <Card className="bg-card text-card-foreground border-border">
@@ -245,7 +244,7 @@ const RecordsPage = () => {
         </Dialog>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

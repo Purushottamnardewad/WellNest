@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import {
   Card,
   CardContent,
@@ -221,7 +220,7 @@ const BillingPage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -453,7 +452,7 @@ const BillingPage = () => {
           </CardContent>
         </Card>
       </div>
-    </PageTransition>
+    </>
   );
 };
 

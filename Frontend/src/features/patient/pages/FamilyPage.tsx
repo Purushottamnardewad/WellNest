@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PatientLayout } from "../layouts/PatientLayout";
 import {
   Plus,
   Phone,
@@ -60,7 +59,7 @@ export default function FamilyPage() {
   ];
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-7xl mx-auto">
 
         {/* HEADER */}
@@ -225,6 +224,6 @@ export default function FamilyPage() {
           </div>
         </div>
       )}
-    </PatientLayout>
+    </>
   );
 }

@@ -1,4 +1,3 @@
-import { PatientLayout } from "../layouts/PatientLayout";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Receipt, FileText, Download, CreditCard, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -99,7 +98,7 @@ export default function BillsPage() {
   );
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div>
@@ -308,6 +307,6 @@ export default function BillsPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </PatientLayout>
+    </>
   );
 }

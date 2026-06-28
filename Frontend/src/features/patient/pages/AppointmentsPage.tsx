@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { PatientLayout } from "../layouts/PatientLayout";
 import { Calendar, Clock, MapPin, Video, User, Plus } from "lucide-react";
 import BookAppointmentForm from "../components/BookAppointmentForm";
 import { API_BASE } from "@/utils/api";
@@ -64,7 +63,7 @@ export default function AppointmentsPage() {
   }, [isBookOpen]);
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-7xl mx-auto">
 
         {/* HEADER */}
@@ -239,6 +238,6 @@ export default function AppointmentsPage() {
           </div>
         </div>
       )}
-    </PatientLayout>
+    </>
   );
 }

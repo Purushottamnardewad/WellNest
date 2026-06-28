@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate, Link } from "react-router-dom";
+import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { PatientLayout } from "../layouts/PatientLayout";
 import { StatsCard } from "../components/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
@@ -402,7 +403,7 @@ function DashboardContent() {
   );
 
   return (
-    <PatientLayout>
+    <>
       {showNotification ? (
         <div className="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-slide-in">
           Appointment Approved ✅
@@ -585,23 +586,36 @@ function DashboardContent() {
           </div>
         </div>
       </div>
-    </PatientLayout>
+    </>
   );
 }
 
 // Main router wrapper component
 export default function PatientDashboardPage() {
+  const location = useLocation();
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/patient/dashboard" replace />} />
-      <Route path="/dashboard" element={<DashboardContent />} />
-      <Route path="/appointments" element={<AppointmentsPage />} />
-      <Route path="/prescriptions" element={<PrescriptionsPage />} />
-      <Route path="/bills" element={<BillsPage />} />
-      <Route path="/queue" element={<QueuePage />} />
-      <Route path="/reminders" element={<RemindersPage />} />
-      <Route path="/family" element={<FamilyPage />} />
-      <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
-    </Routes>
+    <PatientLayout>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+        >
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<Navigate to="/patient/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardContent />} />
+            <Route path="/appointments" element={<AppointmentsPage />} />
+            <Route path="/prescriptions" element={<PrescriptionsPage />} />
+            <Route path="/bills" element={<BillsPage />} />
+            <Route path="/queue" element={<QueuePage />} />
+            <Route path="/reminders" element={<RemindersPage />} />
+            <Route path="/family" element={<FamilyPage />} />
+            <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
+    </PatientLayout>
   );
 }

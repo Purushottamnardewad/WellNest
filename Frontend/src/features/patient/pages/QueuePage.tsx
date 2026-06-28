@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { PatientLayout } from "../layouts/PatientLayout";
 import {
   RefreshCw,
   Plus,
@@ -111,7 +110,7 @@ export default function QueuePage() {
   };
 
   return (
-    <PatientLayout>
+    <>
       <div className="max-w-7xl mx-auto text-gray-900 dark:text-white">
         
         {/* HEADER */}
@@ -268,6 +267,6 @@ export default function QueuePage() {
         </div>
 
       </div>
-    </PatientLayout>
+    </>
   );
 }

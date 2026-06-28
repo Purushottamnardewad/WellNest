@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getPatientQueue, callNextPatient } from '@/utils/api';
@@ -36,7 +35,7 @@ const QueuePage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
 
         <Card className="bg-card text-card-foreground border-border">
@@ -70,7 +69,12 @@ const QueuePage = () => {
           {/* CONTENT */}
           <CardContent className="space-y-4">
 
-            {queue.map((item, index) => {
+            {queue.length === 0 ? (
+              <div className="py-8 text-center border-2 border-dashed border-border rounded-lg">
+                <p className="text-muted-foreground font-medium">No patients currently in queue.</p>
+                <p className="text-sm text-muted-foreground mt-1">Check back later or refresh.</p>
+              </div>
+            ) : queue.map((item, index) => {
 
               const isNext = index === 0;
 
@@ -105,7 +109,7 @@ const QueuePage = () => {
 
                     <div>
                       <p className="font-medium text-foreground">
-                        {item.patient.name}
+                        {item?.patient?.name || 'Unknown Patient'}
                       </p>
 
                       <p className="text-sm text-muted-foreground">
@@ -141,7 +145,7 @@ const QueuePage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

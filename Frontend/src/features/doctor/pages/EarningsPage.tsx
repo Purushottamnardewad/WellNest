@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getEarningsData } from '@/utils/api';
 import { exportToPDF, exportToExcel } from '@/utils/pdf';
@@ -28,8 +27,20 @@ const EarningsPage = () => {
     );
   }
 
+  if (!earnings) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-background p-6">
+        <DollarSign className="w-16 h-16 text-muted-foreground/50 mb-4" />
+        <h2 className="text-2xl font-bold text-foreground">Earnings Not Available</h2>
+        <p className="text-muted-foreground text-center mt-2 max-w-md">
+          The earnings feature is currently not implemented on the server. Please check back later once this module goes live.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <PageTransition>
+    <>
       <div className="p-6 space-y-6 bg-background text-foreground min-h-screen">
 
         {/* STATS */}
@@ -41,9 +52,9 @@ const EarningsPage = () => {
               <TrendingUp className="w-5 h-5 text-green-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings.today.value}</p>
+              <p className="text-3xl font-bold">${earnings?.today?.value || 0}</p>
               <p className="text-sm text-green-500">
-                +{earnings.today.change}% from yesterday
+                +{earnings?.today?.change || 0}% from yesterday
               </p>
             </CardContent>
           </Card>
@@ -54,9 +65,9 @@ const EarningsPage = () => {
               <Calendar className="w-5 h-5 text-blue-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings.monthly.value}</p>
+              <p className="text-3xl font-bold">${earnings?.monthly?.value || 0}</p>
               <p className="text-sm text-muted-foreground">
-                {earnings.monthly.month}
+                {earnings?.monthly?.month || 'N/A'}
               </p>
             </CardContent>
           </Card>
@@ -67,7 +78,7 @@ const EarningsPage = () => {
               <DollarSign className="w-5 h-5 text-purple-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings.total.value}</p>
+              <p className="text-3xl font-bold">${earnings?.total?.value || 0}</p>
               <p className="text-sm text-muted-foreground">
                 Lifetime total
               </p>
@@ -88,7 +99,7 @@ const EarningsPage = () => {
 
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={earnings.trend}>
+                <BarChart data={earnings?.trend || []}>
                   <XAxis dataKey="name" stroke="#888" fontSize={12} />
                   <YAxis stroke="#888" fontSize={12} tickFormatter={(value) => `$${value}`} />
                   <Tooltip />
@@ -126,7 +137,7 @@ const EarningsPage = () => {
 
               {/* EXCEL */}
               <button
-                onClick={() => exportToExcel(earnings.trend, 'Earnings_Data')}
+                onClick={() => exportToExcel(earnings?.trend || [], 'Earnings_Data')}
                 className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
               >
                 <div className="flex items-center space-x-3">
@@ -147,7 +158,7 @@ const EarningsPage = () => {
         </div>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

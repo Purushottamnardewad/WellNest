@@ -56,12 +56,17 @@ const RootRedirect = () => {
 function App() {
   const location = useLocation();
 
-  // By moving the hook-dependent logic to the RootRedirect component,
-  // we no longer need to call useAuth() here, which resolves the error.
+  const isDoctorRoute = location.pathname.startsWith('/doctor');
+  const isPatientRoute = location.pathname.startsWith('/patient');
+  
+  let routeKey = location.pathname;
+  if (isDoctorRoute) routeKey = 'doctor-portal';
+  else if (isPatientRoute) routeKey = 'patient-portal';
+
   return (
     <AuthProvider>
       <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
+        <Routes location={location} key={routeKey}>
           {/* Public Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

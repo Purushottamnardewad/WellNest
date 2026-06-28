@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getReviews } from '@/utils/api';
 import { Loader2, Star } from 'lucide-react';
@@ -41,8 +40,20 @@ const ReviewsPage = () => {
     );
   }
 
+  if (!reviews) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-background p-6">
+        <Star className="w-16 h-16 text-muted-foreground/50 mb-4" />
+        <h2 className="text-2xl font-bold text-foreground">Reviews Not Available</h2>
+        <p className="text-muted-foreground text-center mt-2 max-w-md">
+          The reviews feature is currently not implemented on the server. Please check back later once this module goes live.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <PageTransition>
+    <>
       <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 bg-background text-foreground min-h-screen">
 
         {/* OVERVIEW */}
@@ -55,15 +66,15 @@ const ReviewsPage = () => {
           <CardContent className="text-center">
 
             <div className="text-5xl font-bold text-foreground">
-              {reviews.average}
+              {reviews?.average || 0}
             </div>
 
             <div className="flex justify-center my-2">
-              <StarRating rating={Math.round(reviews.average)} />
+              <StarRating rating={Math.round(reviews?.average || 0)} />
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Based on {reviews.total} reviews
+              Based on {reviews?.total || 0} reviews
             </p>
 
           </CardContent>
@@ -79,7 +90,7 @@ const ReviewsPage = () => {
 
           <CardContent className="space-y-4">
 
-            {reviews.comments.map((comment: any) => (
+            {(reviews?.comments || []).map((comment: any) => (
               <div
                 key={comment.id}
                 className="border-b border-border pb-4 last:border-b-0"
@@ -90,7 +101,7 @@ const ReviewsPage = () => {
                   {/* AVATAR */}
                   <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shrink-0">
                     <span className="text-primary-foreground font-semibold">
-                      {comment.patient.initials}
+                      {comment?.patient?.initials || 'U'}
                     </span>
                   </div>
 
@@ -99,18 +110,17 @@ const ReviewsPage = () => {
 
                     <div className="flex items-center justify-between">
                       <p className="font-semibold text-foreground">
-                        {comment.patient.name}
+                        {comment?.patient?.name || 'Unknown Patient'}
                       </p>
+                      <span className="text-xs text-muted-foreground">
+                        {comment?.date || 'Unknown Date'}
+                      </span>
 
                       <StarRating rating={comment.rating} />
                     </div>
 
                     <p className="text-sm text-muted-foreground mt-1">
                       {comment.comment}
-                    </p>
-
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {comment.date}
                     </p>
 
                   </div>
@@ -125,7 +135,7 @@ const ReviewsPage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import PageTransition from '@/components/shared/PageTransition';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -128,7 +127,7 @@ const PrescriptionsPage = () => {
   }
 
   return (
-    <PageTransition>
+    <>
       <div className="p-6 bg-background text-foreground min-h-screen">
 
         <Card className="bg-card text-card-foreground border-border">
@@ -168,8 +167,8 @@ const PrescriptionsPage = () => {
                         </SelectTrigger>
                         <SelectContent>
                           {patients.map(p => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.name}
+                            <SelectItem key={p?._id || p?.id || Math.random().toString()} value={p?._id || p?.id}>
+                              {p?.name || 'Unknown Patient'}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -343,7 +342,7 @@ const PrescriptionsPage = () => {
         </Card>
 
       </div>
-    </PageTransition>
+    </>
   );
 };
 
