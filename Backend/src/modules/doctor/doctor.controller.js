@@ -65,6 +65,35 @@ const getDoctorReviews = async (req, res, next) => {
   }
 };
 
+const getPatientDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const patient = await User.findById(id).select("-password -__v");
+    
+    if (!patient) {
+      return res.status(404).json({ success: false, message: "Patient not found" });
+    }
+    
+    // In a real system, we'd fetch medical history and documents from their respective collections.
+    // For now, we mock history and documents if they are not in the schema.
+    const patientDetails = {
+      id: patient._id,
+      name: patient.name,
+      initials: patient.name.split(" ").map(n => n[0]).join("").toUpperCase().substring(0,2) || "U",
+      age: patient.age || "N/A",
+      gender: patient.gender || "N/A",
+      phone: patient.phone || "N/A",
+      email: patient.email || "N/A",
+      history: patient.history || [], 
+      documents: patient.documents || []
+    };
+    
+    return sendSuccess(res, 200, "Patient details fetched successfully", patientDetails);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getAllDoctors,
   getAllPatients,
@@ -73,4 +102,5 @@ module.exports = {
   getDoctorQueue,
   getDoctorEarnings,
   getDoctorReviews,
+  getPatientDetails,
 };

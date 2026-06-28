@@ -24,6 +24,12 @@ const RecordsPage = () => {
   }, []);
 
   const handleViewDetails = async (patientId: string) => {
+    console.log("Clicked patient ID:", patientId);
+    
+    // Let's also find the full patient object to log it:
+    const clickedPatient = patients.find(p => p.id === patientId || p._id === patientId);
+    console.log("Clicked patient object:", clickedPatient);
+
     const details = await getPatientDetails(patientId);
     setSelectedPatient(details);
     setModalOpen(true);
@@ -86,18 +92,22 @@ const RecordsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 
-              {filteredPatients.map(patient => (
+              {filteredPatients.map((patient, index) => {
+                const patientId = patient._id || patient.id;
+                const initials = patient.name ? patient.name.charAt(0).toUpperCase() : 'U';
+                
+                return (
                 <div
-                  key={patient.id}
+                  key={patientId || index}
                   className="border border-border bg-card rounded-lg p-4 hover:bg-muted transition cursor-pointer"
-                  onClick={() => handleViewDetails(patient.id)}
+                  onClick={() => handleViewDetails(patientId)}
                 >
 
                   <div className="flex items-center space-x-3 mb-3">
 
                     <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
                       <span className="text-primary-foreground font-semibold">
-                        {patient.initials}
+                        {initials}
                       </span>
                     </div>
 
@@ -113,12 +123,13 @@ const RecordsPage = () => {
                   </div>
 
                   <div className="text-sm text-muted-foreground">
-                    <p>Last Visit: {patient.lastVisit}</p>
-                    <p>Condition: {patient.condition}</p>
+                    <p>Last Visit: {patient.lastVisit || 'Not recorded'}</p>
+                    <p>Condition: {patient.condition || 'Not specified'}</p>
                   </div>
 
                 </div>
-              ))}
+                );
+              })}
 
             </div>
 

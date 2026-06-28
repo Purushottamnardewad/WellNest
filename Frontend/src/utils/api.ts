@@ -232,7 +232,9 @@ export const getPatientDetails = async (patientId: string) => {
   const token = localStorage.getItem("token");
 
   try {
-    const res = await fetch(`${API_BASE}/doctor/patients/${patientId}`, {
+    const url = `${API_BASE}/doctor/patients/${patientId}`;
+    console.log("Fetching:", url);
+    const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
