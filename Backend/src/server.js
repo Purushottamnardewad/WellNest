@@ -4,6 +4,7 @@ const app = require("./app");
 const connectDB = require("./config/db");
 const { Server } = require("socket.io");
 const leaveController = require("./modules/leave/leave.controller");
+const notificationService = require("./modules/notification/notification.service");
 
 const PORT = process.env.PORT || 5002;
 
@@ -25,12 +26,23 @@ const start = async () => {
     },
   });
 
-  // Pass Socket.io instance to leave controller for real-time events
+  // Pass Socket.io instance to controllers/services for real-time events
   leaveController.setIO(io);
-  console.log("[server.js] Socket.io instance passed to leave controller");
+  notificationService.setIO(io);
+  console.log("[server.js] Socket.io instance passed to modules");
 
   io.on("connection", (socket) => {
     console.log("A user connected:", socket.id);
+
+    // Join personal room for user-specific events
+    socket.on("join", (userId) => {
+      if (userId) {
+        socket.join(userId.toString());
+        console.log(`User ${userId} joined their personal room`);
+        // Immediately push the unread count when they connect
+        notificationService.emitUnreadCount(userId);
+      }
+    });
 
     socket.on("disconnect", () => {
       console.log("User disconnected:", socket.id);

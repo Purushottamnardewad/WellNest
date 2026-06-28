@@ -1,5 +1,6 @@
 const Appointment = require("./appointment.model");
 const { sendSuccess, sendError } = require("../../utils/response");
+const notificationService = require("../notification/notification.service");
 
 const timeToMinutes = (time = "") => {
   const value = time.trim();
@@ -52,6 +53,17 @@ const createAppointment = async (req, res, next) => {
       relation,
       bookedForName,
       reason,
+    });
+
+    notificationService.notifyUser({
+      userId: doctorId,
+      title: "New Appointment",
+      message: `${req.user.name || bookedForName || 'A patient'} booked an appointment for ${new Date(date).toLocaleDateString()} at ${time}.`,
+      type: "appointment",
+      entityType: "appointment",
+      entityId: appointment._id,
+      actionUrl: "/doctor/appointments",
+      priority: "high"
     });
 
     return sendSuccess(res, 201, "Appointment booked successfully", appointment);
@@ -122,6 +134,38 @@ const updateAppointmentStatus = async (req, res, next) => {
         runValidators: false,
       }
     );
+
+    let title, msg, priority;
+    if (status === "approved") {
+      title = "Appointment Confirmed";
+      msg = `Your appointment with Dr. ${updated.doctorName} has been approved.`;
+      priority = "normal";
+    } else if (status === "rejected") {
+      title = "Appointment Rejected";
+      msg = `Your appointment with Dr. ${updated.doctorName} was rejected.`;
+      priority = "high";
+    } else if (status === "completed") {
+      title = "Appointment Completed";
+      msg = `Your appointment with Dr. ${updated.doctorName} is complete.`;
+      priority = "normal";
+    } else if (status === "cancelled") {
+      title = "Appointment Cancelled";
+      msg = `Your appointment has been cancelled.`;
+      priority = "high";
+    }
+
+    if (title && msg) {
+      notificationService.notifyUser({
+        userId: updated.patientId,
+        title,
+        message: msg,
+        type: "appointment",
+        entityType: "appointment",
+        entityId: updated._id,
+        actionUrl: "/patient/appointments",
+        priority
+      });
+    }
 
     return sendSuccess(res, 200, "Status updated", updated);
   } catch (err) {

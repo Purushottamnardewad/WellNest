@@ -1,6 +1,7 @@
 const Bill = require("./bill.model");
 const User = require("../users/user.model");
 const { sendSuccess, sendError } = require("../../utils/response");
+const notificationService = require("../notification/notification.service");
 
 const normalizeLegacyBillStatuses = async () => {
 	await Bill.updateMany(
@@ -61,6 +62,17 @@ const createBill = async (req, res, next) => {
 			notes,
 			totalAmount: computedTotal,
 			status: "unpaid",
+		});
+
+		notificationService.notifyUser({
+			userId: patient._id,
+			title: "New Bill Generated",
+			message: `Your consultation bill of ₹${computedTotal} is ready.`,
+			type: "billing",
+			entityType: "bill",
+			entityId: bill._id,
+			actionUrl: "/patient/billing",
+			priority: "high"
 		});
 
 		return sendSuccess(res, 201, "Bill created successfully", bill);

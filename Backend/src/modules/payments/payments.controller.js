@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const razorpay = require("./razorpay.client");
 const Bill = require("../billing/bill.model");
 const { sendSuccess, sendError } = require("../../utils/response");
+const notificationService = require("../notification/notification.service");
 
 const createOrder = async (req, res, next) => {
   try {
@@ -93,6 +94,30 @@ const verifyPayment = async (req, res, next) => {
     bill.paymentId = razorpay_payment_id;
     bill.paidAt = new Date();
     await bill.save();
+
+    // Notify patient
+    notificationService.notifyUser({
+      userId: bill.patientId,
+      title: "Payment Successful",
+      message: `Your payment of ₹${bill.totalAmount} has been received.`,
+      type: "payment",
+      entityType: "bill",
+      entityId: bill._id,
+      actionUrl: "/patient/billing",
+      priority: "high"
+    });
+
+    // Notify doctor
+    notificationService.notifyUser({
+      userId: bill.doctorId,
+      title: "Payment Received",
+      message: `${bill.patientName} paid ₹${bill.totalAmount} for their consultation.`,
+      type: "payment",
+      entityType: "bill",
+      entityId: bill._id,
+      actionUrl: "/doctor/billing",
+      priority: "high"
+    });
 
     return sendSuccess(res, 200, "Payment verified successfully", bill);
   } catch (error) {

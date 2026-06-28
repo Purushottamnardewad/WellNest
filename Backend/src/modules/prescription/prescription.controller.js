@@ -1,6 +1,7 @@
 const Prescription = require('./prescription.model');
 const prescriptionService = require('./prescription.service');
 const { sendSuccess, sendError } = require('../../utils/response');
+const notificationService = require('../notification/notification.service');
 
 exports.createPrescription = async (req, res, next) => {
   try {
@@ -31,6 +32,18 @@ exports.createPrescription = async (req, res, next) => {
       notes: prescription.notes,
       createdAt: prescription.createdAt,
     };
+
+    // Trigger notification
+    notificationService.notifyUser({
+      userId: prescription.patientId,
+      title: "Prescription Added",
+      message: `Dr. ${prescription.doctorName} created a new prescription for you.`,
+      type: "prescription",
+      entityType: "prescription",
+      entityId: prescription._id,
+      actionUrl: "/patient/prescriptions",
+      priority: "normal"
+    });
 
     return sendSuccess(res, 201, 'Prescription created successfully', payload);
   } catch (err) {

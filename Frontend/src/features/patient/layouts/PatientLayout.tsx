@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PatientSidebar, PatientSidebarProvider, usePatientSidebar } from "./PatientSidebar";
 import { useTheme } from "../../../context/ThemeContext";
 import { Sun, Moon, Monitor } from "lucide-react";
+import { NotificationBell } from "../../../components/common/NotificationBell";
 
 interface PatientLayoutProps {
   children: ReactNode;
@@ -60,8 +61,9 @@ function PatientLayoutContent({ children }: PatientLayoutProps) {
           isCollapsed ? "lg:pl-20" : "lg:pl-64"
         }`}
       >
-        {/* Top Right Theme Switch */}
-        <div className="flex justify-end p-4 lg:p-8 pt-16 lg:pt-6">
+        {/* Top Right Theme Switch & Notifications */}
+        <div className="flex justify-end items-center gap-4 p-4 lg:p-8 pt-16 lg:pt-6">
+          <NotificationBell />
           <ThemeSwitcher />
         </div>
 

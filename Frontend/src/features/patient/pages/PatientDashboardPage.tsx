@@ -199,9 +199,7 @@ function DashboardContent() {
     total: null,
     isLive: false,
   });
-  const [showNotification, setShowNotification] = useState(false);
   const prevAppointmentsRef = useRef<DashboardAppointment[]>([]);
-  const notificationTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -337,28 +335,11 @@ function DashboardContent() {
         currentAppointment.status?.toLowerCase() === "approved"
       ) {
         toast.success("Your appointment has been approved");
-        setShowNotification(true);
-
-        if (notificationTimeoutRef.current) {
-          window.clearTimeout(notificationTimeoutRef.current);
-        }
-
-        notificationTimeoutRef.current = window.setTimeout(() => {
-          setShowNotification(false);
-        }, 4000);
       }
     });
 
     prevAppointmentsRef.current = appointments;
   }, [appointments]);
-
-  useEffect(() => {
-    return () => {
-      if (notificationTimeoutRef.current) {
-        window.clearTimeout(notificationTimeoutRef.current);
-      }
-    };
-  }, []);
 
   const currentTime = new Date();
 
@@ -404,12 +385,6 @@ function DashboardContent() {
 
   return (
     <>
-      {showNotification ? (
-        <div className="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-slide-in">
-          Appointment Approved ✅
-        </div>
-      ) : null}
-
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Greeting Header */}
         <div>
