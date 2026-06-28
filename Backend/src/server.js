@@ -14,9 +14,13 @@ const start = async () => {
     console.log(`Server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
   });
 
+  const allowedOrigins = process.env.ALLOWED_ORIGINS 
+    ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
+    : [];
+
   const io = new Server(server, {
     cors: {
-      origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/],
+      origin: [...allowedOrigins, /^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/],
       credentials: true,
     },
   });
