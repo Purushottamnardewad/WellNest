@@ -82,7 +82,8 @@ const PrescriptionsPage = () => {
       const now = new Date();
       const createdAt = now.toISOString();
 
-      const patient = patients.find(p => p.id === selectedPatient);
+      // The backend patients array might have _id instead of id depending on Mongoose virtuals
+      const patient = patients.find(p => p.id === selectedPatient || p._id === selectedPatient);
       
       const validMedications = medications.filter(
         m => m.name.trim() !== '' || m.dosage.trim() !== '' || m.duration.trim() !== '' || m.instructions.trim() !== ''
@@ -96,14 +97,18 @@ const PrescriptionsPage = () => {
         }
       }
 
-      const createdPrescription = await createPrescription({
+      const payload = {
         patientId: selectedPatient,
         patientName: patient?.name || '',
         doctorName,
         medications: validMedications,
         notes,
         createdAt,
-      });
+      };
+
+      console.log("Prescription Payload:", payload);
+
+      const createdPrescription = await createPrescription(payload);
 
       setPrescriptions(prev => [createdPrescription, ...prev]);
       setOpen(false);
