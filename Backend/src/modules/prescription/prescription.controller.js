@@ -85,3 +85,24 @@ exports.downloadPrescription = async (req, res, next) => {
     next(err);
   }
 };
+
+exports.viewPrescription = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const prescription = await Prescription.findById(id);
+
+    if (!prescription) {
+      return sendError(res, 404, 'Prescription not found');
+    }
+
+    const pdfBuffer = await prescriptionService.generatePrescriptionPDF(prescription.toObject());
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename=prescription.pdf');
+
+    res.send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+};

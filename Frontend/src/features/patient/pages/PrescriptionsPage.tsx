@@ -39,17 +39,17 @@ export default function PrescriptionsPage() {
     }
   };
 
-  const viewPDF = (prescription: any) => {
-    generatePrescriptionPDF({
-      patientName: prescription.patientName || '',
-      age: prescription.age || 0,
-      gender: prescription.gender || '',
-      contact: prescription.contact || '',
-      doctorName: prescription.doctorName || '',
-      medications: prescription.medications || [],
-      notes: prescription.notes || '',
-      createdAt: prescription.createdAt,
-    });
+  const viewPDF = async (prescription: any) => {
+    try {
+      const res = await fetch(`${API_BASE}/prescriptions/view/${prescription.id}`);
+      if (!res.ok) throw new Error('Failed to view PDF');
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
