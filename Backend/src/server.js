@@ -1,11 +1,11 @@
 require("dotenv").config();
 
-const app       = require("./app");
+const app = require("./app");
 const connectDB = require("./config/db");
 const { Server } = require("socket.io");
 const leaveController = require("./modules/leave/leave.controller");
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5002;
 
 const start = async () => {
   await connectDB();
@@ -14,7 +14,7 @@ const start = async () => {
     console.log(`Server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
   });
 
-  const allowedOrigins = process.env.ALLOWED_ORIGINS 
+  const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
     : [];
 
@@ -43,7 +43,7 @@ const start = async () => {
   };
 
   process.on("SIGTERM", () => shutdown("SIGTERM"));
-  process.on("SIGINT",  () => shutdown("SIGINT"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 };
 
 start();
