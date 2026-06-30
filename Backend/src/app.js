@@ -46,7 +46,7 @@ app.use("/api/doctor",       require("./modules/doctor/doctor.routes"));
 app.use("/api/moderator",    require("./modules/moderator/moderator.routes"));
 app.use("/api/leave",        require("./modules/leave/leave.routes"));
 app.use("/api/notifications", require("./modules/notification/notification.routes"));
-
+app.use("/api/reminders",    require("./modules/reminder/reminder.routes"));
 app.use((req, res) => {
   res.status(404).json({
     success: false,

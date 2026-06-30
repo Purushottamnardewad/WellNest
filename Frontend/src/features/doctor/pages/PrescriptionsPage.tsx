@@ -6,11 +6,32 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { getPrescriptions, createPrescription, getPatients, getPatientDetails, getDoctorProfile } from '@/utils/api';
-import { Loader2, Plus, Download, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Download, Trash2, Clock } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { generatePrescriptionPDF } from '@/utils/pdf';
 
 const durationOptions = Array.from({ length: 15 }, (_, i) => `${i + 1} days`);
+
+const frequencyPresets = [
+  { label: 'Once Daily', times: ['08:00'] },
+  { label: 'Twice Daily', times: ['08:00', '20:00'] },
+  { label: 'Three Times Daily', times: ['08:00', '14:00', '20:00'] },
+  { label: 'Four Times Daily', times: ['08:00', '12:00', '16:00', '20:00'] },
+  { label: 'Every 6 Hours', times: ['06:00', '12:00', '18:00', '00:00'] },
+  { label: 'Every 8 Hours', times: ['08:00', '16:00', '00:00'] },
+  { label: 'Every 12 Hours', times: ['08:00', '20:00'] },
+  { label: 'Custom', times: [] },
+];
+
+export interface MedicationInput {
+  name: string;
+  dosage: string;
+  duration: string;
+  instructions: string;
+  frequency: string;
+  reminderTimes: string[];
+  remindersEnabled: boolean;
+}
 
 const PrescriptionsPage = () => {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
@@ -22,8 +43,8 @@ const PrescriptionsPage = () => {
 
   const [selectedPatient, setSelectedPatient] = useState("");
   const [notes, setNotes] = useState("");
-  const [medications, setMedications] = useState([
-    { name: "", dosage: "", duration: "", instructions: "" }
+  const [medications, setMedications] = useState<MedicationInput[]>([
+    { name: "", dosage: "", duration: "", instructions: "", frequency: "", reminderTimes: [], remindersEnabled: false }
   ]);
 
   useEffect(() => {
@@ -46,7 +67,7 @@ const PrescriptionsPage = () => {
         setPatients(patientsData);
         setDoctorName(doctorData.name);
       } catch (err) {
-        console.error("Failed to fetch prescriptions data:", err);
+        // Handle error quietly
       } finally {
         setLoading(false);
       }
@@ -54,14 +75,47 @@ const PrescriptionsPage = () => {
     fetchData();
   }, []);
 
-  const handleMedicationChange = (index: number, field: keyof typeof medications[0], value: string) => {
+  const handleMedicationChange = (index: number, field: keyof MedicationInput, value: any) => {
     const updated = [...medications];
-    updated[index][field] = value;
+    updated[index] = { ...updated[index], [field]: value };
+    setMedications(updated);
+  };
+
+  const handleFrequencyChange = (index: number, freqLabel: string) => {
+    const preset = frequencyPresets.find(p => p.label === freqLabel);
+    const updated = [...medications];
+    const newMed = { ...updated[index], frequency: freqLabel };
+    if (preset && preset.label !== 'Custom') {
+      newMed.reminderTimes = [...preset.times];
+    }
+    updated[index] = newMed;
+    setMedications(updated);
+  };
+
+  const handleTimeChange = (medIndex: number, timeIndex: number, newTime: string) => {
+    const updated = [...medications];
+    const updatedTimes = [...updated[medIndex].reminderTimes];
+    updatedTimes[timeIndex] = newTime;
+    updated[medIndex] = { ...updated[medIndex], reminderTimes: updatedTimes };
+    setMedications(updated);
+  };
+
+  const addTime = (medIndex: number) => {
+    const updated = [...medications];
+    const updatedTimes = [...updated[medIndex].reminderTimes, "08:00"];
+    updated[medIndex] = { ...updated[medIndex], reminderTimes: updatedTimes };
+    setMedications(updated);
+  };
+
+  const removeTime = (medIndex: number, timeIndex: number) => {
+    const updated = [...medications];
+    const updatedTimes = updated[medIndex].reminderTimes.filter((_, i) => i !== timeIndex);
+    updated[medIndex] = { ...updated[medIndex], reminderTimes: updatedTimes };
     setMedications(updated);
   };
 
   const addMedication = () => {
-    setMedications([...medications, { name: "", dosage: "", duration: "", instructions: "" }]);
+    setMedications([...medications, { name: "", dosage: "", duration: "", instructions: "", frequency: "", reminderTimes: [], remindersEnabled: false }]);
   };
 
   const removeMedication = (index: number) => {
@@ -82,7 +136,6 @@ const PrescriptionsPage = () => {
       const now = new Date();
       const createdAt = now.toISOString();
 
-      // The backend patients array might have _id instead of id depending on Mongoose virtuals
       const patient = patients.find(p => p.id === selectedPatient || p._id === selectedPatient);
       
       const validMedications = medications.filter(
@@ -91,7 +144,7 @@ const PrescriptionsPage = () => {
 
       for (const m of validMedications) {
         if (!m.name.trim() || !m.dosage.trim() || !m.duration.trim() || !m.instructions.trim()) {
-          alert("Please fill out all fields (name, dosage, duration, instructions) for the entered medications.");
+          alert("Please fill out all core fields (name, dosage, duration, instructions) for the entered medications.");
           setIsSubmitting(false);
           return;
         }
@@ -106,8 +159,6 @@ const PrescriptionsPage = () => {
         createdAt,
       };
 
-      console.log("Prescription Payload:", payload);
-
       const createdPrescription = await createPrescription(payload);
 
       setPrescriptions(prev => [createdPrescription, ...prev]);
@@ -121,16 +172,16 @@ const PrescriptionsPage = () => {
         gender: patient?.gender || '',
         contact: patientDetails?.phone || '',
         doctorName,
-        medications,
+        medications: validMedications,
         notes,
         createdAt
       });
 
-      setMedications([{ name: "", dosage: "", duration: "", instructions: "" }]);
+      setMedications([{ name: "", dosage: "", duration: "", instructions: "", frequency: "", reminderTimes: [], remindersEnabled: false }]);
       setNotes("");
       setSelectedPatient("");
     } catch (err) {
-      console.error(err);
+      // Handle error quietly
     }
 
     setIsSubmitting(false);
@@ -154,7 +205,7 @@ const PrescriptionsPage = () => {
             <div>
               <CardTitle>E-Prescriptions</CardTitle>
               <CardDescription>
-                Create and manage digital prescriptions.
+                Create and manage digital prescriptions with automated patient reminders.
               </CardDescription>
             </div>
 
@@ -166,7 +217,7 @@ const PrescriptionsPage = () => {
                 </Button>
               </DialogTrigger>
 
-              <DialogContent className="sm:max-w-[625px] max-h-[90vh] bg-card text-card-foreground">
+              <DialogContent className="sm:max-w-[700px] max-h-[90vh] bg-card text-card-foreground">
 
                 <DialogHeader>
                   <DialogTitle>Create E-Prescription</DialogTitle>
@@ -195,9 +246,9 @@ const PrescriptionsPage = () => {
 
                     {/* MEDICATIONS */}
                     {medications.map((med, index) => (
-                      <div key={index} className="border border-border rounded-lg p-4 space-y-2">
+                      <div key={index} className="border border-border rounded-lg p-5 space-y-4 bg-muted/20">
 
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
                             <Label>Medicine</Label>
                             <Input
@@ -246,17 +297,93 @@ const PrescriptionsPage = () => {
                               <SelectValue placeholder="Select instruction" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="before">Take Before Meal - One Time</SelectItem>
-                              <SelectItem value="before">Take Before Meal - Two Times</SelectItem>
-                              <SelectItem value="before">Take Before Meal - Three Times</SelectItem>
-                              <SelectItem value="after">Take After Meal - One Time</SelectItem>
-                              <SelectItem value="after">Take After Meal - Two Times</SelectItem>
-                              <SelectItem value="after">Take After Meal - Three Times</SelectItem>
+                              <SelectItem value="Take Before Meal - One Time">Take Before Meal - One Time</SelectItem>
+                              <SelectItem value="Take Before Meal - Two Times">Take Before Meal - Two Times</SelectItem>
+                              <SelectItem value="Take Before Meal - Three Times">Take Before Meal - Three Times</SelectItem>
+                              <SelectItem value="Take After Meal - One Time">Take After Meal - One Time</SelectItem>
+                              <SelectItem value="Take After Meal - Two Times">Take After Meal - Two Times</SelectItem>
+                              <SelectItem value="Take After Meal - Three Times">Take After Meal - Three Times</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
 
-                        <div className="flex justify-end">
+                        {/* REMINDERS CONFIGURATION */}
+                        <div className="pt-2 border-t border-border mt-2">
+                          <div className="flex items-center justify-between mb-3">
+                            <div>
+                              <Label className="flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-primary" />
+                                Automated Reminders
+                              </Label>
+                              <p className="text-xs text-muted-foreground mt-1">Patient will be notified automatically.</p>
+                            </div>
+                            <input 
+                              type="checkbox"
+                              className="w-4 h-4 cursor-pointer"
+                              checked={med.remindersEnabled}
+                              onChange={(e) => handleMedicationChange(index, "remindersEnabled", e.target.checked)}
+                            />
+                          </div>
+
+                          {med.remindersEnabled && (
+                            <div className="space-y-3 bg-card p-4 rounded-lg border border-border">
+                              <div>
+                                <Label>Frequency</Label>
+                                <Select
+                                  value={med.frequency}
+                                  onValueChange={(value) => handleFrequencyChange(index, value)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select frequency" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {frequencyPresets.map((preset) => (
+                                      <SelectItem key={preset.label} value={preset.label}>
+                                        {preset.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              {med.frequency && (
+                                <div>
+                                  <Label className="mb-2 block">Scheduled Times</Label>
+                                  <div className="flex flex-wrap gap-2">
+                                    {med.reminderTimes.map((time, timeIdx) => (
+                                      <div key={timeIdx} className="flex items-center bg-muted rounded-md px-2 py-1">
+                                        <input
+                                          type="time"
+                                          value={time || ''}
+                                          onChange={(e) => handleTimeChange(index, timeIdx, e.target.value)}
+                                          className="bg-transparent border-none text-sm outline-none w-24 cursor-pointer"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => removeTime(index, timeIdx)}
+                                          className="text-muted-foreground hover:text-destructive ml-1"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => addTime(index)}
+                                      className="h-8"
+                                    >
+                                      <Plus className="w-3.5 h-3.5 mr-1" /> Add Time
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex justify-end pt-2">
                           <Button
                             type="button"
                             variant="ghost"
@@ -265,7 +392,7 @@ const PrescriptionsPage = () => {
                             className="text-destructive hover:bg-muted"
                           >
                             <Trash2 className="w-4 h-4 mr-2" />
-                            Remove
+                            Remove Medication
                           </Button>
                         </div>
 
@@ -273,7 +400,7 @@ const PrescriptionsPage = () => {
                     ))}
 
                     <Button type="button" variant="outline" className="w-full" onClick={addMedication}>
-                      + Add Another Medication
+                      <Plus className="w-4 h-4 mr-2" /> Add Another Medication
                     </Button>
 
                     {/* NOTES */}
@@ -313,21 +440,26 @@ const PrescriptionsPage = () => {
               const firstMedication = rx.medications?.[0];
               const summary = firstMedication ? `${firstMedication.name} ${firstMedication.dosage}` : '';
               return (
-                <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted">
+                <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted transition-colors">
 
                   <div className="flex items-center justify-between">
 
                     <div>
                       <p className="font-semibold text-foreground">
-                        {rx.patientName || rx.patient?.name} - #{rx.id}
+                        {rx.patientName || rx.patient?.name} - #{rx.id.slice(-6)}
                       </p>
 
                       <p className="text-sm text-muted-foreground">
-                        {summary}
+                        {summary} {rx.medications?.length > 1 ? `(+${rx.medications.length - 1} more)` : ''}
                       </p>
 
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Created: {rx.createdAt ? new Date(rx.createdAt).toLocaleString() : rx.date}
+                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
+                        <span>Created: {rx.createdAt ? new Date(rx.createdAt).toLocaleString() : rx.date}</span>
+                        {rx.medications?.some((m: any) => m.remindersEnabled) && (
+                          <span className="flex items-center gap-1 text-primary bg-primary/10 px-1.5 py-0.5 rounded text-[10px] font-medium">
+                            <Clock className="w-3 h-3" /> Reminders Active
+                          </span>
+                        )}
                       </p>
                     </div>
 

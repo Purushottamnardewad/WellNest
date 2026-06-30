@@ -6,6 +6,9 @@ const MedicationSchema = new mongoose.Schema(
     dosage: { type: String, required: true },
     duration: { type: String, required: true },
     instructions: { type: String, required: true },
+    frequency: { type: String }, // Once Daily, Twice Daily, etc.
+    reminderTimes: { type: [String] }, // ['08:00', '20:00']
+    remindersEnabled: { type: Boolean, default: false }
   },
   { _id: false }
 );

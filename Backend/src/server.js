@@ -5,6 +5,7 @@ const connectDB = require("./config/db");
 const { Server } = require("socket.io");
 const leaveController = require("./modules/leave/leave.controller");
 const notificationService = require("./modules/notification/notification.service");
+const reminderService = require("./modules/reminder/reminder.service");
 
 const PORT = process.env.PORT || 5002;
 
@@ -30,6 +31,8 @@ const start = async () => {
   leaveController.setIO(io);
   notificationService.setIO(io);
   console.log("[server.js] Socket.io instance passed to modules");
+
+  reminderService.startCron();
 
   io.on("connection", (socket) => {
     console.log("A user connected:", socket.id);

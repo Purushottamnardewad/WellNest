@@ -3,6 +3,8 @@ const prescriptionService = require('./prescription.service');
 const { sendSuccess, sendError } = require('../../utils/response');
 const notificationService = require('../notification/notification.service');
 
+const reminderService = require('../reminder/reminder.service');
+
 exports.createPrescription = async (req, res, next) => {
   try {
     const {
@@ -44,6 +46,9 @@ exports.createPrescription = async (req, res, next) => {
       actionUrl: "/patient/prescriptions",
       priority: "normal"
     });
+
+    // Generate medication reminders asynchronously
+    reminderService.generateRemindersForPrescription(prescription);
 
     return sendSuccess(res, 201, 'Prescription created successfully', payload);
   } catch (err) {
