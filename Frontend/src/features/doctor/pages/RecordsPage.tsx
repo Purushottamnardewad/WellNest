@@ -24,12 +24,6 @@ const RecordsPage = () => {
   }, []);
 
   const handleViewDetails = async (patientId: string) => {
-    console.log("Clicked patient ID:", patientId);
-    
-    // Let's also find the full patient object to log it:
-    const clickedPatient = patients.find(p => p.id === patientId || p._id === patientId);
-    console.log("Clicked patient object:", clickedPatient);
-
     const details = await getPatientDetails(patientId);
     setSelectedPatient(details);
     setModalOpen(true);
