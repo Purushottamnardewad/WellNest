@@ -2,75 +2,20 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Calendar, Pill, Receipt, CreditCard, Clock, Palmtree, Star, BellRing, Check, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, isToday, isYesterday } from 'date-fns';
-import { io, Socket } from 'socket.io-client';
-import { useAuth } from '@/context/AuthContext';
-import { getNotifications, getUnreadCount, markAsRead, markAllAsRead, deleteNotification } from '@/utils/notificationApi';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002';
-
-interface Notification {
-  _id: string;
-  title: string;
-  message: string;
-  type: string;
-  actionUrl?: string;
-  priority: string;
-  isRead: boolean;
-  createdAt: string;
-}
+import { useNotifications } from '@/context/NotificationContext';
+import type { Notification } from '@/context/NotificationContext';
 
 export function NotificationBell() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+  } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const socketRef = useRef<Socket | null>(null);
-
-  const fetchInitialData = async () => {
-    if (!user) return;
-    const [notifsData, count] = await Promise.all([
-      getNotifications(1, 20),
-      getUnreadCount()
-    ]);
-    if (notifsData) setNotifications(notifsData.notifications || []);
-    setUnreadCount(count || 0);
-  };
-
-  useEffect(() => {
-    fetchInitialData();
-
-    if (user) {
-      const socket = io(API_URL, { withCredentials: true });
-      socketRef.current = socket;
-
-      socket.on('connect', () => {
-        socket.emit('join', user.id);
-        // On reconnect, we might have missed some, so fetch again
-        fetchInitialData();
-      });
-
-      socket.on('notification:new', (notif: Notification) => {
-        setNotifications((prev) => {
-          // Prevent duplicates if we already have it
-          const exists = prev.find(n => n._id === notif._id);
-          if (exists) {
-            return prev.map(n => n._id === notif._id ? notif : n);
-          }
-          return [notif, ...prev].slice(0, 20); // Keep max 20 in state
-        });
-      });
-
-      socket.on('notification:count', (data: { count: number }) => {
-        setUnreadCount(data.count);
-      });
-
-      return () => {
-        socket.disconnect();
-      };
-    }
-  }, [user]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -87,15 +32,11 @@ export function NotificationBell() {
   const handleMarkAllRead = async (e: React.MouseEvent) => {
     e.stopPropagation();
     await markAllAsRead();
-    setUnreadCount(0);
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 
   const handleNotificationClick = async (notif: Notification) => {
     if (!notif.isRead) {
       await markAsRead(notif._id);
-      setUnreadCount(prev => Math.max(0, prev - 1));
-      setNotifications(prev => prev.map(n => n._id === notif._id ? { ...n, isRead: true } : n));
     }
     if (notif.actionUrl) {
       navigate(notif.actionUrl);
@@ -103,13 +44,9 @@ export function NotificationBell() {
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent, id: string, isRead: boolean) => {
+  const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     await deleteNotification(id);
-    setNotifications(prev => prev.filter(n => n._id !== id));
-    if (!isRead) {
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    }
   };
 
   const getIcon = (type: string) => {
@@ -130,7 +67,10 @@ export function NotificationBell() {
     const yesterday: Notification[] = [];
     const earlier: Notification[] = [];
 
-    notifications.forEach(n => {
+    // Only show first 20 in the dropdown
+    const displayed = notifications.slice(0, 20);
+
+    displayed.forEach(n => {
       const date = new Date(n.createdAt);
       if (isToday(date)) today.push(n);
       else if (isYesterday(date)) yesterday.push(n);
@@ -178,7 +118,7 @@ export function NotificationBell() {
                   <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
                 )}
                 <button 
-                  onClick={(e) => handleDelete(e, notif._id, notif.isRead)}
+                  onClick={(e) => handleDelete(e, notif._id)}
                   className="text-muted-foreground hover:text-destructive transition-colors shrink-0 opacity-0 group-hover:opacity-100 md:opacity-100"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

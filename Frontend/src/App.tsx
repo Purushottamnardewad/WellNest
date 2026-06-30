@@ -19,6 +19,7 @@ import { ModeratorLayout } from './features/moderator/layouts/ModeratorLayout';
 import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { AnimatePresence } from 'framer-motion';
 
 /**
@@ -65,6 +66,7 @@ function App() {
 
   return (
     <AuthProvider>
+    <NotificationProvider>
       <AnimatePresence mode="wait">
         <Routes location={location} key={routeKey}>
           {/* Public Routes */}
@@ -128,6 +130,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>
+    </NotificationProvider>
     </AuthProvider>
   );
 }

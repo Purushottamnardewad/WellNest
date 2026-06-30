@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
@@ -17,28 +17,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow, isToday } from "date-fns";
-import { io, Socket } from "socket.io-client";
-import { useAuth } from "@/context/AuthContext";
-import {
-  getNotifications,
-  getUnreadCount,
-  markAsRead,
-  markAllAsRead,
-  deleteNotification,
-} from "@/utils/notificationApi";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5002";
-
-interface Notification {
-  _id: string;
-  title: string;
-  message: string;
-  type: string;
-  actionUrl?: string;
-  priority: string;
-  isRead: boolean;
-  createdAt: string;
-}
+import { useNotifications } from "@/context/NotificationContext";
+import type { Notification } from "@/context/NotificationContext";
 
 const getIconForType = (type: string) => {
   switch (type) {
@@ -62,60 +42,16 @@ const getIconForType = (type: string) => {
 };
 
 export default function RemindersPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("all");
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const socketRef = useRef<Socket | null>(null);
-
-  // Fetch notifications from backend
-  const fetchData = async () => {
-    if (!user) return;
-    const [notifsData, count] = await Promise.all([
-      getNotifications(1, 50),
-      getUnreadCount(),
-    ]);
-    if (notifsData) setNotifications(notifsData.notifications || []);
-    setUnreadCount(count || 0);
-    setLoading(false);
-  };
-
-  // Initial fetch + Socket.IO real-time
-  useEffect(() => {
-    fetchData();
-
-    if (user) {
-      const socket = io(API_URL, { withCredentials: true });
-      socketRef.current = socket;
-
-      socket.on("connect", () => {
-        socket.emit("join", user.id);
-      });
-
-      socket.on("notification:new", (notif: Notification) => {
-        setNotifications((prev) => {
-          const exists = prev.find((n) => n._id === notif._id);
-          if (exists) {
-            return prev.map((n) => (n._id === notif._id ? notif : n));
-          }
-          return [notif, ...prev];
-        });
-        if (!notif.isRead) {
-          setUnreadCount((prev) => prev + 1);
-        }
-      });
-
-      socket.on("notification:count", (data: { count: number }) => {
-        setUnreadCount(data.count);
-      });
-
-      return () => {
-        socket.disconnect();
-      };
-    }
-  }, [user]);
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+  } = useNotifications();
 
   // Stats computed from real data
   const stats = useMemo(() => {
@@ -149,29 +85,15 @@ export default function RemindersPage() {
   const handleNotificationClick = async (notif: Notification) => {
     if (!notif.isRead) {
       await markAsRead(notif._id);
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-      setNotifications((prev) =>
-        prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
-      );
     }
     if (notif.actionUrl) {
       navigate(notif.actionUrl);
     }
   };
 
-  const handleMarkAllRead = async () => {
-    await markAllAsRead();
-    setUnreadCount(0);
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  };
-
-  const handleDelete = async (e: React.MouseEvent, id: string, isRead: boolean) => {
+  const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     await deleteNotification(id);
-    setNotifications((prev) => prev.filter((n) => n._id !== id));
-    if (!isRead) {
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    }
   };
 
   if (loading) {
@@ -195,7 +117,7 @@ export default function RemindersPage() {
 
         {unreadCount > 0 && (
           <button
-            onClick={handleMarkAllRead}
+            onClick={() => markAllAsRead()}
             className="flex items-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-medium hover:bg-teal-600"
           >
             <Check className="h-4 w-4" />
@@ -308,7 +230,7 @@ export default function RemindersPage() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleNotificationClick(notif);
+                          markAsRead(notif._id);
                         }}
                         className="p-2 text-gray-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/30 rounded-lg"
                       >
@@ -316,7 +238,7 @@ export default function RemindersPage() {
                       </button>
                     )}
                     <button
-                      onClick={(e) => handleDelete(e, notif._id, notif.isRead)}
+                      onClick={(e) => handleDelete(e, notif._id)}
                       className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg"
                     >
                       <Trash2 className="h-4 w-4" />
