@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "dist",
+  "redirects": [{ "source": "/", "destination": "/wellnest/", "permanent": false }],
+  "rewrites": [{ "source": "/wellnest/((?!assets/).*)", "destination": "/wellnest/index.html" }]
+}

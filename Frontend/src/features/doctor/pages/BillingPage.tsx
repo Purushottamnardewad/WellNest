@@ -105,7 +105,7 @@ const BillingPage = () => {
       return;
     }
 
-    const storedUser = localStorage.getItem('user');
+    const storedUser = localStorage.getItem('wellnest.user');
     if (!storedUser) {
       return;
     }

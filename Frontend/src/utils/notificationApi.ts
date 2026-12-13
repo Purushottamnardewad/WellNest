@@ -1,7 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
 
 const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('wellnest.token');
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`

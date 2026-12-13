@@ -27,7 +27,7 @@ const DashboardPage = () => {
 
       const statsData = await getDashboardStats();
 
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("wellnest.token");
       const res = await fetch(`${API_BASE}/doctor/appointments`, {
         headers: {
           Authorization: `Bearer ${token}`,
