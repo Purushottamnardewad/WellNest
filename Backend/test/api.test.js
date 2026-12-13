@@ -29,7 +29,8 @@ const Appointment = require("../src/modules/appointment/appointment.model");
 const Notification = require("../src/modules/notification/notification.model");
 const Reminder = require("../src/modules/reminder/reminder.model");
 const Leave = require("../src/modules/leave/leave.model");
-const { SLOTS, clinicDay, addDays, startOfDay, toInstant } = require("../src/utils/clinicTime");
+const Review = require("../src/modules/reviews/review.model");
+const { SLOTS, clinicDay, addDays, startOfDay, toInstant, ageOn } = require("../src/utils/clinicTime");
 const { generateToken } = require("../src/utils/jwt");
 
 const PASSWORD = "correct-horse-1";
@@ -97,9 +98,6 @@ const booking = (extra = {}) => ({
   doctorId: users.doctor.id,
   type: "in-person",
   ...freeSlot(),
-  relation: "Self",
-  bookedForName: null,
-  specialty: "",
   reason: "Checkup",
   ...extra,
 });
@@ -136,7 +134,7 @@ before(async () => {
   await mongoose.connect(TEST_DB, { serverSelectionTimeoutMS: 5000 });
   assert.match(mongoose.connection.name, /_test$/, "Refusing to empty a database not named *_test");
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.init(), Appointment.init()]);
+  await Promise.all([User.init(), Appointment.init(), Review.init()]);
 
   await addUser("patient", { role: "patient" });
   await addUser("other", { role: "patient" });
@@ -189,11 +187,8 @@ describe("access by role", () => {
     ["GET", "/api/patient/bills", [P]],
     ["GET", "/api/patient/queue", [P]],
     ["GET", "/api/patient/queue-position", [P]],
-    ["GET", "/api/patient/profile", [P]],
     ["GET", "/api/doctor/all", [P, D, M]],
     ["GET", "/api/doctor/patients", [D]],
-    ["GET", `/api/doctor/patients/${id}`, [D]],
-    ["GET", "/api/doctor/profile", [D]],
     ["GET", "/api/doctor/stats", [D]],
     ["GET", "/api/doctor/queue", [D]],
     ["GET", "/api/doctor/earnings", [D]],
@@ -213,6 +208,18 @@ describe("access by role", () => {
     ["PATCH", `/api/notifications/${id}/read`, [P, D, M]],
     ["DELETE", `/api/notifications/${id}`, [P, D, M]],
     ["GET", "/api/reminders", [P]],
+    ["PUT", `/api/appointments/${id}/notes`, [D]],
+    ["GET", "/api/profile", [P, D]],
+    ["PUT", "/api/profile", [P, D]],
+    ["GET", "/api/family", [P]],
+    ["POST", "/api/family", [P]],
+    ["PUT", `/api/family/${id}`, [P]],
+    ["DELETE", `/api/family/${id}`, [P]],
+    ["GET", "/api/records", [P, D]],
+    ["POST", "/api/records/documents", [P, D]],
+    ["GET", `/api/records/documents/${id}/file`, [P, D]],
+    ["DELETE", `/api/records/documents/${id}`, [P, D]],
+    ["POST", "/api/reviews", [P]],
     ["PATCH", `/api/reminders/${id}/status`, [P]],
   ];
 
@@ -333,7 +340,7 @@ describe("accounts and doctor approval", () => {
     const pending = (await call("GET", "/api/moderator/doctors?status=pending", users.moderator)).data;
     const old = pending.find((d) => d._id === insertedId.toString());
     assert.equal(old.approvalStatus, "pending");
-    assert.equal((await call("GET", "/api/doctor/profile", generateToken({ id: insertedId, role: "doctor" }))).status, 401);
+    assert.equal((await call("GET", "/api/profile", generateToken({ id: insertedId, role: "doctor" }))).status, 401);
   });
 
   test("suspended accounts are locked out", async () => {
@@ -351,7 +358,7 @@ describe("accounts and doctor approval", () => {
   });
 
   test("passwords are never returned", async () => {
-    for (const [path, who] of [["/api/doctor/profile", "doctor"], ["/api/auth/me", "patient"], [`/api/doctor/patients/${users.patient.id}`, "doctor"]]) {
+    for (const [path, who] of [["/api/profile", "doctor"], ["/api/auth/me", "patient"], [`/api/records?patientId=${users.patient.id}`, "doctor"]]) {
       const res = await call("GET", path, users[who]);
       assert.equal(res.status, 200);
       assert.equal(JSON.stringify(res.json).includes("$2"), false, path);
@@ -438,6 +445,7 @@ describe("prescriptions", () => {
   test("refuses bad input", async () => {
     for (const [body, status] of [
       [prescription(users.patient, { medications: [] }), 422],
+      [prescription(users.patient, { medications: [{ name: "M", dosage: "1", duration: "2 days", instructions: "x", remindersEnabled: true }] }), 422],
       [prescription(users.doctor), 404],
       [prescription({ id: "abc" }), 422],
     ]) {
@@ -787,9 +795,8 @@ describe("doctors and their own patients", () => {
     await addAppointment(stranger, users.patient, { ...freeSlot(), status: "rejected" });
 
     assert.equal((await call("GET", "/api/doctor/patients", stranger)).data.length, 0);
-    assert.equal((await call("GET", `/api/doctor/patients/${users.patient.id}`, stranger)).status, 404);
+    assert.equal((await call("GET", `/api/records?patientId=${users.patient.id}`, stranger)).status, 404);
     assert.equal((await call("GET", "/api/prescriptions", stranger)).data.length, 0);
-    assert.equal((await call("GET", `/api/prescriptions?patientId=${users.patient.id}`, stranger)).status, 404);
     assert.equal((await call("GET", `/api/prescriptions/view/${id}`, stranger)).status, 404);
     assert.equal((await call("POST", "/api/prescriptions", stranger, prescription(users.patient))).status, 404);
     assert.equal((await call("POST", "/api/billing", stranger, bill(users.patient))).status, 404);
@@ -798,13 +805,13 @@ describe("doctors and their own patients", () => {
   test("accepting an appointment gives access", async () => {
     await addUser("newDoctor", { role: "doctor", approvalStatus: "approved" });
     const { _id } = await create("/api/appointments", users.patient, booking({ doctorId: users.newDoctor.id }));
-    const see = async () => (await call("GET", `/api/doctor/patients/${users.patient.id}`, users.newDoctor)).status;
+    const see = async () => (await call("GET", `/api/records?patientId=${users.patient.id}`, users.newDoctor)).status;
     assert.equal(await see(), 404);
     await call("PATCH", `/api/appointments/${_id}/status`, users.newDoctor, { status: "approved" });
     assert.equal(await see(), 200);
     // Other doctors' prescriptions for that patient become readable, but aren't listed as their own
-    const history = await call("GET", `/api/prescriptions?patientId=${users.patient.id}`, users.newDoctor);
-    assert.ok(history.data.length > 0);
+    const history = await call("GET", `/api/records?patientId=${users.patient.id}`, users.newDoctor);
+    assert.ok(history.data.prescriptions.length > 0);
     assert.equal((await call("GET", "/api/prescriptions", users.newDoctor)).data.length, 0);
   });
 
@@ -896,5 +903,251 @@ describe("interrupted payments", () => {
     const saved = await Bill.findById(billId);
     assert.deepEqual([saved.status, saved.paymentId], ["paid", "pay_ok"]);
     assert.equal(stub.created, 1);
+  });
+});
+
+describe("profiles", () => {
+  const save = (as, body) => call("PUT", "/api/profile", as, body);
+
+  test("patients", async () => {
+    await addUser("profiled", { role: "patient" });
+    const details = { name: "Ravi K", phone: "+91 98765 43210", dateOfBirth: "1990-06-15", gender: "male", bloodGroup: "O+", allergies: "Penicillin" };
+    const { status, data } = await save(users.profiled, { ...details, email: "new@x.y", role: "moderator", approvalStatus: "x" });
+    assert.equal(status, 200);
+    assert.equal(data.email, users.profiled.email);
+    assert.ok(data.age >= 36);
+    assert.equal((await User.findById(users.profiled.id)).role, "patient");
+
+    // Blank clears a field
+    assert.equal((await save(users.profiled, { ...details, phone: "" })).data.phone, null);
+    for (const change of [{ name: " " }, { phone: "call me" }, { dateOfBirth: "2999-01-01" }, { dateOfBirth: "1990-02-30" }, { gender: "x" }, { bloodGroup: "Z" }]) {
+      assert.equal((await save(users.profiled, { ...details, ...change })).status, 422, JSON.stringify(change));
+    }
+  });
+
+  test("doctors can't change what the moderator checked", async () => {
+    await addUser("settled", { role: "doctor", approvalStatus: "approved", specialty: "ENT", licenseNumber: "L-1" });
+    const { data } = await save(users.settled, { name: "Dr S", consultationFee: 500, experienceYears: 9, bio: "Hi", specialty: "Surgery", licenseNumber: "L-2" });
+    assert.deepEqual([data.name, data.consultationFee, data.specialty, data.licenseNumber], ["Dr S", 500, "ENT", "L-1"]);
+    const listed = (await call("GET", "/api/doctor/all", users.patient)).data.find((d) => d._id === users.settled.id);
+    assert.equal(listed.consultationFee, 500);
+    assert.equal("licenseNumber" in listed || "email" in listed || "phone" in listed, false);
+  });
+
+  test("ages change on the birthday", () => {
+    assert.equal(ageOn("2000-06-15", "2026-06-14"), 25);
+    assert.equal(ageOn("2000-06-15", "2026-06-15"), 26);
+    assert.equal(ageOn(null), null);
+  });
+});
+
+describe("family members are separate people", () => {
+  let parent;
+  let child;
+  let familyDoctor;
+  let visit;
+
+  before(async () => {
+    await addUser("parent", { role: "patient", allergies: "Parent allergy" });
+    await addUser("familyDoctor", { role: "doctor", approvalStatus: "approved" });
+    parent = users.parent;
+    familyDoctor = users.familyDoctor;
+    child = await create("/api/family", parent, { name: "Asha", relation: "Daughter", dateOfBirth: "2015-01-01", allergies: "Peanuts" });
+    visit = await create("/api/appointments", parent, booking({ doctorId: familyDoctor.id, familyMemberId: child.id }));
+  });
+
+  const records = (as, query) => call("GET", `/api/records?${new URLSearchParams(query)}`, as);
+
+  test("only the owner can use, change or remove them", async () => {
+    assert.equal((await call("PUT", `/api/family/${child.id}`, users.other, { name: "Hacked", relation: "Son" })).status, 404);
+    assert.equal((await call("DELETE", `/api/family/${child.id}`, users.other)).status, 404);
+    assert.equal((await call("POST", "/api/appointments", users.other, booking({ familyMemberId: child.id }))).status, 404);
+    assert.equal((await records(users.other, { familyMemberId: child.id })).status, 404);
+    assert.equal((await call("GET", "/api/family", users.other)).data.length, 0);
+  });
+
+  test("bookings carry their name, and corrections reach upcoming visits", async () => {
+    assert.deepEqual([visit.bookedForName, visit.relation, visit.familyMemberId], ["Asha", "Daughter", child.id]);
+    await call("PUT", `/api/family/${child.id}`, parent, { name: "Asha R", relation: "Daughter", dateOfBirth: "2015-01-01", allergies: "Peanuts" });
+    assert.equal((await Appointment.findById(visit._id)).bookedForName, "Asha R");
+  });
+
+  test("health details stay hidden until the doctor accepts", async () => {
+    const see = async () => (await call("GET", `/api/appointments/${visit._id}`, familyDoctor)).data.patient;
+    const before_ = await see();
+    assert.equal(before_.name, "Asha R");
+    for (const field of ["allergies", "phone", "email"]) assert.equal(field in before_, false, field);
+    await call("PATCH", `/api/appointments/${visit._id}/status`, familyDoctor, { status: "approved" });
+    assert.equal((await see()).allergies, "Peanuts");
+  });
+
+  test("treating the child opens the child's records, not the parent's", async () => {
+    const asChild = { patientId: parent.id, familyMemberId: child.id };
+    const { data } = await records(familyDoctor, asChild);
+    assert.equal(data.person.name, "Asha R");
+    assert.equal((await records(familyDoctor, { patientId: parent.id })).status, 404);
+
+    const patients = (await call("GET", "/api/doctor/patients", familyDoctor)).data;
+    assert.deepEqual(patients.map((p) => [p.name, p.relation, p.accountName]), [["Asha R", "Daughter", "parent name"]]);
+
+    const rx = (person) => call("POST", "/api/prescriptions", familyDoctor, { ...prescription(parent), ...person });
+    assert.equal((await rx({})).status, 404);
+    assert.equal((await rx({ familyMemberId: child.id })).data.patientName, "Asha R");
+    const charge = (person) => call("POST", "/api/billing", familyDoctor, { ...bill(parent), ...person });
+    assert.equal((await charge({})).status, 404);
+    assert.equal((await charge({ familyMemberId: child.id })).data.patientName, "Asha R");
+
+    // The parent sees and pays for it, filed under the child
+    assert.ok((await call("GET", "/api/patient/bills", parent)).data.some((b) => b.patientName === "Asha R"));
+    assert.equal((await records(parent, { familyMemberId: child.id })).data.prescriptions.length, 1);
+    assert.equal((await records(parent, {})).data.prescriptions.length, 0);
+  });
+
+  test("someone else's child can't be attached to an account", async () => {
+    await addAppointment(familyDoctor, users.other, { date: "2025-01-20", familyMemberId: child.id });
+    assert.equal((await records(familyDoctor, { patientId: users.other.id, familyMemberId: child.id })).status, 404);
+  });
+
+  test("removing is blocked by upcoming visits and keeps old records", async () => {
+    const remove = () => call("DELETE", `/api/family/${child.id}`, parent);
+    assert.equal((await remove()).status, 409);
+    await call("PATCH", `/api/appointments/${visit._id}/cancel`, parent, {});
+    await addAppointment(familyDoctor, parent, { familyMemberId: child.id, bookedForName: "Asha R", status: "completed", date: "2025-02-01" });
+    assert.equal((await remove()).status, 200);
+    assert.equal((await call("GET", "/api/family", parent)).data.length, 0);
+    assert.equal((await call("POST", "/api/appointments", parent, booking({ familyMemberId: child.id }))).status, 404);
+    assert.equal((await records(familyDoctor, { patientId: parent.id, familyMemberId: child.id })).data.visits.length, 1);
+  });
+
+  test("ten at most", async () => {
+    await addUser("crowded", { role: "patient" });
+    const add = () => call("POST", "/api/family", users.crowded, { name: "Someone", relation: "Other" });
+    for (let i = 0; i < 10; i += 1) assert.equal((await add()).status, 201);
+    assert.equal((await add()).status, 409);
+  });
+
+  test("reminders say who the medicine is for", async () => {
+    const son = await create("/api/family", parent, { name: "Veer", relation: "Son" });
+    await addAppointment(familyDoctor, parent, { ...freeSlot(), familyMemberId: son.id });
+    const medications = [{ name: "Syrup", dosage: "5ml", duration: "2 days", instructions: "x", remindersEnabled: true, reminderTimes: ["08:00"] }];
+    const made = await create("/api/prescriptions", familyDoctor, { patientId: parent.id, familyMemberId: son.id, medications });
+    assert.equal(made.activeUntil, addDays(clinicDay(), 1));
+    const reminder = await eventually(() => Reminder.findOne({ prescriptionId: made.id }));
+    assert.equal(reminder.familyMemberName, "Veer");
+  });
+});
+
+describe("visit notes", () => {
+  test("written by the doctor of that visit, once it has started", async () => {
+    const visit = await addAppointment(users.doctor, users.patient, { date: "2025-03-01", status: "approved" });
+    const write = (as, body = { diagnosis: "Flu", visitNotes: "Rest" }) => call("PUT", `/api/appointments/${visit._id}/notes`, as, body);
+    assert.equal((await write(users.doctor)).status, 409);
+    await Appointment.updateOne({ _id: visit._id }, { status: "completed" });
+    assert.equal((await write(users.otherDoctor)).status, 404);
+    assert.equal((await write(users.doctor, { diagnosis: "" })).status, 422);
+    assert.equal((await write(users.doctor)).status, 200);
+
+    const { visits } = (await call("GET", "/api/records", users.patient)).data;
+    const saved = visits.find((v) => v.id === String(visit._id));
+    assert.deepEqual([saved.diagnosis, saved.visitNotes], ["Flu", "Rest"]);
+  });
+});
+
+describe("documents", () => {
+  const PDF = Buffer.from("%PDF-1.4 hello");
+  const upload = async (as, data, { type = "application/pdf", ...query } = {}) => {
+    const res = await fetch(`${base}/api/records/documents?${new URLSearchParams({ name: "report.pdf", ...query })}`, {
+      method: "POST",
+      headers: { "Content-Type": type, Authorization: `Bearer ${as.token}` },
+      body: data,
+    });
+    return { status: res.status, ...(await res.json()) };
+  };
+  const file = (as, id) =>
+    fetch(`${base}/api/records/documents/${id}/file`, { headers: { Authorization: `Bearer ${as.token}` } });
+
+  test("comes back byte for byte, only to people allowed to see it", async () => {
+    const { status, data } = await upload(users.patient, PDF, { name: "../../etc/\u0000pass\u202ewd.pdf" });
+    assert.equal(status, 201);
+    assert.equal(data.name, "....etcpasswd.pdf");
+
+    for (const as of [users.patient, users.doctor]) {
+      const res = await file(as, data.id);
+      assert.equal(res.status, 200);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), PDF);
+      assert.equal(res.headers.get("content-type"), "application/pdf");
+      assert.equal(res.headers.get("content-disposition"), "attachment");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    }
+    for (const as of [users.other, users.otherDoctor]) assert.equal((await file(as, data.id)).status, 404);
+
+    const list = (await call("GET", "/api/records", users.patient)).data.documents;
+    assert.equal(list[0].id, data.id);
+    assert.equal("data" in list[0], false);
+  });
+
+  test("the real file type decides, not its label", async () => {
+    const html = Buffer.from("<script>alert(1)</script>");
+    assert.equal((await upload(users.patient, html)).status, 422);
+    assert.equal((await upload(users.patient, html, { type: "text/html" })).status, 422);
+    assert.equal((await upload(users.patient, PDF, { type: "text/html" })).status, 422);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+    assert.equal((await upload(users.patient, png)).data.contentType, "image/png");
+  });
+
+  test("5 MB is fine, more is not", async () => {
+    const max = Buffer.alloc(5 * 1024 * 1024);
+    PDF.copy(max);
+    assert.equal((await upload(users.patient, max)).status, 201);
+    const over = await upload(users.patient, Buffer.concat([max, Buffer.from("x")]));
+    assert.equal(over.status, 413);
+    assert.match(over.message, /5 MB/);
+  });
+
+  test("a doctor can add to a patient's records; only the uploader can delete", async () => {
+    assert.equal((await upload(users.otherDoctor, PDF, { patientId: users.patient.id })).status, 404);
+    const { data } = await upload(users.doctor, PDF, { patientId: users.patient.id, name: "ECG.pdf" });
+    await eventually(() => Notification.exists({ userId: users.patient.id, entityId: data.id }));
+    const remove = (as) => call("DELETE", `/api/records/documents/${data.id}`, as);
+    assert.equal((await remove(users.patient)).status, 404);
+    assert.equal((await remove(users.doctor)).status, 200);
+    assert.equal((await file(users.doctor, data.id)).status, 404);
+  });
+
+  test("patients can't file documents under another account", async () => {
+    const { data } = await upload(users.patient, PDF, { patientId: users.other.id });
+    const theirs = (await call("GET", "/api/records", users.other)).data.documents;
+    assert.equal(theirs.some((d) => d.id === data.id), false);
+  });
+});
+
+describe("reviews", () => {
+  test("one honest review for each completed visit", async () => {
+    await addUser("rated", { role: "doctor", approvalStatus: "approved" });
+    const past = (patient, status, time) => addAppointment(users.rated, patient, { status, time, date: "2025-04-01" });
+    const [first, second, pending] = [
+      await past(users.patient, "completed", "09:00 AM"),
+      await past(users.other, "completed", "09:30 AM"),
+      await past(users.patient, "approved", "10:00 AM"),
+    ];
+    const review = (as, appointment, rating, comment) =>
+      call("POST", "/api/reviews", as, { appointmentId: String(appointment._id), rating, comment });
+
+    assert.equal((await review(users.other, first, 1)).status, 404);
+    assert.equal((await review(users.patient, pending, 5)).status, 409);
+    for (const rating of [0, 6, 4.5, "5"]) assert.equal((await review(users.patient, first, rating)).status, 422);
+
+    const double = await Promise.all([review(users.patient, first, 5, "Great"), review(users.patient, first, 5, "Great")]);
+    assert.deepEqual(double.map((r) => r.status).sort(), [201, 409]);
+    assert.equal((await review(users.other, second, 4)).status, 201);
+
+    const { data } = await call("GET", "/api/doctor/reviews", users.rated);
+    assert.deepEqual([data.average, data.total], [4.5, 2]);
+    assert.deepEqual(data.breakdown.map((b) => b.count), [1, 1, 0, 0, 0]);
+
+    const listed = (await call("GET", "/api/doctor/all", users.patient)).data.find((d) => d._id === users.rated.id);
+    assert.deepEqual(listed.rating, { average: 4.5, total: 2 });
+    const mine = (await call("GET", "/api/appointments", users.patient)).data.find((a) => a._id === String(first._id));
+    assert.equal(mine.myRating, 5);
   });
 });
