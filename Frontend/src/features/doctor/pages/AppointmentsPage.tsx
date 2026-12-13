@@ -41,7 +41,7 @@ const AppointmentsPage = () => {
   const appointmentsSignatureRef = useRef<string>("");
 
   useEffect(() => {
-    notificationSoundRef.current = new Audio('/notification.mp3');
+    notificationSoundRef.current = new Audio(`${import.meta.env.BASE_URL}notification.mp3`);
   }, []);
 
   const groupAppointments = (data: any[]) => {
@@ -81,7 +81,7 @@ const AppointmentsPage = () => {
       } else {
         setRefreshing(true);
       }
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("wellnest.token");
 
       const res = await fetch(`${API_BASE}/doctor/appointments`, {
         headers: {

@@ -8,7 +8,7 @@ export const request = async <T>(path: string, method = 'GET', body?: unknown): 
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      Authorization: `Bearer ${localStorage.getItem('wellnest.token')}`,
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -40,7 +40,7 @@ export interface Prescription {
 export const getPrescriptions = () => request<Prescription[]>('/prescriptions');
 
 export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
 
   const res = await fetch(`${API_BASE}/prescriptions/${mode}/${id}`, {
     headers: {
@@ -60,7 +60,7 @@ export const getPatientBills = () =>
   request<{ id: string; status: string; amount: number; patientName: string }[]>('/patient/bills');
 
 export const getBills = async () => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
 
   const res = await fetch(`${API_BASE}/billing`, {
     headers: {
@@ -78,7 +78,7 @@ export const getBills = async () => {
 };
 
 export const createBill = async (billData: any) => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
 
   const res = await fetch(`${API_BASE}/billing`, {
     method: "POST",
@@ -209,7 +209,7 @@ export const uploadDocument = async (person: PersonRef, file: File) => {
   const res = await fetch(`${API_BASE}/records/documents?${personQuery(person, { name: file.name })}`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      Authorization: `Bearer ${localStorage.getItem('wellnest.token')}`,
       'Content-Type': file.type,
     },
     body: file,
@@ -231,7 +231,7 @@ export const saveFile = (blob: Blob, name: string) => {
 
 export const downloadDocument = async ({ id, name }: MedicalDocument) => {
   const res = await fetch(`${API_BASE}/records/documents/${id}/file`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    headers: { Authorization: `Bearer ${localStorage.getItem('wellnest.token')}` },
   });
   if (!res.ok) throw new Error('Download failed');
   saveFile(await res.blob(), name);
@@ -287,7 +287,7 @@ export const callNextPatient = () =>
 
 // ✅ DASHBOARD STATS (REAL API)
 export const getDashboardStats = async () => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
 
   try {
     const res = await fetch(`${API_BASE}/doctor/stats`, {
@@ -320,7 +320,7 @@ export const getDashboardStats = async () => {
 
 // ✅ LEAVE REQUESTS (REAL API)
 export const getLeaveRequests = async () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('wellnest.token');
   const res = await fetch(`${API_BASE}/leave`, {
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -334,7 +334,7 @@ export const getLeaveRequests = async () => {
 };
 
 export const submitLeaveRequest = async (data: { startDate: string; endDate: string; reason: string }) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('wellnest.token');
   
   
   const res = await fetch(`${API_BASE}/leave`, {
@@ -357,7 +357,7 @@ export const submitLeaveRequest = async (data: { startDate: string; endDate: str
 };
 
 export const updateLeaveStatus = async (id: string, data: { status: string; rejectionReason?: string }) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('wellnest.token');
   const res = await fetch(`${API_BASE}/leave/${id}`, {
     method: 'PUT',
     headers: {
@@ -375,7 +375,7 @@ export const updateLeaveStatus = async (id: string, data: { status: string; reje
 
 // ✅ EARNINGS DATA (REAL API)
 export const getEarningsData = async () => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
 
   try {
     const res = await fetch(`${API_BASE}/doctor/earnings`, {
@@ -398,7 +398,7 @@ export const getEarningsData = async () => {
 
 // ✅ PAYMENTS (REAL API)
 export const createPaymentOrder = async (billId: string) => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
   const res = await fetch(`${API_BASE}/payments/create-order`, {
     method: "POST",
     headers: {
@@ -415,7 +415,7 @@ export const createPaymentOrder = async (billId: string) => {
 };
 
 export const verifyPayment = async (verifyData: any) => {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("wellnest.token");
   const res = await fetch(`${API_BASE}/payments/verify`, {
     method: "POST",
     headers: {

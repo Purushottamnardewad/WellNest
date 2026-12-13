@@ -1,7 +1,7 @@
 import { API_BASE } from './api';
 
 const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('wellnest.token');
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`

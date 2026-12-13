@@ -51,7 +51,7 @@ export default function BillsPage() {
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
 
   const fetchBills = useCallback(async () => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("wellnest.token");
 
     if (!token) {
       setBills([]);

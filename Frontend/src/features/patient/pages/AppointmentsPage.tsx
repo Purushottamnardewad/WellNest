@@ -73,7 +73,7 @@ export default function AppointmentsPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const fetchAppointments = async () => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("wellnest.token");
     try {
       const res = await fetch(`${API_BASE}/appointments`, {
         headers: { Authorization: `Bearer ${token}` },

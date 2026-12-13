@@ -99,7 +99,7 @@ function DashboardContent() {
 
   useEffect(() => {
     const fetchAppointments = async () => {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("wellnest.token");
 
       if (!token) {
         setAppointments([]);

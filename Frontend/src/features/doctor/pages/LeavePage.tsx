@@ -58,7 +58,7 @@ const LeavePage = () => {
     e.preventDefault();
     
     const doctorId = user?.id;
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('wellnest.token');
 
     if (!token) {
       console.error('Token not found in localStorage');

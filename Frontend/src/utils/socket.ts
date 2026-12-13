@@ -8,5 +8,5 @@ const SOCKET_URL = API_BASE.replace(/\/api\/?$/, '');
 export const createSocket = () =>
   io(SOCKET_URL, {
     // A function, so a reconnect always sends the current token
-    auth: (send) => send({ token: localStorage.getItem('token') }),
+    auth: (send) => send({ token: localStorage.getItem('wellnest.token') }),
   });

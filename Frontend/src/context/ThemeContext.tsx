@@ -11,7 +11,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const storedTheme = localStorage.getItem("theme");
+    const storedTheme = localStorage.getItem("wellnest.theme");
     if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "default") {
       return storedTheme;
     }
@@ -38,12 +38,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
 
     applyTheme(theme);
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("wellnest.theme", theme);
   }, [theme]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== "theme") return;
+      if (event.key !== "wellnest.theme") return;
 
       const nextTheme = event.newValue;
       if (nextTheme === "light" || nextTheme === "dark" || nextTheme === "default") {

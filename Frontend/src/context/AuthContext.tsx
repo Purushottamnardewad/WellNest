@@ -26,12 +26,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const stored = localStorage.getItem("user");
+    const token = localStorage.getItem("wellnest.token");
+    const stored = localStorage.getItem("wellnest.user");
 
     const clearSession = () => {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      localStorage.removeItem("wellnest.token");
+      localStorage.removeItem("wellnest.user");
       setUser(null);
     };
 
@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Only a 401 ends the session; a network problem must not log anyone out.
       fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
         .then((res) => {
-          if (res.status === 401 && localStorage.getItem("token") === token) clearSession();
+          if (res.status === 401 && localStorage.getItem("wellnest.token") === token) clearSession();
         })
         .catch(() => {});
     }
@@ -85,8 +85,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         avatar: initialsOf(apiUser.name),
       };
 
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(userObj));
+      localStorage.setItem("wellnest.token", token);
+      localStorage.setItem("wellnest.user", JSON.stringify(userObj));
       setUser(userObj);
 
       if (apiUser.role === "doctor") {
@@ -105,14 +105,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const updateName = (name: string) => {
     if (!user) return;
     const updated = { ...user, name, avatar: initialsOf(name) };
-    localStorage.setItem("user", JSON.stringify(updated));
+    localStorage.setItem("wellnest.user", JSON.stringify(updated));
     setUser(updated);
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    localStorage.removeItem("wellnest.token");
+    localStorage.removeItem("wellnest.user");
     navigate("/login");
   };
 

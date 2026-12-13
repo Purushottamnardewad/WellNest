@@ -6,6 +6,10 @@ import { fileURLToPath } from "url"
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  // The app lives at purushottamnardewad.com/wellnest. Building into a folder of
+  // the same name keeps every path identical on Vercel and on the domain.
+  base: "/wellnest/",
+  build: { outDir: "dist/wellnest" },
   plugins: [react()],
   resolve: {
     alias: {
