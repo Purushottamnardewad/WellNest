@@ -4,7 +4,7 @@ import {
   CheckCircle2,
   Calendar,
   Pill,
-  Receipt,
+  ReceiptIndianRupee,
   CreditCard,
   Clock,
   Palmtree,
@@ -30,7 +30,7 @@ const getIconForType = (type: string) => {
     case "prescription":
       return { Icon: Pill, color: "text-purple-600", bg: "bg-purple-100 dark:bg-purple-900/30" };
     case "billing":
-      return { Icon: Receipt, color: "text-orange-600", bg: "bg-orange-100 dark:bg-orange-900/30" };
+      return { Icon: ReceiptIndianRupee, color: "text-orange-600", bg: "bg-orange-100 dark:bg-orange-900/30" };
     case "payment":
       return { Icon: CreditCard, color: "text-green-600", bg: "bg-green-100 dark:bg-green-900/30" };
     case "leave":

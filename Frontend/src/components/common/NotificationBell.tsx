@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Calendar, Pill, Receipt, CreditCard, Clock, Palmtree, Star, BellRing, Check, Trash2 } from 'lucide-react';
+import { Bell, Calendar, Pill, ReceiptIndianRupee, CreditCard, Clock, Palmtree, Star, BellRing, Check, Megaphone, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, isToday, isYesterday } from 'date-fns';
 import { useNotifications } from '@/context/NotificationContext';
 import type { Notification } from '@/context/NotificationContext';
@@ -15,6 +15,7 @@ export function NotificationBell() {
     deleteNotification,
   } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,6 +42,9 @@ export function NotificationBell() {
     if (notif.actionUrl) {
       navigate(notif.actionUrl);
       setIsOpen(false);
+    } else {
+      // Nowhere to go, so show the whole message here
+      setExpandedId((current) => (current === notif._id ? null : notif._id));
     }
   };
 
@@ -53,10 +57,11 @@ export function NotificationBell() {
     switch (type) {
       case 'appointment': return <Calendar className="w-4 h-4 text-blue-500" />;
       case 'prescription': return <Pill className="w-4 h-4 text-purple-500" />;
-      case 'billing': return <Receipt className="w-4 h-4 text-orange-500" />;
+      case 'billing': return <ReceiptIndianRupee className="w-4 h-4 text-orange-500" />;
       case 'payment': return <CreditCard className="w-4 h-4 text-green-500" />;
       case 'leave': return <Palmtree className="w-4 h-4 text-yellow-500" />;
       case 'reminder': return <Clock className="w-4 h-4 text-indigo-500" />;
+      case 'announcement': return <Megaphone className="w-4 h-4 text-primary" />;
       case 'review': return <Star className="w-4 h-4 text-yellow-400" />;
       default: return <BellRing className="w-4 h-4 text-gray-500" />;
     }
@@ -102,14 +107,14 @@ export function NotificationBell() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start mb-0.5">
-                  <p className={`text-sm truncate ${!notif.isRead ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
+                  <p className={`text-sm ${expandedId === notif._id ? 'break-words' : 'truncate'} ${!notif.isRead ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
                     {notif.title}
                   </p>
                   <span className="text-[10px] text-muted-foreground whitespace-nowrap ml-2">
                     {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true })}
                   </span>
                 </div>
-                <p className={`text-xs line-clamp-2 ${!notif.isRead ? 'text-foreground/80' : 'text-muted-foreground'}`}>
+                <p className={`text-xs ${expandedId === notif._id ? 'whitespace-pre-line break-words' : 'line-clamp-2'} ${!notif.isRead ? 'text-foreground/80' : 'text-muted-foreground'}`}>
                   {notif.message}
                 </p>
               </div>
@@ -118,6 +123,8 @@ export function NotificationBell() {
                   <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
                 )}
                 <button 
+                  type="button"
+                  aria-label={`Delete notification: ${notif.title}`}
                   onClick={(e) => handleDelete(e, notif._id)}
                   className="text-muted-foreground hover:text-destructive transition-colors shrink-0 opacity-0 group-hover:opacity-100 md:opacity-100"
                 >
@@ -134,6 +141,9 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="p-2 text-muted-foreground hover:bg-muted rounded-lg relative transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
       >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Receipt, FileText, Download, CreditCard, Clock, CheckCircle } from "lucide-react";
+import { ReceiptIndianRupee, FileText, Download, CreditCard, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InvoiceViewer from "@/components/shared/InvoiceViewer";
 import { toast } from "sonner";
@@ -134,7 +134,7 @@ export default function BillsPage() {
                 <p className="text-3xl font-bold">{formatMoney(totalPending)}</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                <Receipt className="h-6 w-6 text-destructive" />
+                <ReceiptIndianRupee className="h-6 w-6 text-destructive" />
               </div>
             </div>
           </div>

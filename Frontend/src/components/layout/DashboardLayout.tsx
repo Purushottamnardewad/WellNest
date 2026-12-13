@@ -1,17 +1,19 @@
 import { useLocation, useOutlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import type { NavItem } from './navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const DashboardLayout = () => {
+/** Sidebar, header and page area for the doctor and moderator portals. */
+const DashboardLayout = ({ portal, nav }: { portal: string; nav: NavItem[] }) => {
   const location = useLocation();
   const outlet = useOutlet();
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Header />
+    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+      <Sidebar portal={portal} nav={nav} />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Header nav={nav} />
         <main className="flex-1 overflow-x-hidden overflow-y-auto">
           <AnimatePresence mode="wait">
             <motion.div

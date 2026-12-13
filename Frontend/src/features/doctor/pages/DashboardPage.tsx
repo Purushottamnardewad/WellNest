@@ -6,12 +6,10 @@ import { Button } from "@/components/ui/button";
 import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';
 import { toast } from 'sonner';
-import { Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
+import { Search, Star } from 'lucide-react';
 
 const DashboardPage = () => {
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
 
   const SkeletonCard = () => (
     <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
@@ -19,8 +17,6 @@ const DashboardPage = () => {
 
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [showReminders, setShowReminders] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchData = async (showLoader = false) => {
@@ -52,11 +48,6 @@ const DashboardPage = () => {
 
       setStats(statsData);
       setSchedule(scheduleData);
-
-      const stored = localStorage.getItem("announcements");
-      if (stored) {
-        setReminders(JSON.parse(stored));
-      }
 
     } finally {
       if (showLoader) {
@@ -124,89 +115,10 @@ const DashboardPage = () => {
     <>
       <div className="p-6 space-y-6 bg-background text-foreground min-h-screen">
 
-        {/* HEADER */}
-        <div className="flex justify-between items-center">
-
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-
-          {/* RIGHT SIDE */}
-          <div className="flex items-center gap-4 relative">
-
-            {/* 🔔 SINGLE BELL */}
-            <button
-              onClick={() => setShowReminders(prev => !prev)}
-              className="p-2 rounded-md hover:bg-accent"
-            >
-              <Bell className="w-5 h-5" />
-            </button>
-
-            {/* 🔽 DROPDOWN */}
-            {showReminders && (
-              <div className="absolute top-12 right-0 bg-card border border-border rounded-lg shadow-lg w-64 p-4 z-50">
-
-                {reminders.length === 0 ? (
-                  <p className="text-sm text-green-400 text-center">
-                    No reminders for now
-                  </p>
-                ) : (
-                  reminders.slice(0, 3).map((ann: any) => (
-                    <div key={ann.id} className="mb-2 border-b pb-2">
-                      <p className="font-semibold text-sm">{ann.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {ann.message}
-                      </p>
-                    </div>
-                  ))
-                )}
-
-              </div>
-            )}
-
-            {/* THEME TOGGLE */}
-            <div className="flex items-center bg-muted rounded-lg p-1">
-
-              <button
-                onClick={() => setTheme("light")}
-                className={`p-2 rounded-md transition ${
-                  theme === "light"
-                    ? "bg-card shadow"
-                    : "hover:bg-accent"
-                }`}
-              >
-                <Sun className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setTheme("dark")}
-                className={`p-2 rounded-md transition ${
-                  theme === "dark"
-                    ? "bg-card shadow"
-                    : "hover:bg-accent"
-                }`}
-              >
-                <Moon className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setTheme("default")}
-                className={`p-2 rounded-md transition ${
-                  theme === "default"
-                    ? "bg-card shadow"
-                    : "hover:bg-accent"
-                }`}
-              >
-                <Monitor className="w-4 h-4" />
-              </button>
-
-            </div>
-
-          </div>
-        </div>
-
         {/* STATS */}
         {stats.length === 0 ? (
           <div className="w-full p-6 bg-card border border-border rounded-lg text-center">
-            <p className="text-muted-foreground">Dashboard stats are currently not implemented on the server.</p>
+            <p className="text-muted-foreground">We couldn't load today's numbers. Please refresh the page.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

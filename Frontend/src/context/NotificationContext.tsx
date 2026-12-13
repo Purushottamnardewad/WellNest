@@ -79,11 +79,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
         return [notif, ...prev];
       });
-      if (!notif.isRead) {
-        setUnreadCount((prev) => prev + 1);
-      }
     });
 
+    // An announcement was posted, changed or removed
+    socket.on('notification:refresh', fetchData);
+
+    // The server sends the count after every change, so it's never worked out here
     socket.on('notification:count', (data: { count: number }) => {
       setUnreadCount(data.count);
     });
@@ -99,7 +100,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setNotifications((prev) =>
       prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
     );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
+    setUnreadCount(await getUnreadCount());
   }, []);
 
   const markAllAsRead = useCallback(async () => {
@@ -109,13 +110,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deleteNotification = useCallback(async (id: string) => {
-    const notif = notifications.find((n) => n._id === id);
     await apiDeleteNotification(id);
     setNotifications((prev) => prev.filter((n) => n._id !== id));
-    if (notif && !notif.isRead) {
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    }
-  }, [notifications]);
+    setUnreadCount(await getUnreadCount());
+  }, []);
 
   return (
     <NotificationContext.Provider

@@ -1,25 +1,14 @@
 import { useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useAuth } from '@/context/AuthContext';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { NotificationBell } from '../common/NotificationBell';
+import type { NavItem } from './navigation';
 
-const titles: { [key: string]: string } = {
-  '/doctor/dashboard': 'Dashboard',
-  '/doctor/appointments': 'Appointments',
-  '/doctor/queue': 'Patient Queue',
-  '/doctor/prescriptions': 'E-Prescriptions',
-  '/doctor/records': 'Patient Records',
-  '/doctor/billing': 'Billing',
-  '/doctor/earnings': 'Earnings',
-  '/doctor/leave': 'Leave Requests',
-  '/doctor/reviews': 'Reviews',
-  '/doctor/settings': 'Settings',
-};
-
-const Header = () => {
+const Header = ({ nav }: { nav: NavItem[] }) => {
   const { user } = useAuth();
   const location = useLocation();
-  const pageTitle = titles[location.pathname] || 'Dashboard';
+  const page = nav.find((item) => item.to === location.pathname);
   const today = format(new Date(), 'eeee, MMMM d, yyyy');
 
   return (
@@ -28,9 +17,9 @@ const Header = () => {
 
         {/* LEFT */}
         <div>
-          <h2 className="text-2xl font-bold text-foreground">
-            {pageTitle}
-          </h2>
+          <h1 className="text-2xl font-bold text-foreground">
+            {page?.title ?? page?.label ?? 'WellNest'}
+          </h1>
           <p className="text-muted-foreground">
             Welcome back, {user?.name}
           </p>
@@ -41,6 +30,7 @@ const Header = () => {
 
           {/* NOTIFICATION */}
           <NotificationBell />
+          <ThemeToggle />
 
           {/* DATE */}
           <div className="text-right">

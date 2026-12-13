@@ -36,11 +36,17 @@ export const formatDay = (day: string) => {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
 
+/** "15 Dec", for chart axes. */
+export const formatShortDay = (day: string) => formatDay(day).replace(/ \d{4}$/, '');
+
 const formatInstant = (value: string | undefined, options: Intl.DateTimeFormatOptions) => {
   const instant = new Date(value ?? '');
   if (Number.isNaN(instant.getTime())) return 'Not available';
   return instant.toLocaleString('en-IN', { timeZone: TIME_ZONE, ...options });
 };
+
+export const addDays = (day: string, count: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 
 /** For moments such as when a bill was made, not for appointment days. */
 export const formatDate = (value?: string) => formatInstant(value, { dateStyle: 'medium' });
