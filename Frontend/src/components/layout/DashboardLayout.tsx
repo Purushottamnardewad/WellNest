@@ -1,32 +1,43 @@
-import { useLocation, useOutlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
+import { Suspense, useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { PageLoader } from '@/components/shared/PageLoader';
 import Header from './Header';
+import Sidebar from './Sidebar';
 import type { NavItem } from './navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 
-/** Sidebar, header and page area for the doctor and moderator portals. */
+/** Menu, header and page area, the same for patients, doctors and moderators. */
 const DashboardLayout = ({ portal, nav }: { portal: string; nav: NavItem[] }) => {
-  const location = useLocation();
-  const outlet = useOutlet();
+  const { pathname } = useLocation();
+  const page = nav.find((item) => item.to === pathname);
+  const title = page?.title ?? page?.label ?? 'WellNest';
+
+  useEffect(() => {
+    document.title = page ? `${title} | WellNest` : 'WellNest';
+  }, [page, title]);
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
-      <Sidebar portal={portal} nav={nav} />
-      <div className="flex-1 min-w-0 flex flex-col">
-        <Header nav={nav} />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
-              className="h-full"
-            >
-              {outlet}
-            </motion.div>
-          </AnimatePresence>
+    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+      <aside aria-label="Side menu" className="hidden w-64 shrink-0 border-r border-border lg:block">
+        <Sidebar portal={portal} nav={nav} />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header portal={portal} nav={nav} title={title} />
+        <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
+          <div key={pathname} className="mx-auto w-full max-w-7xl p-4 duration-200 animate-in fade-in-0 sm:p-6">
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </main>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { getLeaveRequests, updateLeaveStatus } from '@/utils/api';
 import { clinicDay, formatDay } from '@/utils/clinicTime';
 import { createSocket } from '@/utils/socket';
+import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
 import { FilterTabs, ListArea } from '../components/ListTools';
 import { ReasonDialog } from '../components/ReasonDialog';
@@ -60,7 +61,7 @@ const LeavePage = () => {
       toast.success(`Leave for Dr. ${request.doctorName} ${status.toLowerCase()}`);
       done = true;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
     }
     await reload();
     setSavingId(null);
@@ -68,7 +69,7 @@ const LeavePage = () => {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           Approved leave stops new bookings on those days. Visits already booked stay until you cancel them.

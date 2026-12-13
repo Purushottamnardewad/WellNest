@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RecordsView } from '@/components/shared/RecordsView';
-import { SELECT_CLASS } from '@/components/shared/PersonFields';
+import { SELECT_CLASS } from '@/components/ui/nativeSelect';
 import { useAuth } from '@/context/AuthContext';
 import { getFamily } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
@@ -19,14 +19,11 @@ export default function RecordsPage() {
   if (!user) return null;
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Medical Records</h1>
-          <p className="text-muted-foreground mt-1">Visits, prescriptions and documents in one place</p>
-        </div>
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <p className="text-sm text-muted-foreground">Visits, prescriptions and documents in one place.</p>
         {family.length > 0 && (
-          <label className="text-sm font-medium text-foreground">
+          <label className="w-full text-sm font-medium text-foreground sm:w-auto">
             Records for
             <select
               value={memberId ?? ''}

@@ -1,162 +1,95 @@
-import { useEffect, useState } from 'react';
-import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
-import { getPrescriptions, getPrescriptionPdf } from '@/utils/api';
-import type { Prescription } from '@/utils/api';
+import { useState } from 'react';
+import { AlertTriangle, Download, Eye, Pill, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { StatsCard } from '@/components/shared/StatsCard';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { getPrescriptionPdf, getPrescriptions, saveFile } from '@/utils/api';
+import { formatDate } from '@/utils/clinicTime';
+import { errorMessage } from '@/utils/errorMessage';
 import { endsSoon, isActive } from '@/utils/prescriptions';
-import { formatDateTime } from '@/utils/clinicTime';
+import { useLoad } from '@/utils/useLoad';
 
 export default function PrescriptionsPage() {
-  const { user } = useAuth();
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+  const { data: prescriptions, error } = useLoad(getPrescriptions);
+  const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const fetchPrescriptions = async () => {
-      try {
-        const data = await getPrescriptions();
-        setPrescriptions(data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    fetchPrescriptions();
-  }, [user?.id]);
-
-  const downloadPDF = async (id: string) => {
+  const download = async (id: string) => {
     try {
-      const blob = await getPrescriptionPdf(id, 'download');
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `prescription-${id}.pdf`;
-      a.click();
+      saveFile(await getPrescriptionPdf(id, 'download'), `prescription-${id.slice(-8)}.pdf`);
     } catch (err) {
-      console.error(err);
+      toast.error(errorMessage(err));
     }
   };
 
-  const viewPDF = async (prescription: any) => {
+  const view = async (id: string) => {
+    // Opened right away: browsers block a window that appears after a wait
+    const tab = window.open('', '_blank');
     try {
-      const blob = await getPrescriptionPdf(prescription.id, 'view');
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      const url = URL.createObjectURL(await getPrescriptionPdf(id, 'view'));
+      if (tab) tab.location.href = url;
+      else toast.error('Your browser blocked the new tab. Use Download instead.');
     } catch (err) {
-      console.error(err);
+      tab?.close();
+      toast.error(errorMessage(err));
     }
   };
+
+  if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  if (!prescriptions) return <PageLoader />;
+
+  const found = prescriptions.filter((prescription) =>
+    matches(search, prescription.patientName, prescription.doctorName, ...prescription.medications.map(({ name }) => name))
+  );
 
   return (
-    <>
-      <div className="max-w-7xl mx-auto text-gray-900 dark:text-white">
-
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold">Prescriptions</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            View and download your prescriptions
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-
-          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-teal-100 dark:bg-teal-900/30 rounded-lg p-3">
-                <Pill className="h-6 w-6 text-teal-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Active</p>
-                <p className="text-3xl font-bold">{prescriptions.filter(isActive).length}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-amber-100 dark:bg-amber-900/30 rounded-lg p-3">
-                <AlertTriangle className="h-6 w-6 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Ending in 3 Days</p>
-                <p className="text-3xl font-bold">{prescriptions.filter(endsSoon).length}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-blue-100 dark:bg-blue-900/30 rounded-lg p-3">
-                <RefreshCw className="h-6 w-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
-                <p className="text-3xl font-bold">{prescriptions.length}</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {prescriptions.length === 0 && (
-          <p className="text-sm text-muted-foreground">No prescriptions yet.</p>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {prescriptions.map((prescription) => {
-            return (
-              <div
-                key={prescription.id}
-                className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6"
-              >
-                <div className="flex justify-between items-center mb-4">
-                  <div>
-                    <h3 className="text-lg font-bold">{prescription.patientName}</h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      Prescribed by {prescription.doctorName}
-                    </p>
-                  </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {formatDateTime(prescription.createdAt)}
-                  </span>
-                </div>
-
-                <div className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                  <ul>
-                    {prescription.medications.map((medication, index) => (
-                      <li key={index}>
-                        {medication.name} {medication.dosage}, {medication.duration}
-                      </li>
-                    ))}
-                  </ul>
-                  {prescription.notes && <p className="mt-2 whitespace-pre-wrap">{prescription.notes}</p>}
-                </div>
-
-                <div className="flex gap-3 pt-4 border-t dark:border-gray-700">
-                  <button
-                    onClick={() => viewPDF(prescription)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm"
-                  >
-                    <Eye className="h-4 w-4" />
-                    View
-                  </button>
-
-                  <button
-                    onClick={() => downloadPDF(prescription.id)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg text-sm"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatsCard title="Active" value={prescriptions.filter(isActive).length} icon={<Pill className="h-5 w-5" />} />
+        <StatsCard title="Ending in 3 days" value={prescriptions.filter(endsSoon).length} icon={<AlertTriangle className="h-5 w-5" />} />
+        <StatsCard title="Total" value={prescriptions.length} icon={<RefreshCw className="h-5 w-5" />} />
       </div>
-    </>
+
+      {prescriptions.length > 0 && (
+        <SearchInput label="Search by medicine or doctor" value={search} onChange={setSearch} />
+      )}
+      {found.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {prescriptions.length === 0 ? 'No prescriptions yet.' : 'No prescriptions match.'}
+        </p>
+      )}
+
+      <ul className="grid gap-4 lg:grid-cols-2">
+        {found.map((prescription) => (
+          <li key={prescription.id}>
+            <Card className="flex h-full flex-col p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold">{prescription.patientName}</h2>
+                  <p className="text-sm text-muted-foreground">Prescribed by {prescription.doctorName}</p>
+                </div>
+                <span className="text-sm text-muted-foreground">{formatDate(prescription.createdAt)}</span>
+              </div>
+              <ul className="mt-4 space-y-1 text-sm">
+                {prescription.medications.map((medication, index) => (
+                  <li key={index}>{medication.name} {medication.dosage}, {medication.duration}</li>
+                ))}
+              </ul>
+              {prescription.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{prescription.notes}</p>}
+              <div className="mt-auto flex gap-3 pt-5">
+                <Button variant="outline" className="flex-1" onClick={() => view(prescription.id)}>
+                  <Eye className="mr-2 h-4 w-4" aria-hidden /> View
+                </Button>
+                <Button className="flex-1" onClick={() => download(prescription.id)}>
+                  <Download className="mr-2 h-4 w-4" aria-hidden /> Download
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

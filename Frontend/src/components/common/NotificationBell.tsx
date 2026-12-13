@@ -24,10 +24,15 @@ export function NotificationBell() {
         setIsOpen(false);
       }
     }
+    const handleEscape = (e: KeyboardEvent) => e.key === 'Escape' && setIsOpen(false);
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [isOpen]);
 
   const handleMarkAllRead = async (e: React.MouseEvent) => {
@@ -90,34 +95,33 @@ export function NotificationBell() {
     if (list.length === 0) return null;
     return (
       <div className="mb-4 last:mb-0">
-        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
           {title}
-        </h4>
+        </h3>
         <div className="space-y-1">
           {list.map(notif => (
             <div
               key={notif._id}
-              onClick={() => handleNotificationClick(notif)}
-              className={`p-3 rounded-lg flex items-start gap-3 cursor-pointer transition-colors hover:bg-muted/50 ${
+              className={`p-3 rounded-lg flex items-start gap-3 transition-colors hover:bg-muted/50 ${
                 !notif.isRead ? 'bg-primary/5' : ''
               }`}
             >
               <div className={`p-2 rounded-full flex-shrink-0 ${!notif.isRead ? 'bg-background shadow-sm' : 'bg-muted'}`}>
                 {getIcon(notif.type)}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-start mb-0.5">
-                  <p className={`text-sm ${expandedId === notif._id ? 'break-words' : 'truncate'} ${!notif.isRead ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
+              <button type="button" onClick={() => handleNotificationClick(notif)} className="flex-1 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+                <span className="flex justify-between items-start mb-0.5">
+                  <span className={`text-sm ${expandedId === notif._id ? 'break-words' : 'truncate'} ${!notif.isRead ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
                     {notif.title}
-                  </p>
-                  <span className="text-[10px] text-muted-foreground whitespace-nowrap ml-2">
+                  </span>
+                  <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
                     {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true })}
                   </span>
-                </div>
-                <p className={`text-xs ${expandedId === notif._id ? 'whitespace-pre-line break-words' : 'line-clamp-2'} ${!notif.isRead ? 'text-foreground/80' : 'text-muted-foreground'}`}>
+                </span>
+                <span className={`text-xs ${expandedId === notif._id ? 'block whitespace-pre-line break-words' : 'line-clamp-2'} ${!notif.isRead ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {notif.message}
-                </p>
-              </div>
+                </span>
+              </button>
               <div className="flex flex-col gap-2 items-end justify-start ml-2 h-full pt-1">
                 {!notif.isRead && (
                   <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
@@ -126,7 +130,7 @@ export function NotificationBell() {
                   type="button"
                   aria-label={`Delete notification: ${notif.title}`}
                   onClick={(e) => handleDelete(e, notif._id)}
-                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0 opacity-0 group-hover:opacity-100 md:opacity-100"
+                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -154,16 +158,16 @@ export function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-card border border-border rounded-xl shadow-lg z-50 overflow-hidden flex flex-col max-h-[85vh]">
+        <div className="fixed inset-x-4 top-16 z-50 flex max-h-[80dvh] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
           <div className="p-4 border-b border-border flex justify-between items-center bg-muted/20">
-            <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <h2 className="font-semibold text-foreground flex items-center gap-2">
               Notifications
               {unreadCount > 0 && (
                 <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full font-medium">
                   {unreadCount} new
                 </span>
               )}
-            </h3>
+            </h2>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
@@ -185,7 +189,7 @@ export function NotificationBell() {
               <div className="text-center py-8 text-muted-foreground flex flex-col items-center">
                 <BellRing className="w-8 h-8 text-muted-foreground/30 mb-3" />
                 <p className="text-sm font-medium">No notifications yet</p>
-                <p className="text-xs mt-1 text-muted-foreground/80">We'll let you know when something arrives</p>
+                <p className="text-xs mt-1 text-muted-foreground">We'll let you know when something arrives</p>
               </div>
             )}
           </div>

@@ -1,7 +1,5 @@
-import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { PatientLayout } from "../layouts/PatientLayout";
 import { StatsCard } from "@/components/shared/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
 import { QueueStatus } from "../components/QueueStatus";
@@ -9,14 +7,6 @@ import { ReminderItem } from "../components/ReminderItem";
 import { FamilyMemberCard } from "../components/FamilyMemberCard";
 import { Calendar, Pill, ReceiptIndianRupee, Clock, Bell } from "lucide-react";
 import { toast } from "sonner";
-import AppointmentsPage from "./AppointmentsPage";
-import PrescriptionsPage from "./PrescriptionsPage";
-import BillsPage from "./BillsPage";
-import QueuePage from "./QueuePage";
-import RemindersPage from "./RemindersPage";
-import FamilyPage from "./FamilyPage";
-import RecordsPage from "./RecordsPage";
-import ProfilePage from "./ProfilePage";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE, getFamily, getMyQueues, getPatientBills, getPrescriptions } from "@/utils/api";
 import type { FamilyMember, QueuePlace } from "@/utils/api";
@@ -58,8 +48,7 @@ const VISIT_LOCATIONS: Record<string, string> = { video: "Video call", phone: "P
 const greeting = (hour: number) =>
   hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
 
-// Dashboard content component
-function DashboardContent() {
+export default function DashboardPage() {
   const { user } = useAuth();
   const [unpaidTotal, setUnpaidTotal] = useState<number>();
   const [activeCount, setActiveCount] = useState<number>();
@@ -206,19 +195,13 @@ function DashboardContent() {
 
   return (
     <>
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Greeting Header */}
-        <div>
-          <h1 className="text-3xl font-bold">
-            {greeting(now.getHours())}, {user?.name} 👋
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Here's your health overview for today
-          </p>
-        </div>
+      <div className="space-y-6">
+        <p className="text-muted-foreground">
+          {greeting(now.getHours())}, {user?.name}. Here's your health overview for today.
+        </p>
 
         {/* Stats Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatsCard
             title="Unpaid Bills"
             value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
@@ -275,12 +258,12 @@ function DashboardContent() {
                     key={appointment.id}
                     className={`p-4 rounded-lg border ${
                       index === 0
-                        ? "border-green-500 bg-green-50 dark:bg-green-900/20 shadow-md"
+                        ? "border-primary bg-primary/5 shadow-md"
                         : "border-border"
                     }`}
                   >
                     {index === 0 ? (
-                      <span className="inline-flex mb-2 text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 font-medium">
+                      <span className="inline-flex mb-2 text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
                         Next Appointment
                       </span>
                     ) : null}
@@ -374,34 +357,3 @@ function DashboardContent() {
   );
 }
 
-// Main router wrapper component
-export default function PatientDashboardPage() {
-  const location = useLocation();
-  return (
-    <PatientLayout>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.25 }}
-        >
-          <Routes location={location} key={location.pathname}>
-            <Route path="/" element={<Navigate to="/patient/dashboard" replace />} />
-            <Route path="/dashboard" element={<DashboardContent />} />
-            <Route path="/appointments" element={<AppointmentsPage />} />
-            <Route path="/prescriptions" element={<PrescriptionsPage />} />
-            <Route path="/bills" element={<BillsPage />} />
-            <Route path="/queue" element={<QueuePage />} />
-            <Route path="/reminders" element={<RemindersPage />} />
-            <Route path="/family" element={<FamilyPage />} />
-            <Route path="/records" element={<RecordsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
-          </Routes>
-        </motion.div>
-      </AnimatePresence>
-    </PatientLayout>
-  );
-}

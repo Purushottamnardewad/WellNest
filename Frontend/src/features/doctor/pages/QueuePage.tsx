@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getPatientQueue, callNextPatient } from '@/utils/api';
 import type { QueueEntry } from '@/utils/api';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { cn } from '@/lib/utils';
 import { Loader2, PhoneCall } from 'lucide-react';
 import { toast } from 'sonner';
@@ -46,17 +47,13 @@ const QueuePage = () => {
   };
 
   if (queue === null && !error) {
-    return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
-    <div className="p-6 bg-background text-foreground min-h-screen">
+    <div>
       <Card className="bg-card text-card-foreground border-border">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <CardTitle>Today's Patient Queue</CardTitle>
           <Button onClick={handleCallNext} disabled={calling || (!current && !next)}>
             {calling ? (
@@ -88,15 +85,15 @@ const QueuePage = () => {
               <div
                 key={item.id}
                 className={cn(
-                  'flex items-center justify-between p-4 rounded-lg border-l-4 bg-muted',
-                  isCurrent ? 'border-green-600' : isNext ? 'border-orange-500' : 'border-border'
+                  'flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border-l-4 bg-muted',
+                  isCurrent ? 'border-primary' : isNext ? 'border-warning' : 'border-border'
                 )}
               >
                 <div className="flex items-center space-x-4">
                   <div
                     className={cn(
                       'w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm',
-                      isCurrent ? 'bg-green-600 text-white' : isNext ? 'bg-orange-500 text-white' : 'bg-background text-foreground'
+                      isCurrent ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground'
                     )}
                   >
                     {item.position}
@@ -113,10 +110,10 @@ const QueuePage = () => {
                   className={cn(
                     'px-3 py-1 rounded-full text-sm font-medium',
                     isCurrent
-                      ? 'bg-green-100 text-green-700'
+                      ? 'bg-success/10 text-success'
                       : isNext
-                        ? 'bg-orange-100 text-orange-700'
-                        : 'bg-background text-muted-foreground'
+                        ? 'bg-warning/10 text-warning'
+                        : 'bg-background text-foreground'
                   )}
                 >
                   {isCurrent ? 'With you now' : isNext ? 'Next' : 'Waiting'}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSlots } from '@/utils/api';
 import type { DaySlots } from '@/utils/api';
+import { SELECT_CLASS } from '@/components/ui/nativeSelect';
 import { cn } from '@/lib/utils';
 import { clinicDay } from '@/utils/clinicTime';
 
@@ -51,7 +52,7 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
             onDateChange(e.target.value);
             onTimeChange('');
           }}
-          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+          className={SELECT_CLASS}
         />
       </div>
 
@@ -65,7 +66,11 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
           <p className="text-sm text-muted-foreground">Loading times...</p>
         ) : noneFree ? (
           <p className="text-sm text-muted-foreground" role="status">
-            {day.onLeave ? 'The doctor is on leave that day.' : 'No free times that day.'} Please try another date.
+            {day.onLeave
+              ? 'The doctor is on leave that day.'
+              : day.dayOff
+                ? "The doctor doesn't work that day."
+                : 'No free times that day.'} Please try another date.
           </p>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -81,7 +86,7 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
                   time === slot.time
                     ? 'bg-primary border-primary text-primary-foreground'
                     : 'bg-background border-border text-foreground hover:bg-muted',
-                  !slot.available && 'opacity-40 line-through cursor-not-allowed hover:bg-background'
+                  !slot.available && 'border-dashed text-muted-foreground line-through cursor-not-allowed hover:bg-background'
                 )}
               >
                 {slot.time}

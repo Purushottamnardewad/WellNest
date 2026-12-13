@@ -9,7 +9,15 @@ export default defineConfig({
   // The app lives at purushottamnardewad.com/wellnest. Building into a folder of
   // the same name keeps every path identical on Vercel and on the domain.
   base: "/wellnest/",
-  build: { outDir: "dist/wellnest" },
+  build: {
+    outDir: "dist/wellnest",
+    rollupOptions: {
+      output: {
+        // Rarely changes, so browsers can keep it between releases
+        manualChunks: { react: ["react", "react-dom", "react-router-dom"] },
+      },
+    },
+  },
   plugins: [react()],
   resolve: {
     alias: {

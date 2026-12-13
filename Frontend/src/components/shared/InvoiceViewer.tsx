@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { generateInvoicePDF } from "@/utils/pdf";
 import { formatDate } from "@/utils/clinicTime";
 import { formatMoney } from "@/utils/money";
@@ -50,15 +51,14 @@ export default function InvoiceViewer({
   ];
   const totalAmount = Number(bill?.amount ?? bill?.totalAmount ?? 0);
   const status = normalizeStatus(bill?.status);
-  const statusLabel = status === "paid" ? "Paid" : "Unpaid";
   return (
     <div className={cn("rounded-xl border border-border bg-card p-5", className)}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">WellNest</h2>
+          <p className="text-2xl font-bold text-foreground">WellNest</p>
           <p className="text-sm text-muted-foreground">Healthcare Invoice</p>
         </div>
-        <div className="text-right text-sm text-muted-foreground">
+        <div className="min-w-0 break-all text-sm text-muted-foreground sm:text-right">
           <p>
             Invoice ID: <span className="font-medium text-foreground">{invoiceId}</span>
           </p>
@@ -106,32 +106,17 @@ export default function InvoiceViewer({
           <p className="text-base font-semibold text-foreground">Total Amount</p>
           <p className="text-xl font-bold text-foreground">{formatMoney(totalAmount)}</p>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Status:{" "}
-          <span
-            className={cn(
-              "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-              status === "paid"
-                ? "bg-green-100 text-green-700"
-                : "bg-yellow-100 text-yellow-700"
-            )}
-          >
-            {statusLabel}
-          </span>
-        </p>
+        <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+          Status:
+          <StatusBadge status={status} />
+        </div>
       </div>
 
       <div className="mt-4 flex justify-end gap-2">
         {onPay && status === "unpaid" && (
-          <button
-            type="button"
-            onClick={onPay}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Pay Now
-          </button>
+          <Button type="button" onClick={onPay}>Pay Now</Button>
         )}
-        <Button type="button" onClick={() => generateInvoicePDF(bill)}>
+        <Button type="button" variant="outline" onClick={() => generateInvoicePDF(bill)}>
           Download PDF
         </Button>
       </div>

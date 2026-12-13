@@ -13,13 +13,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import { createBill, getBills, getPatients, getProfile } from '@/utils/api';
 import { personKey, personLabel } from '@/utils/people';
 import type { PatientOfDoctor } from '@/utils/people';
 import { formatDateTime } from '@/utils/clinicTime';
 import { formatMoney } from '@/utils/money';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
@@ -70,6 +71,8 @@ const BillingPage = () => {
   const [doctorName, setDoctorName] = useState('');
   const [visitingCharges, setVisitingCharges] = useState(0);
   const [notes, setNotes] = useState('');
+  const [search, setSearch] = useState('');
+  const shown = bills.filter((bill) => matches(search, bill.patientName));
   const [items, setItems] = useState<BillItem[]>([
     { id: 'item-1', name: '', price: 0 },
   ]);
@@ -190,28 +193,19 @@ const BillingPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
     <>
-      <div className="p-6 bg-background text-foreground min-h-screen">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Billing & Invoices</h1>
-            <p className="text-sm text-muted-foreground">
-              View and manage patient invoices.
-            </p>
-          </div>
+      <div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <SearchInput label="Search by patient" value={search} onChange={setSearch} />
           <Button onClick={() => setIsDialogOpen(true)}>New Bill</Button>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-w-3xl overflow-y-auto bg-card text-card-foreground">
+          <DialogContent aria-describedby={undefined} className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>Create New Bill</DialogTitle>
             </DialogHeader>
@@ -356,7 +350,7 @@ const BillingPage = () => {
         </Dialog>
 
         <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
-          <DialogContent className="max-w-3xl overflow-y-auto bg-card text-card-foreground">
+          <DialogContent aria-describedby={undefined} className="max-w-3xl">
             <DialogHeader>
               <DialogTitle>Invoice Preview</DialogTitle>
             </DialogHeader>
@@ -377,14 +371,13 @@ const BillingPage = () => {
 
         <Card className="bg-card text-card-foreground border-border">
           <CardHeader>
-            <CardTitle>Invoice List</CardTitle>
+            <CardTitle>Invoices</CardTitle>
           </CardHeader>
 
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Invoice ID</TableHead>
                   <TableHead>Patient</TableHead>
                   <TableHead>Date / Time</TableHead>
                   <TableHead>Amount</TableHead>
@@ -394,20 +387,17 @@ const BillingPage = () => {
               </TableHeader>
 
               <TableBody>
-                {bills.map((bill) => {
+                {shown.map((bill) => {
                   const displayAmount = bill.totalAmount ?? bill.amount ?? 0;
                   const displayPatient = bill.patientName ?? bill.patient?.name ?? 'Unknown';
 
                   return (
                     <TableRow key={bill.id || bill._id} className="hover:bg-muted">
-                      <TableCell className="font-medium">{(bill.id || bill._id || '').toString().toUpperCase()}</TableCell>
-                      <TableCell>{displayPatient}</TableCell>
+                      <TableCell className="font-medium">{displayPatient}</TableCell>
                       <TableCell>{formatDateTime(bill.billedAt)}</TableCell>
                       <TableCell>{formatMoney(displayAmount)}</TableCell>
                       <TableCell>
-                        <Badge variant={(bill.status || '').toLowerCase() === 'paid' ? 'default' : 'destructive'}>
-                          {bill.status}
-                        </Badge>
+                        <StatusBadge status={(bill.status || '').toLowerCase()} />
                       </TableCell>
                       <TableCell>
                         <Button
@@ -419,7 +409,7 @@ const BillingPage = () => {
                             setIsInvoiceDialogOpen(true);
                           }}
                         >
-                          View Invoice
+                          View<span className="sr-only"> invoice for {displayPatient}</span>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -427,6 +417,9 @@ const BillingPage = () => {
                 })}
               </TableBody>
             </Table>
+            {shown.length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground">{bills.length === 0 ? 'No bills yet.' : 'No bills match.'}</p>
+            )}
           </CardContent>
         </Card>
       </div>

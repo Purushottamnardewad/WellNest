@@ -15,28 +15,28 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
 
-  --primary: 142.1 76.2% 36.3%;
-  --primary-foreground: 355.7 100% 97.3%;
+  --primary: 142 72% 27%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 40% 98%;
+  --secondary: 210 40% 96%;
   --secondary-foreground: 222.2 84% 4.9%;
 
-  --muted: 210 40% 98%;
-  --muted-foreground: 215.4 16.3% 46.9%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 19% 38%;
 
-  --accent: 210 40% 98%;
+  --accent: 210 40% 94%;
   --accent-foreground: 222.2 84% 4.9%;
 
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 72% 42%;
+  --destructive-foreground: 0 0% 100%;
 
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 142.1 76.2% 36.3%;
+  --ring: 142 72% 27%;
 
-  --success: 142 72% 29%;
-  --warning: 32 95% 38%;
-  --info: 221 83% 47%;
+  --success: 142 72% 26%;
+  --warning: 30 95% 29%;
+  --info: 221 83% 45%;
 
   --radius: 0.5rem;
 }
@@ -54,24 +54,24 @@
   --popover: 222.2 47% 15%;
   --popover-foreground: 210 40% 98%;
 
-  --primary: 142.1 70% 45%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 142 69% 50%;
+  --primary-foreground: 144 80% 6%;
 
   --secondary: 217 33% 20%;
   --secondary-foreground: 210 40% 98%;
 
   --muted: 217 33% 20%;
-  --muted-foreground: 215 20% 65%;
+  --muted-foreground: 215 24% 72%;
 
   --accent: 217 33% 20%;
   --accent-foreground: 210 40% 98%;
 
-  --destructive: 0 62% 35%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 90% 74%;
+  --destructive-foreground: 0 80% 10%;
 
   --border: 217 33% 25%;
   --input: 217 33% 25%;
-  --ring: 142.1 70% 45%;
+  --ring: 142 69% 50%;
 
   --success: 142 69% 58%;
   --warning: 43 96% 56%;
@@ -113,18 +113,13 @@ html, body, #root {
   background-color: hsl(var(--background));
 }
 
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) translateX(12px);
+/* Less movement for people who ask for it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) translateX(0);
-  }
-}
-
-.animate-slide-in {
-  animation: slide-in 220ms ease-out;
 }

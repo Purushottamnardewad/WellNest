@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime } from '@/utils/clinicTime';
 import { deleteAnnouncement, editAnnouncement, getAnnouncements, postAnnouncement } from '@/utils/moderatorApi';
 import type { Announcement, Audience } from '@/utils/moderatorApi';
+import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
 import { FilterSelect, ListArea, Pager } from '../components/ListTools';
 import { useFilters } from '../components/useFilters';
@@ -24,6 +26,7 @@ const audienceLabel = (audience: Audience) => AUDIENCES.find(({ value }) => valu
 const EMPTY = { title: '', message: '', audience: 'all' as Audience };
 
 const AnnouncementsPage = () => {
+  const confirm = useConfirm();
   const { filters, setPage } = useFilters({});
   const load = useCallback(() => getAnnouncements(filters), [filters]);
   const { data, error, loading, reload } = useLoad(load);
@@ -51,7 +54,7 @@ const AnnouncementsPage = () => {
       reset();
       await reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
     }
     setSaving(false);
   };
@@ -63,19 +66,24 @@ const AnnouncementsPage = () => {
   };
 
   const remove = async (announcement: Announcement) => {
-    if (!confirm(`Delete "${announcement.title}"? It will disappear from everyone's notifications.`)) return;
+    const sure = await confirm({
+      title: 'Delete this announcement?',
+      description: `"${announcement.title}" will disappear from everyone's notifications.`,
+      confirmLabel: 'Delete',
+    });
+    if (!sure) return;
     try {
       await deleteAnnouncement(announcement._id);
       toast.success('Announcement deleted');
       if (editingId === announcement._id) reset();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
     }
     await reload();
   };
 
   return (
-    <div className="p-6 grid gap-6 lg:grid-cols-3 items-start">
+    <div className="grid items-start gap-6 lg:grid-cols-3">
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">{editingId ? 'Edit announcement' : 'New announcement'}</CardTitle>

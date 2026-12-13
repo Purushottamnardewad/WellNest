@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { rescheduleAppointment } from '@/utils/api';
-import { appointmentDay, formatDay } from '@/utils/clinicTime';
+import { appointmentDay } from '@/utils/clinicTime';
 import { SlotPicker } from './SlotPicker';
 
 interface RescheduleFormProps {
-  appointment: { _id: string; doctorId: string; doctorName: string; date: string; time: string };
+  appointment: { _id: string; doctorId: string; date: string; time: string };
   onClose: () => void;
   onDone: () => void;
 }
@@ -36,18 +35,6 @@ export function RescheduleForm({ appointment, onClose, onDone }: RescheduleFormP
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Reschedule Appointment</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {appointment.doctorName}, currently {formatDay(appointmentDay(appointment))} at {appointment.time}
-          </p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="p-1 text-muted-foreground hover:text-foreground transition">
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
       <SlotPicker
         doctorId={appointment.doctorId}
         date={date}

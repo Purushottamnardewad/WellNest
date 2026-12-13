@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate } from '@/utils/clinicTime';
 import { getDoctorsForApproval, setDoctorApproval } from '@/utils/moderatorApi';
 import type { ApprovalStatus, DoctorForApproval } from '@/utils/moderatorApi';
+import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
 import { FilterTabs, ListArea } from '../components/ListTools';
 
@@ -16,27 +18,33 @@ const FILTERS: { value: ApprovalStatus; label: string }[] = [
 ];
 
 const ApprovalsPage = () => {
+  const confirm = useConfirm();
   const [filter, setFilter] = useState<ApprovalStatus>('pending');
   const [savingId, setSavingId] = useState<string | null>(null);
   const load = useCallback(() => getDoctorsForApproval(filter), [filter]);
   const { data: doctors, error, loading, reload } = useLoad(load);
 
   const decide = async (doctor: DoctorForApproval, status: 'approved' | 'rejected') => {
-    if (status === 'rejected' && !confirm(`Reject ${doctor.name}? They won't be able to log in.`)) return;
+    const sure = status === 'approved' || (await confirm({
+      title: `Reject ${doctor.name}?`,
+      description: "They won't be able to log in. We'll email them the decision.",
+      confirmLabel: 'Reject Doctor',
+    }));
+    if (!sure) return;
 
     setSavingId(doctor._id);
     try {
       await setDoctorApproval(doctor._id, status);
       toast.success(`${doctor.name} ${status}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
     }
     await reload();
     setSavingId(null);
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           Check each doctor's license before approving. Only approved doctors can log in or be booked.

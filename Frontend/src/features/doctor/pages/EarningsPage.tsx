@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getEarningsData } from '@/utils/api';
 import { generateEarningsPDF, exportToCSV } from '@/utils/pdf';
-import { formatMoney } from '@/utils/money';
+import { formatMoney, formatMoneyShort } from '@/utils/money';
 import { clinicDay } from '@/utils/clinicTime';
 import { useAuth } from '@/context/AuthContext';
-import { Loader2, TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet } from 'lucide-react';
+import { TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet } from 'lucide-react';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 
 const EarningsPage = () => {
@@ -24,11 +25,7 @@ const EarningsPage = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!earnings) {
@@ -45,7 +42,7 @@ const EarningsPage = () => {
 
   return (
     <>
-      <div className="p-6 space-y-6 bg-background text-foreground min-h-screen">
+      <div className="space-y-6">
 
         {/* STATS */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -53,11 +50,11 @@ const EarningsPage = () => {
           <Card className="bg-card text-card-foreground border-border">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Today's Earnings</CardTitle>
-              <TrendingUp className="w-5 h-5 text-green-500" />
+              <TrendingUp className="w-5 h-5 text-primary" />
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-bold">{formatMoney(earnings.today.value)}</p>
-              <p className={`text-sm ${earnings.today.change < 0 ? 'text-red-500' : 'text-green-500'}`}>
+              <p className={`text-sm ${earnings.today.change < 0 ? 'text-destructive' : 'text-success'}`}>
                 {earnings.today.change === null
                   ? 'Nothing earned yesterday to compare with'
                   : `${earnings.today.change > 0 ? '+' : ''}${earnings.today.change}% from yesterday`}
@@ -68,7 +65,7 @@ const EarningsPage = () => {
           <Card className="bg-card text-card-foreground border-border">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Monthly Earnings</CardTitle>
-              <Calendar className="w-5 h-5 text-blue-500" />
+              <Calendar className="w-5 h-5 text-primary" />
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-bold">{formatMoney(earnings.monthly.value)}</p>
@@ -81,7 +78,7 @@ const EarningsPage = () => {
           <Card className="bg-card text-card-foreground border-border">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Total Earnings</CardTitle>
-              <IndianRupee className="w-5 h-5 text-purple-500" />
+              <IndianRupee className="w-5 h-5 text-primary" />
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-bold">{formatMoney(earnings.total.value)}</p>
@@ -106,10 +103,16 @@ const EarningsPage = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={earnings?.trend || []}>
-                  <XAxis dataKey="name" stroke="#888" fontSize={12} />
-                  <YAxis stroke="#888" fontSize={12} width={80} tickFormatter={(value) => formatMoney(value)} />
-                  <Tooltip formatter={(value) => [formatMoney(Number(value)), 'Earned']} />
-                  <Bar dataKey="value" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                  <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={56} tickLine={false} axisLine={false} tickFormatter={formatMoneyShort} />
+                  <Tooltip
+                    cursor={{ fill: 'hsl(var(--muted))' }}
+                    contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                    labelStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                    formatter={(value) => [formatMoney(Number(value)), 'Earned']}
+                  />
+                  <Bar dataKey="value" fill="hsl(var(--primary))" maxBarSize={24} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -130,7 +133,7 @@ const EarningsPage = () => {
                 className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
               >
                 <div className="flex items-center space-x-3">
-                  <FileText className="w-8 h-8 text-red-500" />
+                  <FileText className="w-8 h-8 text-primary" />
                   <div>
                     <p className="font-medium text-left">Monthly Report (PDF)</p>
                     <p className="text-sm text-muted-foreground text-left">
@@ -147,7 +150,7 @@ const EarningsPage = () => {
                 className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
               >
                 <div className="flex items-center space-x-3">
-                  <FileSpreadsheet className="w-8 h-8 text-green-500" />
+                  <FileSpreadsheet className="w-8 h-8 text-primary" />
                   <div>
                     <p className="font-medium text-left">Recent Payments (CSV)</p>
                     <p className="text-sm text-muted-foreground text-left">

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { SELECT_CLASS } from '@/components/ui/nativeSelect';
 import { clinicDay } from '@/utils/clinicTime';
 
 export interface PersonDetails {
@@ -27,9 +28,6 @@ export const toPersonDetails = (saved: { [K in keyof PersonDetails]?: string | n
   bloodGroup: saved.bloodGroup ?? '',
   allergies: saved.allergies ?? '',
 });
-
-const SELECT_CLASS =
-  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring';
 
 interface PersonFieldsProps {
   value: PersonDetails;
@@ -106,5 +104,3 @@ export function PersonFields({ value, onChange, children }: PersonFieldsProps) {
     </div>
   );
 }
-
-export { SELECT_CLASS };

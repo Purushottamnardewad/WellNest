@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate } from '@/utils/clinicTime';
 import { getUsers, setUserActive } from '@/utils/moderatorApi';
 import type { ManagedUser } from '@/utils/moderatorApi';
+import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
 import { FilterSelect, FilterTabs, ListArea, Pager, SearchBox } from '../components/ListTools';
 import { useFilters } from '../components/useFilters';
@@ -24,6 +26,7 @@ const STATUSES = [
 const DOCTOR_STATUSES = [...STATUSES, { value: 'pending', label: 'Pending' }, { value: 'rejected', label: 'Rejected' }];
 
 const UsersPage = () => {
+  const confirm = useConfirm();
   const { filters, change, setPage } = useFilters({ role: 'patient', status: '', search: '' });
   const [savingId, setSavingId] = useState<string | null>(null);
   const load = useCallback(() => getUsers(filters), [filters]);
@@ -31,7 +34,12 @@ const UsersPage = () => {
 
   const toggle = async (user: ManagedUser) => {
     const suspending = user.status !== 'suspended';
-    if (suspending && !confirm(`Suspend ${user.name}? They will be logged out and won't be able to log in.`)) return;
+    const sure = !suspending || (await confirm({
+      title: `Suspend ${user.name}?`,
+      description: "They will be logged out and won't be able to log in.",
+      confirmLabel: 'Suspend Account',
+    }));
+    if (!sure) return;
 
     setSavingId(user.id);
     try {
@@ -44,14 +52,14 @@ const UsersPage = () => {
         );
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
     }
     await reload();
     setSavingId(null);
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <FilterTabs label="Role" options={ROLES} value={filters.role} onChange={(role) => change({ role, status: '' })} />
         <FilterSelect

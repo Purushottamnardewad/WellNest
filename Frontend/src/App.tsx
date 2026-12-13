@@ -1,144 +1,102 @@
-import { Route, Routes, Navigate, useLocation } from 'react-router-dom';
-import DashboardLayout from './components/layout/DashboardLayout';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { PublicOnly } from './components/auth/PublicOnly';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './features/doctor/pages/DashboardPage';
-import AppointmentsPage from './features/doctor/pages/AppointmentsPage';
-import PrescriptionsPage from './features/doctor/pages/PrescriptionsPage';
-import RecordsPage from './features/doctor/pages/RecordsPage';
-import QueuePage from './features/doctor/pages/QueuePage';
-import EarningsPage from './features/doctor/pages/EarningsPage';
-import LeavePage from './features/doctor/pages/LeavePage';
-import ReviewsPage from './features/doctor/pages/ReviewsPage';
-import SettingsPage from './features/doctor/pages/SettingsPage';
-import BillingPage from './features/doctor/pages/BillingPage';
-import { doctorNav, moderatorNav } from './components/layout/navigation';
-import OverviewPage from './features/moderator/pages/OverviewPage';
-import ApprovalsPage from './features/moderator/pages/ApprovalsPage';
-import UsersPage from './features/moderator/pages/UsersPage';
-import ModeratorAppointmentsPage from './features/moderator/pages/AppointmentsPage';
-import ModeratorLeavePage from './features/moderator/pages/LeavePage';
-import ModeratorBillingPage from './features/moderator/pages/BillingPage';
-import AnnouncementsPage from './features/moderator/pages/AnnouncementsPage';
-import ActivityPage from './features/moderator/pages/ActivityPage';
-import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
-import { useAuth } from './context/AuthContext';
+import DashboardLayout from './components/layout/DashboardLayout';
+import { doctorNav, moderatorNav, patientNav } from './components/layout/navigation';
+import type { NavItem } from './components/layout/navigation';
+import { ConfirmProvider } from './components/shared/ConfirmDialog';
+import { PageLoader } from './components/shared/PageLoader';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
-import { AnimatePresence } from 'framer-motion';
+import LoginPage from './pages/LoginPage';
 
-/**
- * A component dedicated to handling the root path redirection logic.
- * This isolates the useAuth hook call from the main App component body.
- */
-const RootRedirect = () => {
-  const { isAuthenticated, user } = useAuth();
-  const location = useLocation();
-  const isDev = import.meta.env.DEV;
-  
-  // In development mode, always show LoginPage at root for easy testing
-  if (isDev) {
-    return <LoginPage />;
-  }
-  
-  // Allow access to /login even when authenticated (for development testing)
-  if (location.pathname === '/login') {
-    return <LoginPage />;
-  }
-  
-  // If the user is authenticated, redirect based on their role
-  // Otherwise, redirect to the login page.
-  if (isAuthenticated && user?.role === 'doctor') {
-    return <Navigate to="/doctor/dashboard" replace />;
-  } else if (isAuthenticated && user?.role === 'moderator') {
-    return <Navigate to="/moderator" replace />;
-  } else if (isAuthenticated && user?.role === 'patient') {
-    return <Navigate to="/patient" replace />;
-  } else {
-    return <Navigate to="/login" replace />;
-  }
+// Each page is downloaded the first time it's opened
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+
+const patientPages = {
+  dashboard: lazy(() => import('./features/patient/pages/DashboardPage')),
+  doctors: lazy(() => import('./features/patient/pages/DoctorsPage')),
+  appointments: lazy(() => import('./features/patient/pages/AppointmentsPage')),
+  prescriptions: lazy(() => import('./features/patient/pages/PrescriptionsPage')),
+  records: lazy(() => import('./features/patient/pages/RecordsPage')),
+  bills: lazy(() => import('./features/patient/pages/BillsPage')),
+  queue: lazy(() => import('./features/patient/pages/QueuePage')),
+  reminders: lazy(() => import('./features/patient/pages/RemindersPage')),
+  family: lazy(() => import('./features/patient/pages/FamilyPage')),
+  profile: lazy(() => import('./features/patient/pages/ProfilePage')),
 };
 
-function App() {
-  const location = useLocation();
+const doctorPages = {
+  dashboard: lazy(() => import('./features/doctor/pages/DashboardPage')),
+  appointments: lazy(() => import('./features/doctor/pages/AppointmentsPage')),
+  queue: lazy(() => import('./features/doctor/pages/QueuePage')),
+  prescriptions: lazy(() => import('./features/doctor/pages/PrescriptionsPage')),
+  records: lazy(() => import('./features/doctor/pages/RecordsPage')),
+  billing: lazy(() => import('./features/doctor/pages/BillingPage')),
+  earnings: lazy(() => import('./features/doctor/pages/EarningsPage')),
+  leave: lazy(() => import('./features/doctor/pages/LeavePage')),
+  reviews: lazy(() => import('./features/doctor/pages/ReviewsPage')),
+  settings: lazy(() => import('./features/doctor/pages/SettingsPage')),
+};
 
-  const isDoctorRoute = location.pathname.startsWith('/doctor');
-  const isPatientRoute = location.pathname.startsWith('/patient');
-  
-  let routeKey = location.pathname;
-  if (isDoctorRoute) routeKey = 'doctor-portal';
-  else if (isPatientRoute) routeKey = 'patient-portal';
-  else if (location.pathname.startsWith('/moderator')) routeKey = 'moderator-portal';
+const moderatorPages = {
+  overview: lazy(() => import('./features/moderator/pages/OverviewPage')),
+  approvals: lazy(() => import('./features/moderator/pages/ApprovalsPage')),
+  users: lazy(() => import('./features/moderator/pages/UsersPage')),
+  appointments: lazy(() => import('./features/moderator/pages/AppointmentsPage')),
+  leave: lazy(() => import('./features/moderator/pages/LeavePage')),
+  billing: lazy(() => import('./features/moderator/pages/BillingPage')),
+  announcements: lazy(() => import('./features/moderator/pages/AnnouncementsPage')),
+  activity: lazy(() => import('./features/moderator/pages/ActivityPage')),
+};
 
-  return (
-    <AuthProvider>
+const portal = (
+  role: 'patient' | 'doctor' | 'moderator',
+  name: string,
+  nav: NavItem[],
+  pages: Record<string, React.ComponentType>
+) => (
+  <Route
+    path={`/${role}`}
+    element={
+      <ProtectedRoute role={role}>
+        <DashboardLayout portal={name} nav={nav} />
+      </ProtectedRoute>
+    }
+  >
+    {Object.entries(pages).map(([path, Page]) => (
+      <Route key={path} path={path} element={<Page />} />
+    ))}
+    {/* The first page in the menu */}
+    <Route index element={<Navigate to={nav[0].to} replace />} />
+    <Route path="*" element={<Navigate to={nav[0].to} replace />} />
+  </Route>
+);
+
+const App = () => (
+  <AuthProvider>
     <NotificationProvider>
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={routeKey}>
-          {/* Public Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+      <ConfirmProvider>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
+            <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-          {/* Protected Doctor Routes with Layout */}
-          <Route 
-            element={
-              <ProtectedRoute role="doctor">
-                <DashboardLayout portal="Doctor Portal" nav={doctorNav} />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/doctor/dashboard" element={<DashboardPage />} />
-            <Route path="/doctor/appointments" element={<AppointmentsPage />} />
-            <Route path="/doctor/prescriptions" element={<PrescriptionsPage />} />
-            <Route path="/doctor/records" element={<RecordsPage />} />
-            <Route path="/doctor/queue" element={<QueuePage />} />
-            <Route path="/doctor/billing" element={<BillingPage />} />
-            <Route path="/doctor/earnings" element={<EarningsPage />} />
-            <Route path="/doctor/leave" element={<LeavePage />} />
-            <Route path="/doctor/reviews" element={<ReviewsPage />} />
-            <Route path="/doctor/settings" element={<SettingsPage />} />
-          </Route>
+            {portal('patient', 'Patient Portal', patientNav, patientPages)}
+            {portal('doctor', 'Doctor Portal', doctorNav, doctorPages)}
+            {portal('moderator', 'Moderator Portal', moderatorNav, moderatorPages)}
 
-          {/* Protected Moderator Routes */}
-          <Route
-            element={
-              <ProtectedRoute role="moderator">
-                <DashboardLayout portal="Moderator Portal" nav={moderatorNav} />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/moderator/overview" element={<OverviewPage />} />
-            <Route path="/moderator/approvals" element={<ApprovalsPage />} />
-            <Route path="/moderator/users" element={<UsersPage />} />
-            <Route path="/moderator/appointments" element={<ModeratorAppointmentsPage />} />
-            <Route path="/moderator/leave" element={<ModeratorLeavePage />} />
-            <Route path="/moderator/billing" element={<ModeratorBillingPage />} />
-            <Route path="/moderator/announcements" element={<AnnouncementsPage />} />
-            <Route path="/moderator/activity" element={<ActivityPage />} />
-            <Route path="/moderator/*" element={<Navigate to="/moderator/overview" replace />} />
-          </Route>
-
-          {/* Protected Patient Routes */}
-          <Route 
-            path="/patient/*" 
-            element={
-              <ProtectedRoute role="patient">
-                <PatientDashboardPage />
-              </ProtectedRoute>
-            } 
-          />
-
-          {/* Root Path Redirect Logic is now handled by the RootRedirect component */}
-          <Route path="/" element={<RootRedirect />} />
-
-          {/* Catch-all route for any other path */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AnimatePresence>
+            <Route path="*" element={<PublicOnly />} />
+          </Routes>
+        </Suspense>
+      </ConfirmProvider>
     </NotificationProvider>
-    </AuthProvider>
-  );
-}
+  </AuthProvider>
+);
 
 export default App;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { cn } from '@/lib/utils';
 import { getMyQueues } from '@/utils/api';
 import type { QueuePlace } from '@/utils/api';
@@ -38,12 +39,9 @@ export default function QueuePage() {
   }, [load]);
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Queue Status</h1>
-          <p className="text-muted-foreground mt-1">Your place in line for today's confirmed appointments</p>
-        </div>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">Your place in line for today's confirmed appointments.</p>
         <button
           type="button"
           onClick={load}
@@ -58,9 +56,7 @@ export default function QueuePage() {
       {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}
 
       {queues === null && !error && (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       )}
 
       {queues?.length === 0 && (
@@ -80,18 +76,18 @@ export default function QueuePage() {
           <div
             key={queue.appointmentId}
             className={cn(
-              'bg-card border rounded-xl shadow-sm p-6 flex items-center gap-6',
+              'bg-card border rounded-xl shadow-sm p-4 flex items-center gap-4 sm:p-6 sm:gap-6',
               queue.isLive ? 'border-primary' : 'border-border'
             )}
           >
             <div
               className={cn(
-                'rounded-2xl p-6 min-w-[110px] flex flex-col items-center text-white',
-                queue.isLive ? 'bg-green-600' : queue.position === 1 ? 'bg-orange-500' : 'bg-teal-600'
+                'flex min-w-20 flex-col items-center rounded-2xl p-4 sm:min-w-28 sm:p-6',
+                queue.isLive ? 'bg-primary text-primary-foreground' : 'bg-muted'
               )}
             >
               <span className="text-3xl font-bold">{queue.isLive ? 'Now' : `#${queue.position}`}</span>
-              <span className="text-sm text-white/90">of {queue.total}</span>
+              <span className="text-sm">of {queue.total}</span>
             </div>
 
             <div className="min-w-0">

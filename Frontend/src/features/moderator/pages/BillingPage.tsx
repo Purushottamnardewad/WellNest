@@ -25,9 +25,9 @@ const BillingPage = () => {
   const { data, error, loading } = useLoad(load);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       {data && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <StatsCard
             title={`Paid, ${bills(data.totals.paid.count)}`}
             value={formatMoney(data.totals.paid.amount)}
