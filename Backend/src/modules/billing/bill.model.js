@@ -22,6 +22,7 @@ const BillSchema = new mongoose.Schema(
 			required: true,
 			index: true,
 		},
+		familyMemberId: { type: mongoose.Schema.Types.ObjectId, ref: "FamilyMember", default: null },
 		patientName: { type: String, required: true, trim: true },
 		doctorName: { type: String, required: true, trim: true },
 		visitingCharges: { type: Number, default: 0, min: 0 },

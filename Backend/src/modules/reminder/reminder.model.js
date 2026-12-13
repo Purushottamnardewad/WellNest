@@ -12,6 +12,10 @@ const MedicationReminderSchema = new mongoose.Schema(
       ref: 'Prescription',
       required: true,
     },
+    // Set when the medicine is for a family member, not the account holder
+    familyMemberName: {
+      type: String,
+    },
     medicineName: {
       type: String,
       required: true,

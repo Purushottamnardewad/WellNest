@@ -12,10 +12,14 @@ const medicationSchema = z.object({
     .max(12, "Too many reminder times")
     .default([]),
   remindersEnabled: z.boolean().default(false),
+}).refine((medication) => !medication.remindersEnabled || medication.reminderTimes.length > 0, {
+  path: ["reminderTimes"],
+  message: "Choose how often to send reminders, or turn them off",
 });
 
 const createPrescriptionSchema = z.object({
   patientId: objectId("Patient"),
+  familyMemberId: objectId("Family member").nullish(),
   medications: z.array(medicationSchema).min(1, "Add at least one medicine").max(30, "Too many medicines"),
   notes: z.string().trim().max(2000, "Notes are too long").default(""),
 });

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Appointment = require("./appointment.model");
 const Leave = require("../leave/leave.model");
 const notificationService = require("../notification/notification.service");
+const { findPerson, findPeople } = require("../users/person.service");
 const {
   SLOTS, clinicDay, appointmentDayRange, appointmentDay, toInstant, byTime, formatDay,
 } = require("../../utils/clinicTime");
@@ -70,6 +71,9 @@ const rejectDuplicates = async (write) => {
 };
 
 const book = async ({ patient, doctor, details }) => {
+  const person = await findPerson(patient.id, details.familyMemberId);
+  if (!person) throw fail(404, "Family member not found");
+
   await assertBookable(doctor._id, details.date, details.time);
 
   const appointment = await rejectDuplicates(() =>
@@ -81,11 +85,14 @@ const book = async ({ patient, doctor, details }) => {
       doctor: doctor._id,
       doctorName: doctor.name,
       specialty: doctor.specialty,
+      familyMemberId: person.familyMemberId,
+      bookedForName: person.familyMemberId ? person.name : undefined,
+      relation: person.relation ?? "Self",
       holdsSlot: true,
     })
   );
 
-  notifyDoctor(appointment, "New Appointment", `${details.bookedForName || patient.name} booked an appointment for ${describe(appointment)}.`);
+  notifyDoctor(appointment, "New Appointment", `${person.name} booked an appointment for ${describe(appointment)}.`);
   return appointment;
 };
 
@@ -168,6 +175,17 @@ const changeStatusByDoctor = async (id, doctorId, status) => {
   return updated;
 };
 
+/** The doctor's findings, added during or after the visit. */
+const saveVisitNotes = async (id, doctorId, notes) => {
+  const appointment = await Appointment.findOne({ _id: id, doctorId });
+  if (!appointment) throw fail(404, "Appointment not found");
+  if (!["ongoing", "completed"].includes(appointment.status)) {
+    throw fail(409, "Notes can be added once the visit has started");
+  }
+  appointment.set(notes);
+  return appointment.save();
+};
+
 /** Today's approved and ongoing appointments for a doctor, in time order. */
 const getQueue = async (doctorId, day = clinicDay()) => {
   const appointments = await Appointment.find({
@@ -229,16 +247,24 @@ const getPatientQueues = async (patientId) => {
     .sort((a, b) => b.isLive - a.isLive || byTime(a, b));
 };
 
-// A doctor's patients are those whose appointment they have accepted
+// A doctor's patients are the people whose appointment they have accepted.
+// Treating a child doesn't open the parent's records, or the other way round.
 const ACCEPTED = ["approved", "ongoing", "completed"];
 
-const hasPatient = async (doctorId, patientId) =>
-  mongoose.isObjectIdOrHexString(patientId) &&
-  Boolean(await Appointment.exists({ doctorId, patientId, status: { $in: ACCEPTED } }));
+const hasPatient = async (doctorId, patientId, familyMemberId = null) =>
+  mongoose.isObjectIdOrHexString(String(patientId)) &&
+  Boolean(
+    await Appointment.exists({
+      doctorId,
+      patientId,
+      familyMemberId: familyMemberId || null,
+      status: { $in: ACCEPTED },
+    })
+  );
 
-/** Patient ids with the day of their last completed visit. */
-const getPatientsOf = (doctorId) =>
-  Appointment.aggregate([
+/** Everyone the doctor treats, with the day of their last completed visit. */
+const getPatientsOf = async (doctorId) => {
+  const rows = await Appointment.aggregate([
     {
       $match: {
         doctorId: new mongoose.Types.ObjectId(String(doctorId)),
@@ -247,11 +273,15 @@ const getPatientsOf = (doctorId) =>
     },
     {
       $group: {
-        _id: "$patientId",
+        _id: { patientId: "$patientId", familyMemberId: { $ifNull: ["$familyMemberId", null] } },
         lastVisit: { $max: { $cond: [{ $eq: ["$status", "completed"] }, "$date", null] } },
       },
     },
   ]);
+
+  const people = await findPeople(rows.map(({ _id, lastVisit }) => ({ ..._id, lastVisit })));
+  return people.sort((a, b) => a.name.localeCompare(b.name));
+};
 
 const notifyDoctor = (appointment, title, message) =>
   notificationService.notifyUser({
@@ -289,5 +319,5 @@ const notifyPatientOfStatus = (appointment) => {
 
 module.exports = {
   getSlots, book, cancelByPatient, rescheduleByPatient, changeStatusByDoctor,
-  getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf,
+  getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf, saveVisitNotes,
 };

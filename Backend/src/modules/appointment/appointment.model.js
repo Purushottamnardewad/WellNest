@@ -4,6 +4,8 @@ const AppointmentSchema = new mongoose.Schema(
   {
     patientId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     bookedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    // Null when the account holder is the patient
+    familyMemberId: { type: mongoose.Schema.Types.ObjectId, ref: "FamilyMember", default: null },
     bookedForName: { type: String },
     relation: { type: String },
     doctorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -15,6 +17,9 @@ const AppointmentSchema = new mongoose.Schema(
     date: { type: Date, required: true },
     time: { type: String, required: true },
     reason: { type: String },
+    // Written by the doctor, and visible to the patient
+    diagnosis: { type: String },
+    visitNotes: { type: String },
     status: {
       type: String,
       enum: ["pending", "approved", "ongoing", "completed", "rejected", "cancelled"],

@@ -3,6 +3,7 @@ const User = require("../users/user.model");
 const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 const appointmentService = require("../appointment/appointment.service");
+const { getRatings, getDoctorReviews } = require("../reviews/review.service");
 const {
   TIME_ZONE, clinicDay, addDays, startOfDay, dayRange, appointmentDayRange,
 } = require("../../utils/clinicTime");
@@ -10,18 +11,24 @@ const {
 const initialsOf = (name) =>
   name.trim().split(/\s+/).map((word) => word[0]?.toUpperCase() ?? "").join("").slice(0, 2) || "U";
 
-const getDoctorProfile = (doctorId) => User.findById(doctorId).select("-__v");
+const getPatients = (doctorId) => appointmentService.getPatientsOf(doctorId);
 
-const getPatients = async (doctorId) => {
-  const visits = await appointmentService.getPatientsOf(doctorId);
-  const lastVisits = new Map(visits.map(({ _id, lastVisit }) => [String(_id), lastVisit]));
-
-  const patients = await User.find({ _id: { $in: visits.map((visit) => visit._id) }, role: "patient" })
-    .select("_id name email")
+/** Doctors who can be booked, with what helps a patient choose. */
+const getDirectory = async () => {
+  const doctors = await User.find({
+    role: "doctor",
+    approvalStatus: "approved",
+    isActive: { $ne: false },
+  })
+    .select("name specialty qualifications experienceYears consultationFee bio")
     .sort({ name: 1 })
     .lean();
 
-  return patients.map((patient) => ({ ...patient, lastVisit: lastVisits.get(String(patient._id)) }));
+  const ratings = await getRatings(doctors.map((doctor) => doctor._id));
+  return doctors.map((doctor) => ({
+    ...doctor,
+    rating: ratings.get(String(doctor._id)) ?? { average: 0, total: 0 },
+  }));
 };
 
 // Counted on the day the money arrived, not the day the bill was written.
@@ -140,11 +147,8 @@ const getDoctorEarnings = async (doctorId) => {
   };
 };
 
-// Reviews arrive in phase 3
-const getDoctorReviews = async () => ({ average: 0, total: 0, comments: [] });
-
 module.exports = {
-  getDoctorProfile,
+  getDirectory,
   getPatients,
   getDoctorStats,
   getDoctorQueue,

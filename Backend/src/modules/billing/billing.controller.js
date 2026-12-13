@@ -1,14 +1,16 @@
 const Bill = require("./bill.model");
-const { findPatient } = require("../users/user.service");
+const { findPerson } = require("../users/person.service");
 const { hasPatient } = require("../appointment/appointment.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
 
 const createBill = async (req, res, next) => {
 	try {
-		const { patientId, patientName, visitingCharges, items, notes } = req.body;
+		const { patientId, familyMemberId, visitingCharges, items, notes } = req.body;
 
-		const patient = (await hasPatient(req.user.id, patientId)) && (await findPatient(patientId));
+		const patient =
+			(await hasPatient(req.user.id, patientId, familyMemberId)) &&
+			(await findPerson(patientId, familyMemberId, { includeRemoved: true }));
 		if (!patient) {
 			return sendError(res, 404, "Patient not found");
 		}
@@ -19,9 +21,10 @@ const createBill = async (req, res, next) => {
 		}
 
 		const bill = await Bill.create({
-			patientId: patient._id,
+			patientId: patient.patientId,
+			familyMemberId: patient.familyMemberId,
 			doctorId: req.user.id,
-			patientName: patientName || patient.name,
+			patientName: patient.name,
 			doctorName: req.user.name,
 			visitingCharges,
 			items,
@@ -31,9 +34,9 @@ const createBill = async (req, res, next) => {
 		});
 
 		notificationService.notifyUser({
-			userId: patient._id,
+			userId: patient.patientId,
 			title: "New Bill Generated",
-			message: `Your consultation bill of ₹${totalAmount} is ready.`,
+			message: `${patient.familyMemberId ? `${patient.name}'s` : "Your"} consultation bill of ₹${totalAmount} is ready.`,
 			type: "billing",
 			entityType: "bill",
 			entityId: bill._id,

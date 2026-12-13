@@ -4,6 +4,7 @@ const { sendError } = require("../utils/response");
 const errorHandler = (err, req, res, next) => {
   // Bad ids and malformed JSON are the caller's mistake, not a crash
   if (err.name === "CastError") return sendError(res, 400, `Invalid ${err.path === "_id" ? "id" : err.path}`);
+  if (err.type === "entity.too.large") return sendError(res, 413, "That is too large. Files can be up to 5 MB.");
   if (err.type === "entity.parse.failed") return sendError(res, 400, "Invalid JSON");
 
   if (err.name === "ValidationError") {
