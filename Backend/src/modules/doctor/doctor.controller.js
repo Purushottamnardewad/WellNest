@@ -3,7 +3,7 @@ const doctorService = require("./doctor.service");
 
 const getAllDoctors = async (req, res, next) => {
   try {
-    const doctors = await doctorService.getDirectory();
+    const doctors = await doctorService.getDirectory(req.user);
     return sendSuccess(res, 200, "Doctors fetched successfully", doctors);
   } catch (err) {
     next(err);

@@ -21,6 +21,7 @@ const createBill = async (req, res, next) => {
 		}
 
 		const bill = await Bill.create({
+			demoId: req.user.demoId,
 			patientId: patient.patientId,
 			familyMemberId: patient.familyMemberId,
 			doctorId: req.user.id,

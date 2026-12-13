@@ -8,7 +8,7 @@ const notificationService = require("../notification/notification.service");
 const DUMMY_HASH = bcrypt.hashSync("no-such-user", 10);
 
 const notifyModeratorsOfDoctor = async (doctor) => {
-  const moderators = await User.find({ role: "moderator" }).select("_id");
+  const moderators = await User.find({ role: "moderator", demoId: null }).select("_id");
   await Promise.all(
     moderators.map((moderator) =>
       notificationService.notifyUser({
@@ -101,6 +101,7 @@ const getCurrentUser = async (req, res, next) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      isDemo: Boolean(user.demoId),
     });
   } catch (err) {
     return next(err);

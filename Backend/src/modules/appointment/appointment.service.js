@@ -4,6 +4,7 @@ const Leave = require("../leave/leave.model");
 const User = require("../users/user.model");
 const email = require("../email/email.service");
 const notificationService = require("../notification/notification.service");
+const { inClinicOf } = require("../../utils/clinic");
 const { findPerson, findPeople } = require("../users/person.service");
 const {
   clinicDay, appointmentDayRange, appointmentDay, toInstant, byTime, formatDay, slotsOn,
@@ -87,6 +88,7 @@ const book = async ({ patient, doctor, details }) => {
   const appointment = await rejectDuplicates(() =>
     Appointment.create({
       ...details,
+      demoId: patient.demoId,
       patientId: patient.id,
       bookedBy: patient.id,
       doctorId: doctor._id,
@@ -155,8 +157,8 @@ const rescheduleByPatient = async (id, patient, { date, time }) => {
 };
 
 /** The clinic calling off a visit, for example when a doctor goes on leave. */
-const cancelByModerator = async (id, reason) => {
-  const appointment = await Appointment.findById(id).populate("patientId", "name");
+const cancelByModerator = async (id, moderator, reason) => {
+  const appointment = await Appointment.findOne({ _id: id, ...inClinicOf(moderator) }).populate("patientId", "name");
   if (!appointment) throw fail(404, "Appointment not found");
   if (!PATIENT_CAN_CHANGE.includes(appointment.status)) {
     throw fail(409, `This appointment is already ${appointment.status}`);

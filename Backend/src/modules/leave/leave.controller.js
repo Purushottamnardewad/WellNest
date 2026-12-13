@@ -1,6 +1,7 @@
 const Leave = require("./leave.model");
 const User = require("../users/user.model");
 const Appointment = require("../appointment/appointment.model");
+const { inClinicOf, roleRoom } = require("../../utils/clinic");
 const { record } = require("../moderator/activity.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
@@ -25,7 +26,7 @@ const withBooked = async (leave) => ({ ...leave.toObject(), bookedAppointments: 
 
 const getLeaveRequests = async (req, res, next) => {
   try {
-    const query = {};
+    const query = inClinicOf(req.user);
     if (req.user.role === "doctor") {
       query.doctorId = req.user.id;
     } else if (req.query.doctorId) {
@@ -48,13 +49,14 @@ const createLeaveRequest = async (req, res, next) => {
   try {
     const leave = await Leave.create({
       ...req.body,
+      demoId: req.user.demoId,
       doctorId: req.user.id,
       doctorName: req.user.name,
     });
 
-    if (io) io.to("role:moderator").emit("leave:new", leave);
+    if (io) io.to(roleRoom("moderator", req.user)).emit("leave:new", leave);
 
-    const moderators = await User.find({ role: "moderator" }).select("_id");
+    const moderators = await User.find({ role: "moderator", ...inClinicOf(req.user) }).select("_id");
     moderators.forEach((moderator) => {
       notificationService.notifyUser({
         userId: moderator._id,
@@ -80,19 +82,19 @@ const updateLeaveStatus = async (req, res, next) => {
 
     // Only while it is pending, so two moderators can't decide differently
     const leave = await Leave.findOneAndUpdate(
-      { _id: req.params.id, status: "Pending" },
+      { _id: req.params.id, status: "Pending", ...inClinicOf(req.user) },
       { $set: { status, ...(status === "Rejected" && { rejectionReason }) } },
       { returnDocument: "after" }
     );
     if (!leave) {
-      const decided = await Leave.findById(req.params.id);
+      const decided = await Leave.findOne({ _id: req.params.id, ...inClinicOf(req.user) });
       return decided
         ? sendError(res, 409, `This request was already ${decided.status.toLowerCase()}`)
         : sendError(res, 404, "Leave request not found");
     }
 
     if (io) {
-      io.to([leave.doctorId.toString(), "role:moderator"]).emit("leave:update", leave);
+      io.to([leave.doctorId.toString(), roleRoom("moderator", req.user)]).emit("leave:update", leave);
     }
 
     const approved = status === "Approved";

@@ -9,6 +9,8 @@ const ACTIONS = [
 // What moderators did. Entries are only ever added: there is no edit or delete.
 const ActivitySchema = new mongoose.Schema(
   {
+    // Set on everything that belongs to a demo, see utils/clinic.js
+    demoId: { type: mongoose.Schema.Types.ObjectId, ref: "Demo", index: true },
     moderatorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     // Copied, so the entry still makes sense if the account changes later
     moderatorName: { type: String, required: true },

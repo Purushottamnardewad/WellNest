@@ -17,8 +17,8 @@ const countByDay = (field, timezone, amount) => ({
   },
 });
 
-/** Totals for the last `days` days, today included. */
-const getReport = async (days) => {
+/** Totals for the last `days` days, today included. `clinic` limits them to one clinic. */
+const getReport = async (days, clinic) => {
   const today = clinicDay();
   const from = addDays(today, 1 - days);
   const visitDates = { $gte: appointmentDayRange(from).$gte, $lt: appointmentDayRange(today).$lt };
@@ -30,36 +30,36 @@ const getReport = async (days) => {
     patients, doctors, pendingDoctors, pendingLeaves,
     statuses, visitsByDay, moneyByDay, [unpaid], busiest, reviews,
   ] = await Promise.all([
-    User.countDocuments({ role: "patient", ...ACTIVE }),
-    User.countDocuments({ role: "doctor", approvalStatus: "approved", ...ACTIVE }),
+    User.countDocuments({ role: "patient", ...clinic, ...ACTIVE }),
+    User.countDocuments({ role: "doctor", approvalStatus: "approved", ...clinic, ...ACTIVE }),
     // Doctors saved before approval existed have no status in the database yet
-    User.countDocuments({ role: "doctor", approvalStatus: { $nin: ["approved", "rejected"] } }),
-    Leave.countDocuments({ status: "Pending" }),
+    User.countDocuments({ role: "doctor", approvalStatus: { $nin: ["approved", "rejected"] }, ...clinic }),
+    Leave.countDocuments({ status: "Pending", ...clinic }),
     Appointment.aggregate([
-      { $match: { date: visitDates } },
+      { $match: { ...clinic, date: visitDates } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
     Appointment.aggregate([
-      { $match: { date: visitDates, status: { $nin: notHeld } } },
+      { $match: { ...clinic, date: visitDates, status: { $nin: notHeld } } },
       countByDay("$date", "UTC", 1),
     ]),
     Bill.aggregate([
-      ...paidBills(),
+      ...paidBills(clinic),
       { $match: { earnedAt: moments } },
       countByDay("$earnedAt", TIME_ZONE, "$totalAmount"),
     ]),
     // Everything still owed, however old the bill is
     Bill.aggregate([
-      { $match: { status: "unpaid" } },
+      { $match: { ...clinic, status: "unpaid" } },
       { $group: { _id: null, amount: { $sum: "$totalAmount" }, count: { $sum: 1 } } },
     ]),
     Appointment.aggregate([
-      { $match: { date: visitDates, status: "completed" } },
+      { $match: { ...clinic, date: visitDates, status: "completed" } },
       { $group: { _id: "$doctorId", name: { $last: "$doctorName" }, completed: { $sum: 1 } } },
       { $sort: { completed: -1, name: 1 } },
       { $limit: 5 },
     ]),
-    Review.find({ createdAt: moments }).sort({ createdAt: -1 }).limit(5).populate("doctorId", "name"),
+    Review.find({ ...clinic, createdAt: moments }).sort({ createdAt: -1 }).limit(5).populate("doctorId", "name"),
   ]);
 
   const ratings = await getRatings(busiest.map((doctor) => doctor._id));

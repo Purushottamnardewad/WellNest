@@ -53,6 +53,9 @@ const service = {
 
   /** Sends a template from templates.js to a user, for example ("passwordChanged", user). */
   async send(template, user, details = {}) {
+    // Their addresses are made up
+    if (user.demoId) return;
+
     const content = templates[template]({ ...details, name: user.name, appUrl });
     const message = { to: user, subject: content.subject, html: toHtml(content), text: toText(content) };
 
