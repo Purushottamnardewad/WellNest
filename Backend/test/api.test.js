@@ -30,6 +30,7 @@ const Notification = require("../src/modules/notification/notification.model");
 const Reminder = require("../src/modules/reminder/reminder.model");
 const Leave = require("../src/modules/leave/leave.model");
 const Review = require("../src/modules/reviews/review.model");
+const Activity = require("../src/modules/moderator/activity.model");
 const { SLOTS, clinicDay, addDays, startOfDay, toInstant, ageOn } = require("../src/utils/clinicTime");
 const { generateToken } = require("../src/utils/jwt");
 
@@ -199,6 +200,17 @@ describe("access by role", () => {
     ["PATCH", `/api/doctor/appointments/${id}`, [D]],
     ["GET", "/api/moderator/doctors", [M]],
     ["PATCH", `/api/moderator/doctors/${id}/approval`, [M]],
+    ["GET", "/api/moderator/reports", [M]],
+    ["GET", "/api/moderator/users", [M]],
+    ["PATCH", `/api/moderator/users/${id}/status`, [M]],
+    ["GET", "/api/moderator/appointments", [M]],
+    ["PATCH", `/api/moderator/appointments/${id}/cancel`, [M]],
+    ["GET", "/api/moderator/bills", [M]],
+    ["GET", "/api/moderator/announcements", [M]],
+    ["POST", "/api/moderator/announcements", [M]],
+    ["PUT", `/api/moderator/announcements/${id}`, [M]],
+    ["DELETE", `/api/moderator/announcements/${id}`, [M]],
+    ["GET", "/api/moderator/activity", [M]],
     ["GET", "/api/leave", [D, M]],
     ["POST", "/api/leave", [D]],
     ["PUT", `/api/leave/${id}`, [M]],
@@ -564,6 +576,28 @@ describe("leave", () => {
     assert.equal((await call("PUT", `/api/leave/${made._id}`, users.moderator, { status: "Maybe" })).status, 422);
     const res = await call("PUT", `/api/leave/${made._id}`, users.moderator, { status: "Approved" });
     assert.equal(res.data.status, "Approved");
+
+    // Another moderator can't overturn it by accident
+    const late = await call("PUT", `/api/leave/${made._id}`, users.moderator, { status: "Rejected" });
+    assert.equal(late.status, 409);
+    assert.match(late.json.message, /already approved/);
+  });
+
+  test("the moderator sees how many visits are already booked on those days", async () => {
+    await addUser("traveller", { role: "doctor", approvalStatus: "approved" });
+    const day = addDays(clinicDay(), 80);
+    const book = (date, fields) => addAppointment(users.traveller, users.patient, { date, ...fields });
+    await Promise.all([
+      book(day, { time: "09:00 AM" }),
+      book(addDays(day, 1), { time: "09:00 AM", status: "pending" }),
+      book(day, { time: "09:30 AM", status: "cancelled" }),
+      book(addDays(day, 2), { time: "09:00 AM" }),
+    ]);
+    const made = await create("/api/leave", users.traveller, { startDate: day, endDate: addDays(day, 1), reason: "Trip" });
+
+    const find = async (as) => (await call("GET", "/api/leave", as)).data.find((leave) => leave._id === made._id);
+    assert.equal((await find(users.moderator)).bookedAppointments, 2);
+    assert.equal("bookedAppointments" in (await find(users.traveller)), false);
   });
 
   test("the end can't be before the start", async () => {
@@ -1149,5 +1183,218 @@ describe("reviews", () => {
     assert.deepEqual(listed.rating, { average: 4.5, total: 2 });
     const mine = (await call("GET", "/api/appointments", users.patient)).data.find((a) => a._id === String(first._id));
     assert.equal(mine.myRating, 5);
+  });
+});
+
+describe("moderator: users", () => {
+  const list = async (query) => (await call("GET", `/api/moderator/users?${new URLSearchParams(query)}`, users.moderator));
+  const setActive = (id, isActive) => call("PATCH", `/api/moderator/users/${id}/status`, users.moderator, { isActive });
+
+  test("suspending locks the account out straight away, reactivating lets it back", async () => {
+    await addUser("sam", { role: "patient" });
+    await addAppointment(users.doctor, users.sam, { date: addDays(clinicDay(), 90) });
+    await addAppointment(users.doctor, users.sam, { date: addDays(clinicDay(), -3), time: "05:00 PM" });
+
+    const res = await setActive(users.sam.id, false);
+    assert.equal(res.data.status, "suspended");
+    assert.equal(res.data.upcomingAppointments, 1);
+    assert.equal((await call("GET", "/api/auth/me", users.sam)).status, 401);
+    assert.equal((await setActive(users.sam.id, false)).status, 409);
+    assert.deepEqual((await list({ role: "patient", status: "suspended", search: "sam@" })).data.items.map((u) => u.name), ["sam name"]);
+
+    assert.equal((await setActive(users.sam.id, true)).data.status, "active");
+    assert.equal((await call("GET", "/api/auth/me", users.sam)).status, 200);
+  });
+
+  test("a suspended doctor can't be booked", async () => {
+    await addUser("busy", { role: "doctor", approvalStatus: "approved" });
+    await setActive(users.busy.id, false);
+    assert.equal((await call("POST", "/api/appointments", users.patient, booking({ doctorId: users.busy.id }))).status, 404);
+  });
+
+  test("moderators can't be suspended or listed here", async () => {
+    assert.equal((await setActive(users.moderator.id, false)).status, 404);
+    assert.equal((await list({ role: "moderator" })).status, 422);
+  });
+
+  test("status and search filters", async () => {
+    await addUser("waiting", { role: "doctor" });
+    await addUser("refused", { role: "doctor", approvalStatus: "rejected" });
+    for (const [key, status] of [["waiting", "pending"], ["refused", "rejected"], ["doctor", "active"]]) {
+      const { data } = await list({ role: "doctor", status, search: users[key].email.toUpperCase() });
+      assert.ok(data.items.some((u) => u.email === users[key].email));
+      assert.ok(data.items.every((u) => u.status === status));
+    }
+    assert.equal((await list({ role: "patient", status: "pending" })).data.total, 0);
+    // Symbols are text, not a pattern
+    assert.equal((await list({ role: "patient", search: ".*" })).data.total, 0);
+    assert.equal((await list({ role: "patient", search: "(" })).status, 200);
+    assert.equal(JSON.stringify(await list({ role: "patient" })).includes("password"), false);
+  });
+
+  test("pages don't repeat or skip anyone", async () => {
+    await User.insertMany(Array.from({ length: 45 }, (_, i) => ({ name: `Pager ${i}`, email: `pager${i}@test.local`, password: "x" })));
+    const seen = [];
+    for (const page of [1, 2, 3]) {
+      const { data } = await list({ role: "patient", search: "pager", page });
+      assert.equal(data.total, 45);
+      assert.equal(data.pages, 3);
+      seen.push(...data.items.map((u) => u.email));
+    }
+    assert.equal(new Set(seen).size, 45);
+    assert.equal((await list({ role: "patient", page: 0 })).status, 422);
+    assert.equal((await list({ role: "patient", page: "x" })).status, 422);
+  });
+});
+
+describe("moderator: appointments and bills", () => {
+  const list = async (query) => (await call("GET", `/api/moderator/appointments?${new URLSearchParams(query)}`, users.moderator)).data;
+
+  test("sorted by time of day, with no medical details", async () => {
+    await addUser("oversight", { role: "doctor", approvalStatus: "approved" });
+    const day = addDays(clinicDay(), 100);
+    const times = ["01:00 PM", "09:00 AM", "12:00 PM", "10:30 AM"];
+    await Promise.all(times.map((time) => addAppointment(users.oversight, users.patient, { date: day, time, reason: "Private", diagnosis: "Private" })));
+
+    const data = await list({ doctorId: users.oversight.id, from: day, to: day });
+    assert.deepEqual(data.items.map((a) => a.time), ["09:00 AM", "10:30 AM", "12:00 PM", "01:00 PM"]);
+    assert.equal(JSON.stringify(data).includes("Private"), false);
+    assert.equal((await list({ doctorId: users.oversight.id, to: addDays(day, -1) })).total, 0);
+    assert.equal((await list({ doctorId: users.oversight.id, search: users.patient.email })).total, 4);
+    assert.equal((await list({ doctorId: users.oversight.id, search: "nobody" })).total, 0);
+  });
+
+  test("cancelling frees the slot and tells both sides why", async () => {
+    const slot = freeSlot();
+    const { _id } = await create("/api/appointments", users.patient, booking(slot));
+    const cancel = (body) => call("PATCH", `/api/moderator/appointments/${_id}/cancel`, users.moderator, body);
+
+    assert.equal((await cancel({})).status, 422, "a reason is required");
+    assert.equal((await cancel({ reason: "Doctor is unwell" })).status, 200);
+    assert.equal((await cancel({ reason: "Again" })).status, 409);
+
+    for (const who of [users.patient, users.doctor]) {
+      const note = await eventually(() => Notification.findOne({ userId: who.id, entityId: _id, title: "Appointment Cancelled" }));
+      assert.match(note.message, /Doctor is unwell/);
+    }
+    const mine = (await call("GET", "/api/appointments", users.patient)).data.find((a) => a._id === _id);
+    assert.equal(mine.cancelReason, "Doctor is unwell");
+    await create("/api/appointments", users.other, booking(slot));
+  });
+
+  test("finished visits can't be cancelled", async () => {
+    const { _id } = await addAppointment(users.doctor, users.patient, { date: "2025-03-01", status: "completed" });
+    const res = await call("PATCH", `/api/moderator/appointments/${_id}/cancel`, users.moderator, { reason: "x" });
+    assert.equal(res.status, 409);
+  });
+
+  test("bills show amounts but not what they were for", async () => {
+    await addUser("payer", { role: "patient", name: "Zed Payer" });
+    await addAppointment(users.doctor, users.payer, { date: "2025-03-02", status: "completed" });
+    await create("/api/billing", users.doctor, bill(users.payer, { notes: "Secret note" }));
+
+    const { data } = await call("GET", "/api/moderator/bills?search=zed&status=unpaid", users.moderator);
+    assert.equal(data.total, 1);
+    assert.equal(data.items[0].totalAmount, 500);
+    assert.equal(/X-ray|Secret/.test(JSON.stringify(data)), false);
+
+    const unpaid = await Bill.find({ status: "unpaid" });
+    assert.deepEqual(data.totals.unpaid, { count: unpaid.length, amount: unpaid.reduce((sum, b) => sum + b.totalAmount, 0) });
+  });
+});
+
+describe("moderator: announcements", () => {
+  const inbox = async (who) =>
+    (await call("GET", "/api/notifications?limit=100", who)).data.notifications.filter((n) => n.type === "announcement");
+
+  test("only the chosen audience gets it, and edits and deletes follow", async () => {
+    await addUser("lockedOut", { role: "doctor", approvalStatus: "approved", isActive: false });
+    const socket = connectSocket(base, { auth: { token: users.doctor.token }, transports: ["websocket"], reconnection: false, forceNew: true });
+    await once(socket, "connect");
+    const refreshed = once(socket, "notification:refresh");
+
+    const made = await create("/api/moderator/announcements", users.moderator, { title: "Holiday", message: "Closed Friday", audience: "doctors" });
+    await refreshed;
+    socket.close();
+
+    assert.deepEqual((await inbox(users.doctor)).map((n) => n.message), ["Closed Friday"]);
+    assert.equal((await inbox(users.patient)).length, 0);
+    assert.equal(await Notification.countDocuments({ userId: users.lockedOut.id }), 0);
+    assert.equal(made.recipients, await Notification.countDocuments({ entityId: made._id }));
+
+    const path = `/api/moderator/announcements/${made._id}`;
+    assert.equal((await call("PUT", path, users.moderator, { title: "Holiday", message: "Closed Monday", audience: "all" })).data.audience, "doctors");
+    assert.equal((await inbox(users.doctor))[0].message, "Closed Monday");
+    assert.equal((await call("DELETE", path, users.moderator)).status, 200);
+    assert.equal((await inbox(users.doctor)).length, 0);
+    assert.equal((await call("DELETE", path, users.moderator)).status, 404);
+  });
+
+  test("reaches doctors and patients, but not moderators", async () => {
+    await create("/api/moderator/announcements", users.moderator, { title: "Hello", message: "All", audience: "all" });
+    assert.equal((await inbox(users.doctor)).length, 1);
+    assert.equal((await inbox(users.patient)).length, 1);
+    assert.equal((await inbox(users.moderator)).length, 0);
+  });
+
+  test("refuses bad input", async () => {
+    for (const change of [{ title: " " }, { message: "x".repeat(1001) }, { audience: "nobody" }]) {
+      const res = await call("POST", "/api/moderator/announcements", users.moderator, { title: "t", message: "m", audience: "all", ...change });
+      assert.equal(res.status, 422, JSON.stringify(change));
+    }
+  });
+});
+
+describe("moderator: reports and activity", () => {
+  const report = async (days) => (await call("GET", `/api/moderator/reports?days=${days}`, users.moderator)).data;
+
+  test("totals come from the database, for the chosen days only", async () => {
+    const today = clinicDay();
+    const [before, monthBefore] = [await report(7), await report(30)];
+    await addUser("star", { role: "doctor", approvalStatus: "approved" });
+    const visit = (daysAgo, status, time) => addAppointment(users.star, users.patient, { date: addDays(today, -daysAgo), status, time });
+    await Promise.all([
+      visit(0, "completed", "09:00 AM"), visit(6, "completed", "09:00 AM"), visit(7, "completed", "09:00 AM"),
+      visit(1, "cancelled", "09:00 AM"),
+    ]);
+    const paid = (at) => Bill.create({
+      patientId: users.patient.id, doctorId: users.star.id, patientName: "p", doctorName: "d", totalAmount: 100, status: "paid", paidAt: at,
+    });
+    // First and last moments of the first day, in Indian time
+    await paid(startOfDay(addDays(today, -6)));
+    await paid(new Date(startOfDay(addDays(today, -6)).getTime() - 1));
+
+    const [week, month] = [await report(7), await report(30)];
+    assert.equal(week.appointments.total - before.appointments.total, 2);
+    assert.equal(month.appointments.total - monthBefore.appointments.total, 3);
+    assert.equal(week.revenue.total - before.revenue.total, 100);
+    assert.equal(month.revenue.total - monthBefore.revenue.total, 200);
+    assert.equal(week.people.doctors - before.people.doctors, 1);
+
+    assert.equal(week.appointments.byDay.length, 7);
+    assert.equal(week.appointments.byDay.at(-1).day, today);
+    assert.equal(week.revenue.byDay[0].value - before.revenue.byDay[0].value, 100);
+    const cancelled = (r) => r.appointments.byStatus.find((s) => s.status === "cancelled").count;
+    assert.equal(cancelled(week) - cancelled(before), 1);
+    assert.equal(month.topDoctors.find((d) => d.id === users.star.id)?.completed, 3);
+  });
+
+  test("only whole, sensible ranges", async () => {
+    assert.equal((await call("GET", "/api/moderator/reports?days=9999", users.moderator)).status, 422);
+    assert.equal((await call("GET", "/api/moderator/reports", users.moderator)).data.appointments.byDay.length, 30);
+  });
+
+  test("every moderator action is logged with who did it", async () => {
+    const actions = await Activity.distinct("action");
+    assert.deepEqual([...Activity.ACTIONS].filter((action) => !actions.includes(action)), ["leave_rejected"]);
+
+    const { _id } = await create("/api/leave", users.doctor, { startDate: "2031-01-01", endDate: "2031-01-02", reason: "x" });
+    await call("PUT", `/api/leave/${_id}`, users.moderator, { status: "Rejected", rejectionReason: "Short staffed" });
+
+    const { data } = await call("GET", "/api/moderator/activity?action=leave_rejected", users.moderator);
+    assert.equal(data.total, 1);
+    assert.equal(data.items[0].moderatorName, users.moderator.name);
+    assert.match(data.items[0].details, /1 Jan 2031 to 2 Jan 2031\. Reason: Short staffed/);
+    assert.equal((await call("GET", `/api/moderator/activity?moderatorId=${MISSING_ID}`, users.moderator)).data.total, 0);
   });
 });
