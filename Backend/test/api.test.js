@@ -24,6 +24,8 @@ const app = require("../src/app");
 const { initSocket } = require("../src/config/socket");
 const razorpay = require("../src/modules/payments/razorpay.client");
 const emailService = require("../src/modules/email/email.service");
+const { startDemo, removeExpiredDemos } = require("../src/modules/demo/demo.service");
+const Demo = require("../src/modules/demo/demo.model");
 const { sendDueReminders } = require("../src/modules/appointment/appointment.reminders");
 const User = require("../src/modules/users/user.model");
 const Bill = require("../src/modules/billing/bill.model");
@@ -167,6 +169,9 @@ after(async () => {
   await mongoose.disconnect();
 });
 
+let accessTable;
+const publicRoutes = ["register", "login", "forgot-password", "reset-password"].map((path) => `POST /api/auth/${path}`).concat("POST /api/demo");
+
 describe("access by role", () => {
   const P = "patient";
   const D = "doctor";
@@ -245,6 +250,8 @@ describe("access by role", () => {
     ["PATCH", `/api/reminders/${id}/status`, [P]],
   ];
 
+  accessTable = routes;
+
   for (const [method, path, allowed] of routes) {
     test(`${method} ${path.replace(id, ":id")}`, async () => {
       const body = method === "GET" ? undefined : {};
@@ -274,11 +281,32 @@ describe("access by role", () => {
         }
       }
     }
-    const public_ = ["register", "login", "forgot-password", "reset-password"].map((path) => `POST /api/auth/${path}`);
     const covered = new Set(routes.map(([m, p]) => `${m} ${p.replace(id, ":id")}`));
     const sameRouter = `POST /api/${mounts.billing[1]}`; // same router as /api/billing
-    const missing = found.filter((r) => !covered.has(r) && !public_.includes(r) && r !== sameRouter);
+    const missing = found.filter((r) => !covered.has(r) && !publicRoutes.includes(r) && r !== sameRouter);
     assert.deepEqual(missing, []);
+  });
+});
+
+describe("API docs", () => {
+  test("list every route, and say who may call it", async () => {
+    const { paths } = await (await fetch(`${base}/api/docs.json`)).json();
+    const documented = Object.entries(paths).flatMap(([path, methods]) =>
+      Object.entries(methods).map(([method, operation]) => [`${method.toUpperCase()} ${path.replaceAll("{id}", ":id")}`, operation["x-roles"]])
+    );
+    const open = documented.filter(([, roles]) => roles === null).map(([route]) => route);
+    // /api/bills is a second name for /api/billing
+    const real = accessTable.filter(([, path]) => path !== "/api/bills").map(([method, path, roles]) => [`${method} ${path.replace(MISSING_ID, ":id")}`, roles]);
+    const sorted = (list) => [...list].sort(([x], [y]) => x.localeCompare(y));
+
+    assert.deepEqual(sorted(documented.filter(([, roles]) => roles)), sorted(real));
+    assert.deepEqual(open.sort(), publicRoutes.sort());
+  });
+
+  test("the page opens", async () => {
+    const res = await fetch(`${base}/api/docs/`);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /WellNest API/);
   });
 });
 
@@ -1581,5 +1609,152 @@ describe("emails", () => {
     assert.ok(await remindedAt());
     await call("PATCH", `/api/appointments/${_id}/reschedule`, users.unlucky, { date: addDays(day, 1), time: "10:00 AM" });
     assert.equal(await remindedAt(), null);
+  });
+});
+
+describe("demos", () => {
+  // Counts everything saved, by collection
+  const census = async () => {
+    const entries = Object.values(mongoose.connection.collections).map(async (c) => [c.name, await c.countDocuments()]);
+    return Object.fromEntries(await Promise.all(entries));
+  };
+  const get = async (path, as) => {
+    const res = await call("GET", path, as);
+    assert.equal(res.status, 200, `${path}: ${JSON.stringify(res.json)}`);
+    return res.data;
+  };
+  const start = async () => (await startDemo()).logins;
+  let a;
+  let b;
+
+  test("a visitor gets a working clinic with every role", async () => {
+    const res = await call("POST", "/api/demo");
+    assert.equal(res.status, 201);
+    a = res.data.logins;
+    b = await start();
+
+    assert.equal((await get("/api/auth/me", a.patient)).isDemo, true);
+    assert.equal((await get("/api/auth/me", users.patient)).isDemo, false);
+    for (const [role, paths] of Object.entries({
+      patient: ["/api/doctor/all", "/api/appointments", "/api/prescriptions", "/api/patient/bills", "/api/family", "/api/reminders"],
+      doctor: ["/api/doctor/patients", "/api/doctor/appointments", "/api/doctor/queue", "/api/billing", "/api/prescriptions", "/api/leave"],
+    })) {
+      for (const path of paths) assert.ok((await get(path, a[role])).length > 0, `${role} ${path} is empty`);
+    }
+    const report = await get("/api/moderator/reports", a.moderator);
+    assert.ok(report.appointments.total > 20 && report.revenue.total > 0 && report.topDoctors.length > 0 && report.reviews.length > 0);
+    assert.deepEqual(report.waiting, { doctors: 1, leaves: 1 });
+    assert.equal((await get("/api/patient/queue", a.patient)).queues[0].position, 4 - 1);
+    // Something left for the visitor to try
+    assert.equal((await get("/api/patient/bills", a.patient)).filter(({ status }) => status === "unpaid").length, 1);
+    assert.equal((await get("/api/appointments", a.patient)).filter(({ status, myRating }) => status === "completed" && !myRating).length, 1);
+    const { documents } = await get(`/api/records?patientId=${a.patient.user.id}`, a.patient);
+    assert.equal((await call("GET", `/api/records/documents/${documents[0].id}/file`, a.doctor)).type, "application/pdf");
+  });
+
+  test("demos and the real clinic never see each other", async () => {
+    const outsiders = [["the other demo", b], ["the real clinic", { patient: users.patient, doctor: users.doctor, moderator: users.moderator }]];
+    const ids = new Set((await User.find({ demoId: (await User.findById(a.patient.user.id)).demoId })).map((user) => String(user._id)));
+    const [visit] = (await get("/api/moderator/appointments?status=pending", a.moderator)).items;
+    const [leave] = (await get("/api/leave", a.moderator)).filter(({ status }) => status === "Pending");
+    const [post] = (await get("/api/moderator/announcements", a.moderator)).items;
+    const pending = (await get("/api/moderator/doctors?status=pending", a.moderator))[0];
+
+    for (const [name, them] of outsiders) {
+      // Nothing of demo A shows up in their lists
+      for (const [role, path] of [
+        ["patient", "/api/doctor/all"], ["moderator", "/api/moderator/doctors"], ["moderator", "/api/moderator/users?role=doctor"],
+        ["moderator", "/api/moderator/users?role=patient&search=example.com"], ["moderator", "/api/moderator/appointments?search=Ravi"],
+        ["moderator", "/api/moderator/bills"], ["moderator", "/api/moderator/announcements"], ["moderator", "/api/moderator/activity"],
+        ["moderator", "/api/moderator/reports"], ["moderator", "/api/leave"],
+      ]) {
+        const text = JSON.stringify(await get(path, them[role]));
+        for (const id of [...ids, visit.id, leave._id, post._id]) assert.equal(text.includes(id), false, `${name}: ${path}`);
+      }
+      // And they can't change or book anything in it, even knowing the ids
+      for (const [role, method, path, body] of [
+        ["patient", "POST", "/api/appointments", booking({ doctorId: a.doctor.user.id })],
+        ["patient", "GET", `/api/appointments/slots?doctorId=${a.doctor.user.id}&date=${tomorrow()}`],
+        ["moderator", "PATCH", `/api/moderator/users/${a.patient.user.id}/status`, { isActive: false }],
+        ["moderator", "PATCH", `/api/moderator/doctors/${pending._id}/approval`, { status: "approved" }],
+        ["moderator", "PATCH", `/api/moderator/appointments/${visit.id}/cancel`, { reason: "x" }],
+        ["moderator", "PUT", `/api/leave/${leave._id}`, { status: "Approved" }],
+        ["moderator", "PUT", `/api/moderator/announcements/${post._id}`, { title: "x", message: "x" }],
+        ["moderator", "DELETE", `/api/moderator/announcements/${post._id}`],
+        ["doctor", "GET", `/api/records?patientId=${a.patient.user.id}`],
+      ]) {
+        assert.equal((await call(method, path, them[role], body)).status, 404, `${name}: ${method} ${path}`);
+      }
+    }
+    // The other way round as well
+    const realDoctors = JSON.stringify(await get("/api/doctor/all", a.patient));
+    assert.equal(realDoctors.includes(users.doctor.id), false);
+    assert.equal((await call("POST", "/api/appointments", a.patient, booking())).status, 404);
+    assert.equal((await call("PATCH", `/api/moderator/users/${users.patient.id}/status`, a.moderator, { isActive: false })).status, 404);
+  });
+
+  test("announcements, sign-ups and live updates stay in their own clinic", async () => {
+    const posted = await create("/api/moderator/announcements", a.moderator, { title: "Demo only", message: "x", audience: "all" });
+    const reached = await Notification.distinct("userId", { entityId: posted._id });
+    const outside = await User.countDocuments({ _id: { $in: reached }, demoId: { $ne: (await User.findById(a.patient.user.id)).demoId } });
+    assert.ok(reached.length > 0);
+    assert.equal(outside, 0);
+
+    const listen = async (as) => {
+      const socket = connectSocket(base, { auth: { token: as.token }, transports: ["websocket"], reconnection: false, forceNew: true });
+      await once(socket, "connect");
+      socket.heard = [];
+      socket.on("leave:new", (leave) => socket.heard.push(leave));
+      return socket;
+    };
+    const sockets = [await listen(a.moderator), await listen(b.moderator), await listen(users.moderator)];
+    await create("/api/leave", a.doctor, { startDate: addDays(clinicDay(), 30), endDate: addDays(clinicDay(), 30), reason: "x" });
+    await eventually(() => sockets[0].heard.length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.deepEqual(sockets.slice(1).map((socket) => socket.heard.length), [0, 0]);
+    sockets.forEach((socket) => socket.close());
+
+    const { status } = await call("POST", "/api/auth/register", null, {
+      name: "Real Doctor", email: "real.doctor@test.local", password: PASSWORD, role: "doctor", specialty: "ENT", licenseNumber: "MH-1",
+    });
+    assert.equal(status, 201);
+    const real = await User.findOne({ email: "real.doctor@test.local" });
+    await eventually(() => Notification.exists({ userId: users.moderator.id, entityId: real._id }));
+    assert.equal(await Notification.exists({ userId: a.moderator.user.id, entityId: real._id }), null);
+  });
+
+  test("nothing is emailed, and there is no password to use or change", async () => {
+    outbox.length = 0;
+    const [visit] = (await get("/api/moderator/appointments?status=approved", a.moderator)).items;
+    await call("PATCH", `/api/moderator/appointments/${visit.id}/cancel`, a.moderator, { reason: "Test" });
+    await call("POST", "/api/auth/forgot-password", null, { email: a.patient.user.email });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(outbox.length, 0);
+
+    assert.equal((await call("POST", "/api/auth/login", null, { email: a.patient.user.email, password: "demo" })).status, 401);
+    assert.equal((await call("PUT", "/api/auth/password", a.doctor, { currentPassword: "demo", password: PASSWORD })).status, 403);
+  });
+
+  test("everything in it is deleted after a day, and nothing else", async () => {
+    await Demo.updateMany({}, { expiresAt: new Date(0) });
+    await removeExpiredDemos();
+    const before = await census();
+
+    const logins = await start();
+    assert.notDeepEqual(await census(), before);
+    await removeExpiredDemos();
+    assert.equal((await call("GET", "/api/auth/me", logins.patient)).status, 200, "still running");
+
+    await Demo.updateMany({}, { expiresAt: new Date(0) });
+    await removeExpiredDemos();
+    assert.deepEqual(await census(), before);
+    assert.equal((await call("GET", "/api/auth/me", logins.patient)).status, 401);
+    assert.equal((await call("GET", "/api/auth/me", users.patient)).status, 200);
+  });
+
+  test("nobody can make them endlessly", async () => {
+    let last;
+    for (let i = 0; i < 10; i += 1) last = await call("POST", "/api/demo");
+    assert.equal(last.status, 429);
   });
 });
