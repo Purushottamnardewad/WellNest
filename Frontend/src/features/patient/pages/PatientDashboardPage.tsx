@@ -2,12 +2,12 @@ import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { PatientLayout } from "../layouts/PatientLayout";
-import { StatsCard } from "../components/StatsCard";
+import { StatsCard } from "@/components/shared/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
 import { QueueStatus } from "../components/QueueStatus";
 import { ReminderItem } from "../components/ReminderItem";
 import { FamilyMemberCard } from "../components/FamilyMemberCard";
-import { Calendar, Pill, Receipt, Clock, Bell } from "lucide-react";
+import { Calendar, Pill, ReceiptIndianRupee, Clock, Bell } from "lucide-react";
 import { toast } from "sonner";
 import AppointmentsPage from "./AppointmentsPage";
 import PrescriptionsPage from "./PrescriptionsPage";
@@ -222,7 +222,7 @@ function DashboardContent() {
           <StatsCard
             title="Unpaid Bills"
             value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
-            icon={<Receipt className="h-5 w-5" />}
+            icon={<ReceiptIndianRupee className="h-5 w-5" />}
             variant="warning"
           />
           <StatsCard

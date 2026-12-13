@@ -21,6 +21,7 @@ interface Appointment {
   time: string;
   status: string;
   reason?: string;
+  cancelReason?: string;
   myRating?: number | null;
 }
 
@@ -299,6 +300,11 @@ export default function AppointmentsPage() {
                         {formatDay(appointmentDay(appointment))} at {appointment.time}
                         {appointment.bookedForName && ` • For ${appointment.bookedForName}`}
                       </p>
+                      {appointment.cancelReason && (
+                        <p className="text-sm text-muted-foreground mt-1 break-words">
+                          Cancelled by the clinic: {appointment.cancelReason}
+                        </p>
+                      )}
                     </div>
                   </div>
 

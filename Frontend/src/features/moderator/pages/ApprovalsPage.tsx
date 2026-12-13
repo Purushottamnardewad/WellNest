@@ -1,0 +1,91 @@
+import { useCallback, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate } from '@/utils/clinicTime';
+import { getDoctorsForApproval, setDoctorApproval } from '@/utils/moderatorApi';
+import type { ApprovalStatus, DoctorForApproval } from '@/utils/moderatorApi';
+import { useLoad } from '@/utils/useLoad';
+import { FilterTabs, ListArea } from '../components/ListTools';
+
+const FILTERS: { value: ApprovalStatus; label: string }[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+];
+
+const ApprovalsPage = () => {
+  const [filter, setFilter] = useState<ApprovalStatus>('pending');
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const load = useCallback(() => getDoctorsForApproval(filter), [filter]);
+  const { data: doctors, error, loading, reload } = useLoad(load);
+
+  const decide = async (doctor: DoctorForApproval, status: 'approved' | 'rejected') => {
+    if (status === 'rejected' && !confirm(`Reject ${doctor.name}? They won't be able to log in.`)) return;
+
+    setSavingId(doctor._id);
+    try {
+      await setDoctorApproval(doctor._id, status);
+      toast.success(`${doctor.name} ${status}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    }
+    await reload();
+    setSavingId(null);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">
+          Check each doctor's license before approving. Only approved doctors can log in or be booked.
+        </p>
+        <FilterTabs label="Approval status" options={FILTERS} value={filter} onChange={setFilter} />
+      </div>
+
+      <Card>
+        <ListArea loading={loading} error={error} hasData={Boolean(doctors)} isEmpty={doctors?.length === 0} empty={`No ${filter} doctors.`}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Doctor</TableHead>
+                <TableHead>Specialty</TableHead>
+                <TableHead>License number</TableHead>
+                <TableHead>Registered</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {doctors?.map((doctor) => (
+                <TableRow key={doctor._id}>
+                  <TableCell>
+                    <p className="font-medium">{doctor.name}</p>
+                    <p className="text-xs text-muted-foreground">{doctor.email}</p>
+                  </TableCell>
+                  <TableCell>{doctor.specialty || 'Not provided'}</TableCell>
+                  <TableCell>{doctor.licenseNumber || 'Not provided'}</TableCell>
+                  <TableCell>{formatDate(doctor.createdAt)}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      {doctor.approvalStatus !== 'approved' && (
+                        <Button size="sm" disabled={savingId !== null} onClick={() => decide(doctor, 'approved')}>Approve</Button>
+                      )}
+                      {doctor.approvalStatus !== 'rejected' && (
+                        <Button size="sm" variant="outline" disabled={savingId !== null} onClick={() => decide(doctor, 'rejected')}>
+                          {doctor.approvalStatus === 'approved' ? 'Revoke' : 'Reject'}
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ListArea>
+      </Card>
+    </div>
+  );
+};
+
+export default ApprovalsPage;

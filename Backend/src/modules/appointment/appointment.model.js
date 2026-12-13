@@ -25,6 +25,8 @@ const AppointmentSchema = new mongoose.Schema(
       enum: ["pending", "approved", "ongoing", "completed", "rejected", "cancelled"],
       default: "pending",
     },
+    // Set when the clinic cancels, and shown to the patient
+    cancelReason: { type: String },
     // False once rejected or cancelled, which frees the slot for someone else
     holdsSlot: { type: Boolean },
   },

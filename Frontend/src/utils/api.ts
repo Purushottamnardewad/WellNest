@@ -4,7 +4,7 @@ import type { PatientOfDoctor, Person } from '@/utils/people';
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
 
 /** Calls the API as the logged-in user. Throws with the server's own message. */
-const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+export const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
@@ -370,44 +370,6 @@ export const updateLeaveStatus = async (id: string, data: { status: string; reje
   if (!res.ok) {
     throw new Error(body.message || 'Failed to update leave status');
   }
-  return body.data;
-};
-
-// DOCTOR APPROVALS (moderator)
-export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
-
-export interface DoctorForApproval {
-  _id: string;
-  name: string;
-  email: string;
-  specialty?: string;
-  licenseNumber?: string;
-  approvalStatus: ApprovalStatus;
-  createdAt?: string;
-}
-
-export const getDoctorsForApproval = async (status: ApprovalStatus): Promise<DoctorForApproval[]> => {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API_BASE}/moderator/doctors?status=${status}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.message || 'Failed to load doctors');
-  return body.data || [];
-};
-
-export const setDoctorApproval = async (id: string, status: 'approved' | 'rejected') => {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API_BASE}/moderator/doctors/${id}/approval`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ status }),
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.message || 'Failed to update doctor');
   return body.data;
 };
 

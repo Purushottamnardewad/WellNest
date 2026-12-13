@@ -1,8 +1,10 @@
 const Leave = require("./leave.model");
 const User = require("../users/user.model");
+const Appointment = require("../appointment/appointment.model");
+const { record } = require("../moderator/activity.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
-const { formatDay } = require("../../utils/clinicTime");
+const { formatDay, appointmentDayRange } = require("../../utils/clinicTime");
 
 // Store reference to io for emitting events
 let io = null;
@@ -10,6 +12,16 @@ let io = null;
 const setIO = (ioInstance) => {
   io = ioInstance;
 };
+
+// Approving leave doesn't cancel visits already booked, so the moderator is told
+const countBooked = ({ doctorId, startDate, endDate }) =>
+  Appointment.countDocuments({
+    doctorId,
+    status: { $in: ["pending", "approved"] },
+    date: { $gte: appointmentDayRange(startDate).$gte, $lt: appointmentDayRange(endDate).$lt },
+  });
+
+const withBooked = async (leave) => ({ ...leave.toObject(), bookedAppointments: await countBooked(leave) });
 
 const getLeaveRequests = async (req, res, next) => {
   try {
@@ -21,7 +33,12 @@ const getLeaveRequests = async (req, res, next) => {
     }
 
     const leaves = await Leave.find(query).sort({ createdAt: -1 });
-    return sendSuccess(res, 200, "Leave requests fetched successfully", leaves);
+    return sendSuccess(
+      res,
+      200,
+      "Leave requests fetched successfully",
+      req.user.role === "moderator" ? await Promise.all(leaves.map(withBooked)) : leaves
+    );
   } catch (err) {
     return next(err);
   }
@@ -61,24 +78,37 @@ const updateLeaveStatus = async (req, res, next) => {
   try {
     const { status, rejectionReason } = req.body;
 
-    const leave = await Leave.findById(req.params.id);
+    // Only while it is pending, so two moderators can't decide differently
+    const leave = await Leave.findOneAndUpdate(
+      { _id: req.params.id, status: "Pending" },
+      { $set: { status, ...(status === "Rejected" && { rejectionReason }) } },
+      { returnDocument: "after" }
+    );
     if (!leave) {
-      return sendError(res, 404, "Leave request not found");
+      const decided = await Leave.findById(req.params.id);
+      return decided
+        ? sendError(res, 409, `This request was already ${decided.status.toLowerCase()}`)
+        : sendError(res, 404, "Leave request not found");
     }
-
-    leave.status = status;
-    leave.rejectionReason = status === "Rejected" ? rejectionReason : undefined;
-    await leave.save();
 
     if (io) {
       io.to([leave.doctorId.toString(), "role:moderator"]).emit("leave:update", leave);
     }
 
     const approved = status === "Approved";
+    const days = leave.startDate === leave.endDate
+      ? formatDay(leave.startDate)
+      : `${formatDay(leave.startDate)} to ${formatDay(leave.endDate)}`;
+    await record(
+      req.user,
+      approved ? "leave_approved" : "leave_rejected",
+      `${status} leave for Dr. ${leave.doctorName}, ${days}${approved || !rejectionReason ? "" : `. Reason: ${rejectionReason}`}`,
+      leave._id
+    );
     notificationService.notifyUser({
       userId: leave.doctorId,
       title: `Leave Request ${status}`,
-      message: `Your leave request for ${formatDay(leave.startDate)} has been ${approved ? "approved" : "rejected"}.`,
+      message: `Your leave request for ${days} has been ${approved ? "approved" : "rejected"}.${approved || !rejectionReason ? "" : ` Reason: ${rejectionReason}`}`,
       type: "leave",
       entityType: "leave",
       entityId: leave._id,
@@ -86,7 +116,7 @@ const updateLeaveStatus = async (req, res, next) => {
       priority: approved ? "normal" : "high",
     });
 
-    return sendSuccess(res, 200, "Leave status updated successfully", leave);
+    return sendSuccess(res, 200, "Leave status updated successfully", await withBooked(leave));
   } catch (err) {
     return next(err);
   }

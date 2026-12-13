@@ -93,6 +93,25 @@ const notifyUser = async (data) => {
   }
 };
 
+// Tells open pages to load their notifications again
+const emitRefresh = (userIds) => {
+  // With no rooms, socket.io would send to everyone
+  if (io && userIds.length > 0) io.to(userIds.map(String)).emit('notification:refresh');
+};
+
+/** The same notification for many people at once. */
+const notifyMany = async (userIds, data) => {
+  await Notification.insertMany(userIds.map((userId) => ({ ...data, userId })));
+  emitRefresh(userIds);
+};
+
+/** Changes every copy of a notification about one thing, such as an edited announcement. */
+const updateAbout = async (entityId, changes) => {
+  const userIds = await Notification.distinct('userId', { entityId, isDeleted: false });
+  await Notification.updateMany({ entityId, isDeleted: false }, { $set: changes });
+  emitRefresh(userIds);
+};
+
 const getNotifications = async (userId, page = 1, limit = 20) => {
   const skip = (page - 1) * limit;
   const notifications = await Notification.find({ userId, isDeleted: false })
@@ -152,6 +171,8 @@ const deleteNotification = async (notificationId, userId) => {
 module.exports = {
   setIO,
   notifyUser,
+  notifyMany,
+  updateAbout,
   getNotifications,
   getUnreadCount,
   markAsRead,

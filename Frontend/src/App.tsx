@@ -13,9 +13,15 @@ import LeavePage from './features/doctor/pages/LeavePage';
 import ReviewsPage from './features/doctor/pages/ReviewsPage';
 import SettingsPage from './features/doctor/pages/SettingsPage';
 import BillingPage from './features/doctor/pages/BillingPage';
-import ModeratorDashboardPage from './features/moderator/pages/ModeratorDashboardPage';
-import LeaveManagement from './features/moderator/pages/LeaveManagement';
-import { ModeratorLayout } from './features/moderator/layouts/ModeratorLayout';
+import { doctorNav, moderatorNav } from './components/layout/navigation';
+import OverviewPage from './features/moderator/pages/OverviewPage';
+import ApprovalsPage from './features/moderator/pages/ApprovalsPage';
+import UsersPage from './features/moderator/pages/UsersPage';
+import ModeratorAppointmentsPage from './features/moderator/pages/AppointmentsPage';
+import ModeratorLeavePage from './features/moderator/pages/LeavePage';
+import ModeratorBillingPage from './features/moderator/pages/BillingPage';
+import AnnouncementsPage from './features/moderator/pages/AnnouncementsPage';
+import ActivityPage from './features/moderator/pages/ActivityPage';
 import PatientDashboardPage from './features/patient/pages/PatientDashboardPage';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
@@ -63,6 +69,7 @@ function App() {
   let routeKey = location.pathname;
   if (isDoctorRoute) routeKey = 'doctor-portal';
   else if (isPatientRoute) routeKey = 'patient-portal';
+  else if (location.pathname.startsWith('/moderator')) routeKey = 'moderator-portal';
 
   return (
     <AuthProvider>
@@ -77,7 +84,7 @@ function App() {
           <Route 
             element={
               <ProtectedRoute role="doctor">
-                <DashboardLayout />
+                <DashboardLayout portal="Doctor Portal" nav={doctorNav} />
               </ProtectedRoute>
             }
           >
@@ -94,24 +101,23 @@ function App() {
           </Route>
 
           {/* Protected Moderator Routes */}
-          <Route 
-            path="/moderator" 
+          <Route
             element={
               <ProtectedRoute role="moderator">
-                <ModeratorDashboardPage />
+                <DashboardLayout portal="Moderator Portal" nav={moderatorNav} />
               </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/moderator/leave" 
-            element={
-              <ProtectedRoute role="moderator">
-                <ModeratorLayout>
-                  <LeaveManagement />
-                </ModeratorLayout>
-              </ProtectedRoute>
-            } 
-          />
+            }
+          >
+            <Route path="/moderator/overview" element={<OverviewPage />} />
+            <Route path="/moderator/approvals" element={<ApprovalsPage />} />
+            <Route path="/moderator/users" element={<UsersPage />} />
+            <Route path="/moderator/appointments" element={<ModeratorAppointmentsPage />} />
+            <Route path="/moderator/leave" element={<ModeratorLeavePage />} />
+            <Route path="/moderator/billing" element={<ModeratorBillingPage />} />
+            <Route path="/moderator/announcements" element={<AnnouncementsPage />} />
+            <Route path="/moderator/activity" element={<ActivityPage />} />
+            <Route path="/moderator/*" element={<Navigate to="/moderator/overview" replace />} />
+          </Route>
 
           {/* Protected Patient Routes */}
           <Route 

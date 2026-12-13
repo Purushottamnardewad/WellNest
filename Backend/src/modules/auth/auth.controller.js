@@ -18,7 +18,7 @@ const notifyModeratorsOfDoctor = async (doctor) => {
         type: "system",
         entityType: "user",
         entityId: doctor._id,
-        actionUrl: "/moderator",
+        actionUrl: "/moderator/approvals",
         priority: "high",
       })
     )

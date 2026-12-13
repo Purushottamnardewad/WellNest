@@ -1,35 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import {
-  Stethoscope,
-  Home,
-  Calendar,
-  FileText,
-  Users,
-  Clock,
-  IndianRupee,
-  CalendarX,
-  Star,
-  Settings,
-  LogOut
-} from 'lucide-react';
+import { LogOut, Stethoscope } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { motion } from 'framer-motion';
+import type { NavItem } from './navigation';
 
-const navItems = [
-  { to: '/doctor/dashboard', icon: Home, label: 'Dashboard' },
-  { to: '/doctor/appointments', icon: Calendar, label: 'Appointments' },
-  { to: '/doctor/queue', icon: Clock, label: 'Queue' },
-  { to: '/doctor/prescriptions', icon: FileText, label: 'Prescriptions' },
-  { to: '/doctor/records', icon: Users, label: 'Records' },
-  { to: '/doctor/billing', icon: FileText, label: 'Billing' },
-  { to: '/doctor/earnings', icon: IndianRupee, label: 'Earnings' },
-  { to: '/doctor/leave', icon: CalendarX, label: 'Leave' },
-  { to: '/doctor/reviews', icon: Star, label: 'Reviews' },
-  { to: '/doctor/settings', icon: Settings, label: 'Settings' },
-];
-
-const Sidebar = () => {
+const Sidebar = ({ portal, nav }: { portal: string; nav: NavItem[] }) => {
   const { logout } = useAuth();
 
   return (
@@ -47,13 +23,13 @@ const Sidebar = () => {
 
         <div>
           <h1 className="text-xl font-bold text-foreground">WellNest</h1>
-          <p className="text-sm text-muted-foreground">Doctor Portal</p>
+          <p className="text-sm text-muted-foreground">{portal}</p>
         </div>
       </div>
 
       {/* NAV */}
       <nav className="mt-6 flex-1 px-4 space-y-2 overflow-y-auto min-h-0">
-        {navItems.map((item) => (
+        {nav.map((item) => (
           <NavLink
             key={item.label}
             to={item.to}

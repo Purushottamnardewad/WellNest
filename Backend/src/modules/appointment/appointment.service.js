@@ -145,6 +145,25 @@ const rescheduleByPatient = async (id, patient, { date, time }) => {
   return updated;
 };
 
+/** The clinic calling off a visit, for example when a doctor goes on leave. */
+const cancelByModerator = async (id, reason) => {
+  const appointment = await Appointment.findById(id).populate("patientId", "name");
+  if (!appointment) throw fail(404, "Appointment not found");
+  if (!PATIENT_CAN_CHANGE.includes(appointment.status)) {
+    throw fail(409, `This appointment is already ${appointment.status}`);
+  }
+
+  const updated = await changeFrom(appointment, { status: "cancelled", holdsSlot: false, cancelReason: reason });
+  const name = updated.bookedForName || appointment.patientId?.name || "Unknown patient";
+
+  notifyDoctor(updated, "Appointment Cancelled", `The clinic cancelled ${name}'s appointment on ${describe(updated)}. Reason: ${reason}`);
+  notifyPatient(updated, "Appointment Cancelled", `The clinic cancelled your appointment with Dr. ${updated.doctorName} on ${describe(updated)}. Reason: ${reason}`, "high");
+  return {
+    appointment: updated,
+    summary: `${name}'s appointment with Dr. ${updated.doctorName} on ${describe(updated)}`,
+  };
+};
+
 const findOngoing = (doctorId, day) =>
   Appointment.findOne({ doctorId, date: appointmentDayRange(day), status: "ongoing" });
 
@@ -304,7 +323,10 @@ const PATIENT_NOTICES = {
 };
 
 const notifyPatientOfStatus = (appointment) => {
-  const [title, message, priority] = PATIENT_NOTICES[appointment.status](appointment);
+  notifyPatient(appointment, ...PATIENT_NOTICES[appointment.status](appointment));
+};
+
+const notifyPatient = (appointment, title, message, priority) =>
   notificationService.notifyUser({
     userId: appointment.patientId?._id ?? appointment.patientId,
     title,
@@ -315,9 +337,8 @@ const notifyPatientOfStatus = (appointment) => {
     actionUrl: appointment.status === "ongoing" ? "/patient/queue" : "/patient/appointments",
     priority,
   });
-};
 
 module.exports = {
-  getSlots, book, cancelByPatient, rescheduleByPatient, changeStatusByDoctor,
+  getSlots, book, cancelByPatient, cancelByModerator, rescheduleByPatient, changeStatusByDoctor,
   getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf, saveVisitNotes,
 };

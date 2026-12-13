@@ -16,7 +16,7 @@ const notificationSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['appointment', 'prescription', 'billing', 'payment', 'reminder', 'review', 'leave', 'system'],
+    enum: ['appointment', 'prescription', 'billing', 'payment', 'reminder', 'review', 'leave', 'system', 'announcement'],
     required: true,
   },
   entityType: {

@@ -2,7 +2,7 @@ import { useState, createContext, useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
-  Receipt,
+  ReceiptIndianRupee,
   Pill,
   Clock,
   Calendar,
@@ -27,7 +27,7 @@ const navItems = [
   { icon: Calendar, label: "Appointments", path: "/patient/appointments" },
   { icon: Pill, label: "Prescriptions", path: "/patient/prescriptions" },
   { icon: FolderHeart, label: "Records", path: "/patient/records" },
-  { icon: Receipt, label: "Bills", path: "/patient/bills" },
+  { icon: ReceiptIndianRupee, label: "Bills", path: "/patient/bills" },
   { icon: Clock, label: "Queue", path: "/patient/queue" },
   { icon: Bell, label: "Reminders", path: "/patient/reminders" },
   { icon: Users, label: "Family", path: "/patient/family" },
