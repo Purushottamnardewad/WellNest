@@ -123,7 +123,3 @@ Frontend/   Website, with one folder per role in src/features
 deploy/     Cloudflare Worker for purushottamnardewad.com/wellnest
 e2e/        Browser tests
 ```
-
-## Credits
-
-WellNest started as a college project by [Purushottam Nardewad](https://github.com/Purushottamnardewad) and [Yash Sahane](https://github.com/yashsahane-eng). Purushottam later finished and rebuilt it.
