@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { LucideProps } from 'lucide-react';
-import { Calendar, Users, CheckCircle, DollarSign } from 'lucide-react';
+import { Calendar, Users, CheckCircle, IndianRupee } from 'lucide-react';
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -8,14 +8,14 @@ const iconMap: { [key: string]: React.ComponentType<LucideProps> } = {
   Calendar,
   Users,
   CheckCircle,
-  DollarSign,
+  IndianRupee,
 };
 
 const colorMap: { [key: string]: string } = {
     Calendar: 'bg-blue-100 text-blue-600',
     Users: 'bg-orange-100 text-orange-600',
     CheckCircle: 'bg-green-100 text-green-600',
-    DollarSign: 'bg-purple-100 text-purple-600',
+    IndianRupee: 'bg-purple-100 text-purple-600',
 }
 
 interface StatCardProps {

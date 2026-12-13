@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getEarningsData } from '@/utils/api';
-import { exportToPDF, exportToExcel } from '@/utils/pdf';
-import { Loader2, TrendingUp, Calendar, DollarSign, Download, FileText, FileSpreadsheet } from 'lucide-react';
+import { generateEarningsPDF, exportToCSV } from '@/utils/pdf';
+import { formatMoney } from '@/utils/money';
+import { clinicDay } from '@/utils/clinicTime';
+import { useAuth } from '@/context/AuthContext';
+import { Loader2, TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet } from 'lucide-react';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 
 const EarningsPage = () => {
+  const { user } = useAuth();
   const [earnings, setEarnings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -30,10 +34,10 @@ const EarningsPage = () => {
   if (!earnings) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-background p-6">
-        <DollarSign className="w-16 h-16 text-muted-foreground/50 mb-4" />
+        <IndianRupee className="w-16 h-16 text-muted-foreground/50 mb-4" />
         <h2 className="text-2xl font-bold text-foreground">Earnings Not Available</h2>
         <p className="text-muted-foreground text-center mt-2 max-w-md">
-          The earnings feature is currently not implemented on the server. Please check back later once this module goes live.
+          We couldn't load your earnings. Please refresh the page.
         </p>
       </div>
     );
@@ -52,9 +56,11 @@ const EarningsPage = () => {
               <TrendingUp className="w-5 h-5 text-green-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings?.today?.value || 0}</p>
-              <p className="text-sm text-green-500">
-                +{earnings?.today?.change || 0}% from yesterday
+              <p className="text-3xl font-bold">{formatMoney(earnings.today.value)}</p>
+              <p className={`text-sm ${earnings.today.change < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                {earnings.today.change === null
+                  ? 'Nothing earned yesterday to compare with'
+                  : `${earnings.today.change > 0 ? '+' : ''}${earnings.today.change}% from yesterday`}
               </p>
             </CardContent>
           </Card>
@@ -65,7 +71,7 @@ const EarningsPage = () => {
               <Calendar className="w-5 h-5 text-blue-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings?.monthly?.value || 0}</p>
+              <p className="text-3xl font-bold">{formatMoney(earnings.monthly.value)}</p>
               <p className="text-sm text-muted-foreground">
                 {earnings?.monthly?.month || 'N/A'}
               </p>
@@ -75,10 +81,10 @@ const EarningsPage = () => {
           <Card className="bg-card text-card-foreground border-border">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Total Earnings</CardTitle>
-              <DollarSign className="w-5 h-5 text-purple-500" />
+              <IndianRupee className="w-5 h-5 text-purple-500" />
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">${earnings?.total?.value || 0}</p>
+              <p className="text-3xl font-bold">{formatMoney(earnings.total.value)}</p>
               <p className="text-sm text-muted-foreground">
                 Lifetime total
               </p>
@@ -101,8 +107,8 @@ const EarningsPage = () => {
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={earnings?.trend || []}>
                   <XAxis dataKey="name" stroke="#888" fontSize={12} />
-                  <YAxis stroke="#888" fontSize={12} tickFormatter={(value) => `$${value}`} />
-                  <Tooltip />
+                  <YAxis stroke="#888" fontSize={12} width={80} tickFormatter={(value) => formatMoney(value)} />
+                  <Tooltip formatter={(value) => [formatMoney(Number(value)), 'Earned']} />
                   <Bar dataKey="value" fill="#4f46e5" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -120,7 +126,7 @@ const EarningsPage = () => {
 
               {/* PDF */}
               <button
-                onClick={() => exportToPDF(earnings, 'Monthly_Report')}
+                onClick={() => generateEarningsPDF(earnings, user?.name ?? 'Doctor')}
                 className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
               >
                 <div className="flex items-center space-x-3">
@@ -137,15 +143,15 @@ const EarningsPage = () => {
 
               {/* EXCEL */}
               <button
-                onClick={() => exportToExcel(earnings?.trend || [], 'Earnings_Data')}
+                onClick={() => exportToCSV(earnings.transactions.map((t: any) => ({ Date: clinicDay(new Date(t.date)), Patient: t.patientName, Amount: t.amount })), 'earnings')}
                 className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
               >
                 <div className="flex items-center space-x-3">
                   <FileSpreadsheet className="w-8 h-8 text-green-500" />
                   <div>
-                    <p className="font-medium text-left">Earnings Data (Excel)</p>
+                    <p className="font-medium text-left">Recent Payments (CSV)</p>
                     <p className="text-sm text-muted-foreground text-left">
-                      Raw data for analysis
+                      Last 10 payments, opens in Excel
                     </p>
                   </div>
                 </div>

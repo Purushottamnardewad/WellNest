@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { updateAppointmentStatus, API_BASE } from '@/utils/api';
-import { Video, FileText, Loader2, CalendarX2 } from 'lucide-react';
+import { appointmentDay, byStart, clinicDay, countdown, formatDay } from '@/utils/clinicTime';
+import { Play, FileText, Loader2, CalendarX2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { AppointmentDetailsModal } from '../components/AppointmentDetailsModal';
@@ -43,110 +44,22 @@ const AppointmentsPage = () => {
     notificationSoundRef.current = new Audio('/notification.mp3');
   }, []);
 
-  const getAppointmentDateTime = (a: any) => {
-    const rawDate = (a.date || a.appointmentDate || "").toString();
-    const datePart = rawDate.includes("T") ? rawDate.split("T")[0] : rawDate;
-    const dateTime = new Date(`${datePart} ${a.time || "00:00"}`);
-
-    if (Number.isNaN(dateTime.getTime())) {
-      return new Date(rawDate);
-    }
-
-    return dateTime;
-  };
-
-  const getCountdownLabel = (a: any) => {
-    const diffMs = getAppointmentDateTime(a).getTime() - timeTick;
-    if (diffMs <= 0) return null;
-
-    const totalMinutes = Math.floor(diffMs / 60000);
-    if (totalMinutes < 60) {
-      return `Starts in ${totalMinutes} min`;
-    }
-
-    const totalHours = Math.floor(totalMinutes / 60);
-    return `Starts in ${totalHours} hr${totalHours > 1 ? "s" : ""}`;
-  };
-
   const groupAppointments = (data: any[]) => {
-    const now = new Date();
-    const isToday = (d: Date) => d.toDateString() === now.toDateString();
-    const isFuture = (d: Date) => d > now;
-    const isBeforeToday = (d: Date) => {
-      const todayStart = new Date(now);
-      todayStart.setHours(0, 0, 0, 0);
+    const today = clinicDay();
+    const isClosed = (a: any) => ["completed", "rejected", "cancelled"].includes(a.status);
+    const isPast = (a: any) => isClosed(a) || appointmentDay(a) < today;
+    const isToday = (a: any) => !isPast(a) && a.status !== "pending" && appointmentDay(a) === today;
 
-      const dateStart = new Date(d);
-      dateStart.setHours(0, 0, 0, 0);
-
-      return dateStart < todayStart;
-    };
-    const toMinutes = (time: string) => {
-      if (!time) return Number.MAX_SAFE_INTEGER;
-
-      const [t, modifier] = time.split(" ");
-      let [hours, minutes] = t.split(":").map(Number);
-
-      if (modifier === "PM" && hours !== 12) hours += 12;
-      if (modifier === "AM" && hours === 12) hours = 0;
-
-      return hours * 60 + minutes;
-    };
-    const sortByTimeAsc = (a: any, b: any) => toMinutes(a.time) - toMinutes(b.time);
-
-    const grouped = {
-      upcoming: data.filter((a: any) => {
-        const d = getAppointmentDateTime(a);
-        if (isBeforeToday(d)) return false;
-
-        return (
-          a.status === "pending" ||
-          (a.status === "approved" && isFuture(d))
-        );
-      }).sort(sortByTimeAsc),
-
-      ongoing: data.filter((a: any) => {
-        const d = getAppointmentDateTime(a);
-        if (isBeforeToday(d)) return false;
-
-        return (
-          (a.status === "approved" && isToday(d)) ||
-          (a.status === "ongoing" && isToday(d))
-        );
-      }).sort(sortByTimeAsc),
-
-      completed: data.filter((a: any) => {
-        const d = getAppointmentDateTime(a);
-        return (
-          isBeforeToday(d) ||
-          a.status === "completed" ||
-          a.status === "rejected"
-        );
-      }).sort(sortByTimeAsc),
+    const withPatient = (a: any) => {
+      const name = a.bookedForName || a.patientId?.name || a.patient?.name || "Unknown Patient";
+      return { ...a, patient: { name, initials: name.charAt(0).toUpperCase() } };
     };
 
+    // Each appointment lands in exactly one tab
     return {
-      upcoming: grouped.upcoming.map((a: any) => ({
-        ...a,
-        patient: {
-          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
-        },
-      })),
-      ongoing: grouped.ongoing.map((a: any) => ({
-        ...a,
-        patient: {
-          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
-        },
-      })),
-      completed: grouped.completed.map((a: any) => ({
-        ...a,
-        patient: {
-          name: a.bookedForName || a.patientId?.name || a.patient?.name || "Self",
-          initials: (a.bookedForName || a.patientId?.name || a.patient?.name || "Self").charAt(0),
-        },
-      })),
+      upcoming: data.filter((a) => !isPast(a) && !isToday(a)).sort(byStart).map(withPatient),
+      ongoing: data.filter(isToday).sort(byStart).map(withPatient),
+      completed: data.filter(isPast).sort((a, b) => byStart(b, a)).map(withPatient),
     };
   };
 
@@ -245,42 +158,33 @@ const AppointmentsPage = () => {
   const handleStatusChange = async (id: string, status: string) => {
     try {
       setLoadingId(id);
-      console.log("Updating:", id, status);
-
-      const response = await updateAppointmentStatus(id, status);
-
-      if (!response) {
-        console.error("Failed to update status: empty response");
-        toast.error("Failed to update appointment");
-        return;
-      }
-
-      await fetchAppointments(false);
+      await updateAppointmentStatus(id, status);
       if (status === "approved") {
         toast.success("Appointment approved");
       } else if (status === "rejected") {
-        toast.error("Appointment rejected");
+        toast.success("Appointment rejected");
       } else {
         toast.success("Appointment updated");
       }
     } catch (error) {
-      console.error("Failed to update status:", error);
-      toast.error("Failed to update appointment");
+      toast.error(error instanceof Error ? error.message : "Failed to update appointment");
     } finally {
+      await fetchAppointments(false);
       setLoadingId(null);
     }
   };
 
   const AppointmentCard = memo(({ appointment }: { appointment: any }) => {
-    const appointmentDateTime = getAppointmentDateTime(appointment);
-    const isTodayAppointment = appointmentDateTime.toDateString() === new Date().toDateString();
+    const isTodayAppointment = appointmentDay(appointment) === clinicDay();
     const displayTime = appointment.time || "--:--";
     const formattedAppointmentDateTime = isTodayAppointment
       ? displayTime
-      : `${appointmentDateTime.toLocaleDateString([], { month: "short", day: "numeric" })}, ${displayTime}`;
+      : `${formatDay(appointmentDay(appointment))}, ${displayTime}`;
 
-    const isLive = appointment.status === "approved" && isTodayAppointment;
-    const countdownLabel = getCountdownLabel(appointment);
+    const isLive = appointment.status === "ongoing";
+    const countdownLabel = ["pending", "approved"].includes(appointment.status)
+      ? countdown(appointment, new Date(timeTick))
+      : "";
 
     return (
     <motion.div
@@ -325,7 +229,7 @@ const AppointmentsPage = () => {
                   ? "bg-yellow-100 text-yellow-700"
                   : appointment.status === "approved"
                   ? "bg-green-100 text-green-700"
-                  : appointment.status === "rejected"
+                  : ["rejected", "cancelled"].includes(appointment.status)
                   ? "bg-red-100 text-red-700"
                   : appointment.status === "completed"
                   ? "bg-gray-100 text-gray-700"
@@ -348,14 +252,44 @@ const AppointmentsPage = () => {
             </Button>
           </motion.div>
 
-          {appointment.status === "approved" && (
+          {appointment.status === "approved" && isTodayAppointment && (
             <motion.div whileTap={{ scale: 0.95 }}>
               <Button
                 size="sm"
-                onClick={() => handleStatusChange(appointment._id || appointment.id, "ongoing")}
+                disabled={loadingId === appointment._id}
+                onClick={() => handleStatusChange(appointment._id, "ongoing")}
               >
-                <Video className="w-4 h-4 mr-2" />
-                Start Call
+                <Play className="w-4 h-4 mr-2" />
+                Start
+              </Button>
+            </motion.div>
+          )}
+
+          {appointment.status === "approved" && appointmentDay(appointment) >= clinicDay() && (
+            <motion.div whileTap={{ scale: 0.95 }}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={loadingId === appointment._id}
+                onClick={() => {
+                  if (confirm(`Cancel ${appointment.patient.name}'s appointment?`)) {
+                    handleStatusChange(appointment._id, "cancelled");
+                  }
+                }}
+              >
+                Cancel
+              </Button>
+            </motion.div>
+          )}
+
+          {appointment.status === "ongoing" && (
+            <motion.div whileTap={{ scale: 0.95 }}>
+              <Button
+                size="sm"
+                disabled={loadingId === appointment._id}
+                onClick={() => handleStatusChange(appointment._id, "completed")}
+              >
+                Complete
               </Button>
             </motion.div>
           )}
@@ -383,14 +317,6 @@ const AppointmentsPage = () => {
                 </Button>
               </motion.div>
             </>
-          )}
-
-          {appointment.status === "rejected" && (
-            <motion.div whileTap={{ scale: 0.95 }}>
-              <Button size="sm" disabled>
-                Rejected
-              </Button>
-            </motion.div>
           )}
 
         </div>
@@ -437,11 +363,11 @@ const AppointmentsPage = () => {
                 </TabsTrigger>
 
                 <TabsTrigger value="ongoing">
-                  Ongoing ({appointments.ongoing.length})
+                  Today ({appointments.ongoing.length})
                 </TabsTrigger>
 
                 <TabsTrigger value="completed">
-                  Completed ({appointments.completed.length})
+                  Past ({appointments.completed.length})
                 </TabsTrigger>
 
               </TabsList>

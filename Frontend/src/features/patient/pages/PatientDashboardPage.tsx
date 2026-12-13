@@ -15,7 +15,9 @@ import BillsPage from "./BillsPage";
 import QueuePage from "./QueuePage";
 import RemindersPage from "./RemindersPage";
 import FamilyPage from "./FamilyPage";
-import { API_BASE } from "@/utils/api";
+import { API_BASE, getMyQueues } from "@/utils/api";
+import type { QueuePlace } from "@/utils/api";
+import { appointmentDay, appointmentStart, byStart, countdown, formatDay } from "@/utils/clinicTime";
 
 interface DashboardAppointment {
   _id: string;
@@ -40,115 +42,10 @@ interface UpcomingAppointmentCardData {
   time: string;
   location: string;
   status: "pending" | "approved" | "upcoming";
-  countdownDate: string;
-  countdownTime: string;
+  countdown: string;
 }
 
-interface QueueState {
-  position: number | null;
-  total: number | null;
-  isLive: boolean;
-}
-
-const getAppointmentDateTimeFromAppointment = (appointment: DashboardAppointment) => {
-  const rawDate = appointment.date || appointment.appointmentDate;
-
-  if (!rawDate) return new Date();
-
-  const dateObj = new Date(rawDate);
-
-  if (appointment.time) {
-    const time = appointment.time.trim();
-    const amPmMatch = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-
-    if (amPmMatch) {
-      let hours = Number(amPmMatch[1]);
-      const minutes = Number(amPmMatch[2]);
-      const period = amPmMatch[3].toUpperCase();
-
-      if (period === "PM" && hours < 12) hours += 12;
-      if (period === "AM" && hours === 12) hours = 0;
-
-      dateObj.setHours(hours, minutes, 0, 0);
-    } else {
-      const [hours, minutes] = time.split(":").map(Number);
-      if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
-        dateObj.setHours(hours, minutes, 0, 0);
-      }
-    }
-  }
-
-  return dateObj;
-};
-
-const getAppointmentDateTime = (date: string, time?: string) => {
-  const d = new Date(date);
-
-  if (time) {
-    const rawTime = time.trim();
-    const amPmMatch = rawTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-
-    if (amPmMatch) {
-      let hours = Number(amPmMatch[1]);
-      const minutes = Number(amPmMatch[2]);
-      const period = amPmMatch[3].toUpperCase();
-
-      if (period === "PM" && hours < 12) hours += 12;
-      if (period === "AM" && hours === 12) hours = 0;
-
-      d.setHours(hours, minutes, 0, 0);
-    } else {
-      const [hours, minutes] = rawTime.split(":").map(Number);
-      if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
-        d.setHours(hours, minutes, 0, 0);
-      }
-    }
-  }
-
-  return d;
-};
-
-function getDisplayDate(rawDate?: string) {
-  const datePart = rawDate?.includes("T") ? rawDate.split("T")[0] : rawDate;
-  const parsedDate = new Date(datePart ?? "");
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return datePart ?? "Date TBD";
-  }
-
-  return parsedDate.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function getDatePart(rawDate?: string) {
-  return rawDate?.includes("T") ? rawDate.split("T")[0] : (rawDate ?? "");
-}
-
-function calculateRemainingTime(date: string, time: string, now: Date) {
-  const appointmentTime = getAppointmentDateTime(date, time);
-
-  if (Number.isNaN(appointmentTime.getTime())) {
-    return "";
-  }
-
-  const diff = appointmentTime.getTime() - now.getTime();
-
-  if (diff <= 0) {
-    return "Started";
-  }
-
-  const minutes = Math.floor(diff / 60000);
-
-  if (minutes < 60) {
-    return `Starts in ${minutes} min`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  return `Starts in ${hours} hr${hours > 1 ? "s" : ""}`;
-}
+const VISIT_LOCATIONS: Record<string, string> = { video: "Video call", phone: "Phone call" };
 
 const todayReminders = [
   {
@@ -194,11 +91,7 @@ function DashboardContent() {
   const [now, setNow] = useState(new Date());
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
-  const [queue, setQueue] = useState<QueueState>({
-    position: null,
-    total: null,
-    isLive: false,
-  });
+  const [queue, setQueue] = useState<QueuePlace>();
   const prevAppointmentsRef = useRef<DashboardAppointment[]>([]);
 
   useEffect(() => {
@@ -269,32 +162,9 @@ function DashboardContent() {
 
   useEffect(() => {
     const fetchQueue = async () => {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        setQueue({ position: null, total: null, isLive: false });
-        return;
-      }
-
       try {
-        const response = await fetch(`${API_BASE}/patient/queue`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch queue");
-        }
-
-        const payload = await response.json();
-        const queueData = payload?.data ?? payload;
-        setQueue({
-          position:
-            typeof queueData?.position === "number" ? queueData.position : null,
-          total: typeof queueData?.total === "number" ? queueData.total : null,
-          isLive: Boolean(queueData?.isLive),
-        });
+        const [first] = await getMyQueues();
+        setQueue(first);
       } catch (error) {
         console.error("Failed to fetch queue", error);
       }
@@ -333,47 +203,23 @@ function DashboardContent() {
     prevAppointmentsRef.current = appointments;
   }, [appointments]);
 
-  const currentTime = new Date();
-
   const upcomingAppointments: UpcomingAppointmentCardData[] = appointments
-    .filter((appointment) => {
-      const d = getAppointmentDateTimeFromAppointment(appointment);
-      const status = appointment.status?.toLowerCase();
-      return (
-        (status === "approved" || status === "pending") &&
-        !Number.isNaN(d.getTime()) &&
-        d >= currentTime
-      );
-    })
-    .sort(
-      (a, b) =>
-        getAppointmentDateTimeFromAppointment(a).getTime() -
-        getAppointmentDateTimeFromAppointment(b).getTime()
+    .filter(
+      (appointment) =>
+        ["approved", "pending"].includes(appointment.status ?? "") &&
+        (appointmentStart(appointment)?.getTime() ?? 0) >= now.getTime()
     )
-    .map((appointment) => {
-      const rawDate = appointment.date || appointment.appointmentDate;
-      const datePart = getDatePart(rawDate);
-      const timeValue = appointment.time || "00:00";
-      const normalizedStatus = appointment.status?.toLowerCase();
-
-      return {
-        id: appointment._id,
-        doctor: appointment.doctor?.name ?? appointment.doctorName ?? "Doctor",
-        specialty: appointment.specialty ?? appointment.type ?? "General Consultation",
-        date: getDisplayDate(rawDate),
-        time: appointment.time ?? "Time TBD",
-        location: appointment.location ?? "Clinic",
-        status: normalizedStatus === "approved" ? "approved" : "pending",
-        countdownDate: datePart,
-        countdownTime: timeValue,
-      };
-    });
-
-  const sortedUpcomingAppointments = [...upcomingAppointments].sort(
-    (a, b) =>
-      getAppointmentDateTime(a.countdownDate, a.countdownTime).getTime() -
-      getAppointmentDateTime(b.countdownDate, b.countdownTime).getTime()
-  );
+    .sort(byStart)
+    .map((appointment) => ({
+      id: appointment._id,
+      doctor: appointment.doctor?.name ?? appointment.doctorName ?? "Doctor",
+      specialty: appointment.specialty || "General Consultation",
+      date: formatDay(appointmentDay(appointment)),
+      time: appointment.time ?? "Time TBD",
+      location: VISIT_LOCATIONS[appointment.type ?? ""] ?? "Clinic",
+      status: appointment.status === "approved" ? "approved" : "pending",
+      countdown: countdown(appointment, now),
+    }));
 
   return (
     <>
@@ -410,7 +256,7 @@ function DashboardContent() {
           />
           <StatsCard
             title="Queue Position"
-            value="#3"
+            value={queue ? (queue.isLive ? "Now" : `#${queue.position}`) : "-"}
             icon={<Clock className="h-5 w-5" />}
             variant="accent"
           />
@@ -435,13 +281,13 @@ function DashboardContent() {
               <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
                 Loading upcoming appointments...
               </div>
-            ) : sortedUpcomingAppointments.length === 0 ? (
+            ) : upcomingAppointments.length === 0 ? (
               <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
                 No upcoming appointments.
               </div>
             ) : (
               <div className="space-y-3">
-                {sortedUpcomingAppointments.map((appointment, index) => (
+                {upcomingAppointments.map((appointment, index) => (
                   <div
                     key={appointment.id}
                     className={`p-4 rounded-lg border ${
@@ -463,11 +309,7 @@ function DashboardContent() {
                       time={appointment.time}
                       location={appointment.location}
                       status={appointment.status}
-                      countdownText={calculateRemainingTime(
-                        appointment.countdownDate,
-                        appointment.countdownTime,
-                        now
-                      )}
+                      countdownText={appointment.countdown}
                     />
                   </div>
                 ))}
@@ -479,18 +321,7 @@ function DashboardContent() {
             <h2 className="text-xl font-semibold mb-4">
               Queue Status
             </h2>
-            <QueueStatus
-              position={queue.position ?? 0}
-              totalWaiting={queue.total ?? 0}
-              estimatedWait={
-                queue.isLive
-                  ? "Now"
-                  : queue.position && queue.position > 1
-                    ? `${(queue.position - 1) * 10} mins`
-                    : "-"
-              }
-              department="Cardiology"
-            />
+            <QueueStatus queue={queue} />
           </div>
         </div>
 

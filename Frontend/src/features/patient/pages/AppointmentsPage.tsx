@@ -1,10 +1,15 @@
 import { useState, useEffect } from "react";
-import { Calendar, Clock, MapPin, Video, User, Plus } from "lucide-react";
+import { Calendar, Clock, MapPin, Phone, Video, User, Plus } from "lucide-react";
+import { toast } from "sonner";
 import BookAppointmentForm from "../components/BookAppointmentForm";
-import { API_BASE } from "@/utils/api";
+import { RescheduleForm } from "../components/RescheduleForm";
+import { API_BASE, cancelAppointment } from "@/utils/api";
+import { appointmentDay, appointmentStart, byStart, clinicDay, countdown, formatDay } from "@/utils/clinicTime";
+import { cn } from "@/lib/utils";
 
 interface Appointment {
   _id: string;
+  doctorId: string;
   bookedForName?: string;
   doctorName: string;
   specialty?: string;
@@ -15,10 +20,47 @@ interface Appointment {
   reason?: string;
 }
 
+const CLOSED = ["completed", "rejected", "cancelled"];
+
+const VISIT_TYPES: Record<string, { label: string; Icon: typeof Video }> = {
+  video: { label: "Video Call", Icon: Video },
+  phone: { label: "Phone Call", Icon: Phone },
+  "in-person": { label: "In-Person", Icon: User },
+};
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-yellow-100 text-yellow-700",
+  approved: "bg-green-100 text-green-700",
+  ongoing: "bg-blue-100 text-blue-700",
+  completed: "bg-gray-100 text-gray-700",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Waiting for confirmation",
+  approved: "Confirmed",
+  ongoing: "In progress",
+  completed: "Completed",
+  rejected: "Declined by doctor",
+  cancelled: "Cancelled",
+};
+
+const StatusBadge = ({ status, label }: { status: string; label?: string }) => (
+  <span
+    className={cn(
+      "inline-block px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap",
+      STATUS_STYLES[status] ?? "bg-destructive/10 text-destructive"
+    )}
+  >
+    {label ?? STATUS_LABELS[status] ?? status}
+  </span>
+);
+
 export default function AppointmentsPage() {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [moving, setMoving] = useState<Appointment | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const fetchAppointments = async () => {
     const token = localStorage.getItem("token");
@@ -39,8 +81,30 @@ export default function AppointmentsPage() {
     fetchAppointments();
   }, []);
 
-  const upcoming = appointments.filter((a) => !["completed", "rejected"].includes(a.status));
-  const past = appointments.filter((a) => ["completed", "rejected"].includes(a.status));
+  // Whole days: an appointment stays here until its day is over
+  const isPast = (a: Appointment) => CLOSED.includes(a.status) || appointmentDay(a) < clinicDay();
+  const upcoming = appointments.filter((a) => !isPast(a)).sort(byStart);
+  const past = appointments.filter(isPast).sort((a, b) => byStart(b, a));
+
+  // The server has the same rule
+  const canChange = (a: Appointment) =>
+    ["pending", "approved"].includes(a.status) && (appointmentStart(a)?.getTime() ?? 0) > Date.now();
+
+  const handleCancel = async (appointment: Appointment) => {
+    const when = `${formatDay(appointmentDay(appointment))} at ${appointment.time}`;
+    if (!confirm(`Cancel your appointment with ${appointment.doctorName} on ${when}?`)) return;
+
+    setCancellingId(appointment._id);
+    try {
+      await cancelAppointment(appointment._id);
+      toast.success("Appointment cancelled");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to cancel");
+    } finally {
+      await fetchAppointments();
+      setCancellingId(null);
+    }
+  };
 
   const getInitials = (name: string) =>
     name.split(" ").map((n) => n[0]).join("").toUpperCase();
@@ -51,16 +115,19 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsBookOpen(false);
+      if (e.key === "Escape") {
+        setIsBookOpen(false);
+        setMoving(null);
+      }
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = isBookOpen ? "hidden" : "auto";
+    document.body.style.overflow = isBookOpen || moving ? "hidden" : "auto";
     return () => { document.body.style.overflow = "auto"; };
-  }, [isBookOpen]);
+  }, [isBookOpen, moving]);
 
   return (
     <>
@@ -102,7 +169,9 @@ export default function AppointmentsPage() {
             </p>
           ) : (
             <div className="space-y-4">
-              {upcoming.map((appointment) => (
+              {upcoming.map((appointment) => {
+                const { label, Icon } = VISIT_TYPES[appointment.type] ?? VISIT_TYPES["in-person"];
+                return (
                 <div
                   key={appointment._id}
                   className="bg-card text-card-foreground rounded-xl border border-border shadow-sm p-6"
@@ -126,27 +195,31 @@ export default function AppointmentsPage() {
                         </div>
 
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-accent text-accent-foreground">
-                          {appointment.type === "video"
-                            ? <> <Video className="h-3 w-3" /> Video Call </>
-                            : <> <User className="h-3 w-3" /> In-Person </>}
+                          <Icon className="h-3 w-3" /> {label}
                         </span>
                       </div>
 
                       <div className="space-y-2 mb-3">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                           <Calendar className="h-4 w-4" />
-                          <span>{new Date(appointment.date).toLocaleDateString()}</span>
+                          <span>{formatDay(appointmentDay(appointment))}</span>
                           <span>•</span>
                           <Clock className="h-4 w-4" />
                           <span>{appointment.time}</span>
                           <span>•</span>
-                          <MapPin className="h-4 w-4" />
-                          <span>
-                            {appointment.type === "video"
-                              ? "Video Consultation"
-                              : "In-Person Visit"}
-                          </span>
+                          {appointment.type === "in-person" && (
+                            <>
+                              <MapPin className="h-4 w-4" />
+                              <span>At the clinic</span>
+                              <span>•</span>
+                            </>
+                          )}
+                          <StatusBadge status={appointment.status} />
                         </div>
+
+                        {countdown(appointment) && (
+                          <p className="text-sm font-medium text-primary">{countdown(appointment)}</p>
+                        )}
 
                         {appointment.bookedForName && (
                           <p className="text-xs text-muted-foreground">
@@ -155,19 +228,27 @@ export default function AppointmentsPage() {
                         )}
                       </div>
 
+                      {canChange(appointment) && (
                       <div className="flex gap-3 pt-3 border-t border-border">
-                        <button className="px-4 py-2 text-primary bg-primary/10 rounded-lg text-sm font-medium hover:bg-primary/20 transition">
+                        <button type="button" onClick={() => setMoving(appointment)} className="px-4 py-2 text-primary bg-primary/10 rounded-lg text-sm font-medium hover:bg-primary/20 transition">
                           Reschedule
                         </button>
 
-                        <button className="px-4 py-2 text-foreground border border-border rounded-lg text-sm font-medium hover:bg-muted transition">
-                          Cancel
+                        <button
+                          type="button"
+                          disabled={cancellingId === appointment._id}
+                          onClick={() => handleCancel(appointment)}
+                          className="px-4 py-2 text-foreground border border-border rounded-lg text-sm font-medium hover:bg-muted transition disabled:opacity-60"
+                        >
+                          {cancellingId === appointment._id ? "Cancelling..." : "Cancel"}
                         </button>
                       </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -199,27 +280,45 @@ export default function AppointmentsPage() {
                         {appointment.doctorName}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        {appointment.specialty} •{" "}
-                        {new Date(appointment.date).toLocaleDateString()}
+                        {appointment.specialty && `${appointment.specialty} • `}
+                        {formatDay(appointmentDay(appointment))} at {appointment.time}
                       </p>
                     </div>
                   </div>
 
-                  <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                    appointment.status === "completed"
-                      ? "bg-success/10 text-success"
-                      : "bg-destructive/10 text-destructive"
-                  }`}>
-                    {appointment.status === "completed"
-                      ? "Completed"
-                      : "Cancelled"}
-                  </span>
+                  <StatusBadge
+                    status={CLOSED.includes(appointment.status) ? appointment.status : "expired"}
+                    label={
+                      appointment.status === "pending"
+                        ? "Not confirmed in time"
+                        : appointment.status === "approved"
+                          ? "Missed"
+                          : undefined
+                    }
+                  />
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      {moving && (
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
+          onClick={() => setMoving(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reschedule appointment"
+            className="bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-lg p-6 relative mx-4 border border-border max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <RescheduleForm appointment={moving} onClose={() => setMoving(null)} onDone={fetchAppointments} />
+          </div>
+        </div>
+      )}
 
       {/* MODAL */}
       {isBookOpen && (
@@ -228,7 +327,7 @@ export default function AppointmentsPage() {
           onClick={() => setIsBookOpen(false)}
         >
           <div
-            className="bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-lg p-6 relative mx-4 border border-border"
+            className="bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-lg p-6 relative mx-4 border border-border max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <BookAppointmentForm

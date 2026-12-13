@@ -1,4 +1,3 @@
-import React from 'react';
 import './UserDoctorManagement.css'; // Reusing the existing CSS file for consistent styling
 
 // --- TYPE DEFINITIONS ---
@@ -77,7 +76,7 @@ const BillingComponent = () => {
                                         <span className="td-subtext">{tx.doctorName}</span>
                                     </div>
                                 </td>
-                                <td>${tx.amount.toFixed(2)}</td>
+                                <td>₹{tx.amount.toFixed(2)}</td>
                                 <td>
                                     <span className={`status-badge ${getStatusClass(tx.status)}`}>{tx.status}</span>
                                 </td>

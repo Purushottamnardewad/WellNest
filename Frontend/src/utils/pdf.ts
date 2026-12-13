@@ -1,4 +1,7 @@
 import jsPDF from "jspdf";
+import { toast } from "sonner";
+import { formatDate, formatDay } from "./clinicTime";
+import { formatMoneyForPdf } from "./money";
 
 // ✅ Generate professional invoice PDF
 export const generateInvoicePDF = (bill: any) => {
@@ -19,7 +22,7 @@ export const generateInvoicePDF = (bill: any) => {
   doc.setTextColor(0, 0, 0);
   doc.setFontSize(10);
   doc.text(`Invoice ID: ${bill._id || bill.invoiceId || bill.id || "N/A"}`, 20, yPosition);
-  doc.text(`Date: ${new Date(bill.date || bill.billedAt || new Date()).toLocaleDateString()}`, 20, yPosition + 6);
+  doc.text(`Date: ${formatDate(bill.date || bill.billedAt || new Date().toISOString())}`, 20, yPosition + 6);
   yPosition += 16;
 
   // Patient and Doctor info
@@ -36,13 +39,16 @@ export const generateInvoicePDF = (bill: any) => {
   yPosition += 14;
 
   // Items table
-  const items = Array.isArray(bill.items) ? bill.items : [];
+  const items = [
+    ...(bill.visitingCharges ? [{ name: "Visiting charges", price: bill.visitingCharges }] : []),
+    ...(Array.isArray(bill.items) ? bill.items : []),
+  ];
   const totalAmount = Number(bill.amount ?? bill.totalAmount ?? 0);
 
   doc.setFontSize(10);
   doc.setFont("Helvetica", "bold");
   doc.text("Item", 20, yPosition);
-  doc.text("Price (₹)", pageWidth - 40, yPosition, { align: "right" });
+  doc.text("Price", pageWidth - 40, yPosition, { align: "right" });
   yPosition += 8;
 
   doc.setDrawColor(200, 200, 200);
@@ -52,7 +58,7 @@ export const generateInvoicePDF = (bill: any) => {
   doc.setFont("Helvetica", "normal");
   (items.length ? items : [{ name: "Consultation", price: totalAmount }]).forEach((item: any) => {
     doc.text(item.name || "-", 20, yPosition);
-    doc.text(`₹${(item.price || 0).toFixed(2)}`, pageWidth - 40, yPosition, { align: "right" });
+    doc.text(formatMoneyForPdf(item.price), pageWidth - 40, yPosition, { align: "right" });
     yPosition += 6;
   });
 
@@ -65,7 +71,7 @@ export const generateInvoicePDF = (bill: any) => {
   doc.setFont("Helvetica", "bold");
   doc.setFontSize(11);
   doc.text("Total Amount:", 20, yPosition);
-  doc.text(`₹${totalAmount.toFixed(2)}`, pageWidth - 40, yPosition, { align: "right" });
+  doc.text(formatMoneyForPdf(totalAmount), pageWidth - 40, yPosition, { align: "right" });
   yPosition += 12;
 
   // Status
@@ -104,7 +110,7 @@ export const generatePrescriptionPDF = (prescription: any) => {
   doc.setTextColor(0, 0, 0);
   doc.setFontSize(10);
   doc.text(`Prescription ID: ${prescription._id || prescription.id || "N/A"}`, 20, yPosition);
-  doc.text(`Date: ${new Date(prescription.createdAt || new Date()).toLocaleDateString()}`, 20, yPosition + 6);
+  doc.text(`Date: ${formatDate(prescription.createdAt || new Date().toISOString())}`, 20, yPosition + 6);
   yPosition += 16;
 
   // Doctor and Patient info
@@ -173,38 +179,76 @@ export const generatePrescriptionPDF = (prescription: any) => {
   doc.save(`prescription_${prescriptionId}.pdf`);
 };
 
-// ✅ Generic fallback (optional)
-export const exportToPDF = (data: any, fileName: string) => {
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
+const CSV_FORMULA = /^[=+\-@\t\r]/;
 
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${fileName}.pdf`;
-  a.click();
-
-  URL.revokeObjectURL(url);
+const csvCell = (value: unknown) => {
+  const text = String(value ?? '');
+  // Stops spreadsheets from running a name like "=HYPERLINK(...)" as a formula
+  const safe = typeof value === 'string' && CSV_FORMULA.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
 };
 
-// ✅ Excel export (useful)
-export const exportToExcel = (data: any[], fileName: string) => {
-  if (!Array.isArray(data) || data.length === 0) return;
+export const exportToCSV = (rows: Record<string, string | number>[], fileName: string) => {
+  if (rows.length === 0) {
+    toast.info('There is nothing to export yet');
+    return;
+  }
 
-  const headers = Object.keys(data[0]);
-  const rows = data.map(row =>
-    headers.map(key => JSON.stringify(row[key] ?? '')).join(',')
-  );
+  const headers = Object.keys(rows[0]);
+  const lines = [headers, ...rows.map((row) => headers.map((key) => row[key]))];
+  const csv = lines.map((line) => line.map(csvCell).join(',')).join('\r\n');
 
-  const csv = [headers.join(','), ...rows].join('\n');
-
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-
+  // The BOM makes Excel read names in any language correctly
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = `${fileName}.csv`;
   a.click();
-
   URL.revokeObjectURL(url);
+};
+
+export const generateEarningsPDF = (earnings: any, doctorName: string) => {
+  const doc = new jsPDF();
+  const right = doc.internal.pageSize.getWidth() - 20;
+  let y = 20;
+
+  const row = (left: string, value: string, bold = false) => {
+    if (y > 275) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.setFont('Helvetica', bold ? 'bold' : 'normal');
+    doc.text(left, 20, y);
+    doc.text(value, right, y, { align: 'right' });
+    y += 7;
+  };
+
+  const heading = (title: string) => {
+    y += 6;
+    doc.setFontSize(12);
+    row(title, '', true);
+    doc.setFontSize(10);
+  };
+
+  doc.setFontSize(18);
+  doc.text('WellNest Earnings Report', 20, y);
+  y += 8;
+  doc.setFontSize(10);
+  row(doctorName, formatDate(new Date().toISOString()));
+
+  heading('Summary');
+  row('Today', formatMoneyForPdf(earnings.today.value));
+  row(earnings.monthly.month, formatMoneyForPdf(earnings.monthly.value));
+  row('All time', formatMoneyForPdf(earnings.total.value), true);
+
+  heading('Last 7 days');
+  earnings.trend.forEach((day: any) => row(formatDay(day.date), formatMoneyForPdf(day.value)));
+
+  heading('Recent payments');
+  if (earnings.transactions.length === 0) row('No payments yet', '');
+  earnings.transactions.forEach((t: any) =>
+    row(`${formatDate(t.date)}   ${t.patientName}`, formatMoneyForPdf(t.amount))
+  );
+
+  doc.save('earnings_report.pdf');
 };

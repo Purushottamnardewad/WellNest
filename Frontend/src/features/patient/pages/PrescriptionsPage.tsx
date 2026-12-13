@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getPrescriptions, getPrescriptionPdf } from '@/utils/api';
-import { generatePrescriptionPDF } from '@/utils/pdf';
+import { formatDateTime } from '@/utils/clinicTime';
 
 export default function PrescriptionsPage() {
   const { user } = useAuth();
@@ -129,7 +129,7 @@ export default function PrescriptionsPage() {
                     </p>
                   </div>
                   <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {prescription.createdAt ? new Date(prescription.createdAt).toLocaleString() : 'Unknown date'}
+                    {formatDateTime(prescription.createdAt)}
                   </span>
                 </div>
 

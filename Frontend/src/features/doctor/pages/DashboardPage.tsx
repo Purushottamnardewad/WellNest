@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { API_BASE, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
+import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
+import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';
+import { toast } from 'sonner';
 import { Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -18,18 +20,6 @@ const DashboardPage = () => {
   const [reminders, setReminders] = useState<any[]>([]);
   const [showReminders, setShowReminders] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const toMinutes = (time: string) => {
-    if (!time) return Number.MAX_SAFE_INTEGER;
-
-    const [t, modifier] = time.split(" ");
-    let [hours, minutes] = t.split(":").map(Number);
-
-    if (modifier === "PM" && hours !== 12) hours += 12;
-    if (modifier === "AM" && hours === 12) hours = 0;
-
-    return hours * 60 + minutes;
-  };
 
   const fetchData = async (showLoader = false) => {
     try {
@@ -48,38 +38,17 @@ const DashboardPage = () => {
 
       const data = await res.json();
       const allAppointments = data.success ? data.data : [];
-      const today = new Date().toISOString().split("T")[0];
+      const today = clinicDay();
 
-      const scheduleData = allAppointments.filter((item: any) => {
-        const itemDate = new Date(item.date).toISOString().split("T")[0];
-        return itemDate === today;
-      }).sort((a: any, b: any) => {
-        if (a.status === "ongoing" && b.status !== "ongoing") return -1;
-        if (b.status === "ongoing" && a.status !== "ongoing") return 1;
-        return toMinutes(a.time) - toMinutes(b.time);
-      });
+      const scheduleData = allAppointments
+        .filter((item: any) =>
+          appointmentDay(item) === today && !["rejected", "cancelled"].includes(item.status)
+        )
+        .sort((a: any, b: any) =>
+          Number(b.status === "ongoing") - Number(a.status === "ongoing") || byStart(a, b)
+        );
 
-      const todaysAppointmentsCount = scheduleData.length;
-      const completedCount = allAppointments.filter((item: any) => {
-        const itemDate = new Date(item.date).toISOString().split("T")[0];
-        return itemDate === today && (item.status === "completed" || item.status === "rejected");
-      }).length;
-      const queueCount = allAppointments.filter((item: any) => item.status === "pending").length;
-
-      const reactiveStats = statsData.map((stat: any) => {
-        if (stat.title === "Today's Appointments") {
-          return { ...stat, value: String(todaysAppointmentsCount) };
-        }
-        if (stat.title === "Patients in Queue") {
-          return { ...stat, value: String(queueCount) };
-        }
-        if (stat.title === "Completed Today") {
-          return { ...stat, value: String(completedCount) };
-        }
-        return stat;
-      });
-
-      setStats(reactiveStats);
+      setStats(statsData);
       setSchedule(scheduleData);
 
       const stored = localStorage.getItem("announcements");
@@ -105,24 +74,28 @@ const DashboardPage = () => {
   }, []);
 
   const callNext = async () => {
-    const token = localStorage.getItem("token");
-
-    await fetch(`${API_BASE}/doctor/call-next`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
+    try {
+      const { nextAppointmentId } = await callNextPatient();
+      toast.success(nextAppointmentId ? "Next patient called" : "No more patients waiting");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to call the next patient");
+    }
     fetchData();
   };
 
   const completeCurrentPatient = async () => {
     const current = schedule.find((a: any) => a.status === "ongoing");
+    if (!current) {
+      toast.info("No patient is with you right now");
+      return;
+    }
 
-    if (!current) return;
-
-    await updateAppointmentStatus(current._id, "completed");
+    try {
+      await updateAppointmentStatus(current._id, "completed");
+      toast.success("Appointment completed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update appointment");
+    }
     fetchData();
   };
 
