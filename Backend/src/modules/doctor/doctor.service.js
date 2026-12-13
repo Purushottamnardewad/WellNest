@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../users/user.model");
 const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
+const paidBills = require("../billing/paidBills");
 const appointmentService = require("../appointment/appointment.service");
 const { getRatings, getDoctorReviews } = require("../reviews/review.service");
 const {
@@ -31,12 +32,7 @@ const getDirectory = async () => {
   }));
 };
 
-// Counted on the day the money arrived, not the day the bill was written.
-// Bills paid before paidAt was recorded fall back to the billing date.
-const paidBills = (doctorId) => [
-  { $match: { doctorId: new mongoose.Types.ObjectId(String(doctorId)), status: "paid" } },
-  { $set: { earnedAt: { $ifNull: ["$paidAt", "$billedAt"] } } },
-];
+const paidBillsOf = (doctorId) => paidBills({ doctorId: new mongoose.Types.ObjectId(String(doctorId)) });
 
 const sumSince = (from, to) => ({
   $sum: {
@@ -57,7 +53,7 @@ const getDoctorStats = async (doctorId) => {
     Appointment.countDocuments({ ...onToday, status: "completed" }),
     appointmentService.getQueue(doctorId, today),
     Bill.aggregate([
-      ...paidBills(doctorId),
+      ...paidBillsOf(doctorId),
       { $match: { earnedAt: dayRange(today) } },
       { $group: { _id: null, total: { $sum: "$totalAmount" } } },
     ]),
@@ -94,7 +90,7 @@ const getDoctorEarnings = async (doctorId) => {
 
   const [[totals], daily, recent] = await Promise.all([
     Bill.aggregate([
-      ...paidBills(doctorId),
+      ...paidBillsOf(doctorId),
       {
         $group: {
           _id: null,
@@ -106,7 +102,7 @@ const getDoctorEarnings = async (doctorId) => {
       },
     ]),
     Bill.aggregate([
-      ...paidBills(doctorId),
+      ...paidBillsOf(doctorId),
       { $match: { earnedAt: { $gte: startOfDay(week[0]) } } },
       {
         $group: {
