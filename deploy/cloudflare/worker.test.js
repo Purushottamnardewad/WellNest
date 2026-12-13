@@ -47,3 +47,25 @@ test("refuses other paths and methods", async () => {
   assert.equal((await visit("https://example.com/wellnest/", { method: "POST", body: "x" })).status, 405);
   assert.equal(sent.length, 0);
 });
+
+test("calls the API from 6 AM to 1 AM Indian time, and lets it sleep after that", async () => {
+  const run = (time) => worker.scheduled({ scheduledTime: Date.parse(time) }, { API_ORIGIN: "https://api.example.net" });
+  for (const time of ["2026-12-14T06:00+05:30", "2026-12-14T12:00+05:30", "2026-12-14T23:50+05:30", "2026-12-15T00:00+05:30", "2026-12-15T01:00+05:30"]) {
+    sent.length = 0;
+    await run(time);
+    assert.deepEqual(sent.map(({ url }) => url), ["https://api.example.net/health"], time);
+  }
+  for (const time of ["2026-12-15T01:10+05:30", "2026-12-15T03:00+05:30", "2026-12-15T05:50+05:30"]) {
+    sent.length = 0;
+    await run(time);
+    assert.equal(sent.length, 0, time);
+  }
+});
+
+test("a failing API shows up as an error", async () => {
+  globalThis.fetch = async () => new Response("down", { status: 503 });
+  await assert.rejects(
+    worker.scheduled({ scheduledTime: Date.parse("2026-12-14T12:00+05:30") }, { API_ORIGIN: "https://api.example.net" }),
+    /answered 503/
+  );
+});
