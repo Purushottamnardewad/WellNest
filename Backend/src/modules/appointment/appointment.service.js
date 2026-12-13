@@ -1,1 +1,293 @@
-// Appointment service
+const mongoose = require("mongoose");
+const Appointment = require("./appointment.model");
+const Leave = require("../leave/leave.model");
+const notificationService = require("../notification/notification.service");
+const {
+  SLOTS, clinicDay, appointmentDayRange, appointmentDay, toInstant, byTime, formatDay,
+} = require("../../utils/clinicTime");
+
+const HOLDS_SLOT = ["pending", "approved", "ongoing", "completed"];
+const IN_QUEUE = ["approved", "ongoing"];
+const PATIENT_CAN_CHANGE = ["pending", "approved"];
+
+// What a doctor may change each status to
+const NEXT_STATUS = {
+  pending: ["approved", "rejected"],
+  approved: ["ongoing", "cancelled"],
+  ongoing: ["completed"],
+};
+
+const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+
+const describe = (appointment) =>
+  `${formatDay(appointmentDay(appointment))} at ${appointment.time}`;
+
+const isOnLeave = (doctorId, day) =>
+  // Leave dates are YYYY-MM-DD strings, so they compare in calendar order
+  Leave.exists({ doctorId, status: "Approved", startDate: { $lte: day }, endDate: { $gte: day } });
+
+/** Every clinic slot for a doctor on a day, and whether it can be booked. */
+const getSlots = async (doctorId, day) => {
+  const [onLeave, taken] = await Promise.all([
+    isOnLeave(doctorId, day),
+    Appointment.find({
+      doctorId,
+      date: appointmentDayRange(day),
+      status: { $in: HOLDS_SLOT },
+    }).select("time"),
+  ]);
+
+  const takenTimes = new Set(taken.map((appointment) => appointment.time));
+  const now = new Date();
+
+  return {
+    onLeave: Boolean(onLeave),
+    slots: SLOTS.map((time) => ({
+      time,
+      available: !onLeave && !takenTimes.has(time) && toInstant(day, time) > now,
+    })),
+  };
+};
+
+const assertBookable = async (doctorId, day, time) => {
+  if (toInstant(day, time) <= new Date()) throw fail(422, "That time has already passed");
+
+  const { onLeave, slots } = await getSlots(doctorId, day);
+  if (onLeave) throw fail(409, "The doctor is on leave that day. Please choose another date.");
+  if (!slots.find((slot) => slot.time === time)?.available) throw slotTaken();
+};
+
+const slotTaken = () => fail(409, "That time was just booked. Please choose another.");
+
+// The unique index catches bookings that pass the check at the same moment
+const rejectDuplicates = async (write) => {
+  try {
+    return await write();
+  } catch (err) {
+    if (err.code === 11000) throw slotTaken();
+    throw err;
+  }
+};
+
+const book = async ({ patient, doctor, details }) => {
+  await assertBookable(doctor._id, details.date, details.time);
+
+  const appointment = await rejectDuplicates(() =>
+    Appointment.create({
+      ...details,
+      patientId: patient.id,
+      bookedBy: patient.id,
+      doctorId: doctor._id,
+      doctor: doctor._id,
+      doctorName: doctor.name,
+      specialty: doctor.specialty,
+      holdsSlot: true,
+    })
+  );
+
+  notifyDoctor(appointment, "New Appointment", `${details.bookedForName || patient.name} booked an appointment for ${describe(appointment)}.`);
+  return appointment;
+};
+
+const findChangeable = async (id, patientId) => {
+  const appointment = await Appointment.findOne({ _id: id, patientId });
+  if (!appointment) throw fail(404, "Appointment not found");
+  if (!PATIENT_CAN_CHANGE.includes(appointment.status)) {
+    throw fail(409, `This appointment is already ${appointment.status}`);
+  }
+  if (toInstant(appointmentDay(appointment), appointment.time) <= new Date()) {
+    throw fail(409, "This appointment's time has already passed");
+  }
+  return appointment;
+};
+
+// Changes only if the status is still what we read, so two actions can't clash
+const changeFrom = async (appointment, changes) => {
+  const updated = await rejectDuplicates(() =>
+    Appointment.findOneAndUpdate(
+      { _id: appointment._id, status: appointment.status },
+      { $set: changes },
+      { returnDocument: "after", runValidators: true }
+    )
+  );
+  if (!updated) throw fail(409, "This appointment was just changed. Please refresh.");
+  return updated;
+};
+
+const cancelByPatient = async (id, patient) => {
+  const appointment = await findChangeable(id, patient.id);
+  const updated = await changeFrom(appointment, { status: "cancelled", holdsSlot: false });
+
+  notifyDoctor(updated, "Appointment Cancelled", `${updated.bookedForName || patient.name} cancelled the appointment on ${describe(updated)}.`);
+  return updated;
+};
+
+const rescheduleByPatient = async (id, patient, { date, time }) => {
+  const appointment = await findChangeable(id, patient.id);
+  await assertBookable(appointment.doctorId, date, time);
+
+  // The doctor approved the old time, so the new one needs approval again
+  const updated = await changeFrom(appointment, {
+    date: new Date(`${date}T00:00:00Z`),
+    time,
+    status: "pending",
+    holdsSlot: true,
+  });
+
+  notifyDoctor(updated, "Appointment Rescheduled", `${updated.bookedForName || patient.name} moved their appointment from ${describe(appointment)} to ${describe(updated)}.`);
+  return updated;
+};
+
+const findOngoing = (doctorId, day) =>
+  Appointment.findOne({ doctorId, date: appointmentDayRange(day), status: "ongoing" });
+
+const changeStatusByDoctor = async (id, doctorId, status) => {
+  const appointment = await Appointment.findById(id);
+  if (!appointment) throw fail(404, "Appointment not found");
+  if (String(appointment.doctorId) !== doctorId) throw fail(403, "Unauthorized");
+
+  if (!NEXT_STATUS[appointment.status]?.includes(status)) {
+    throw fail(409, `A ${appointment.status} appointment can't be changed to ${status}`);
+  }
+
+  if (status === "ongoing") {
+    const today = clinicDay();
+    if (appointmentDay(appointment) !== today) {
+      throw fail(409, "You can only start an appointment on its own day");
+    }
+    if (await findOngoing(doctorId, today)) {
+      throw fail(409, "Complete the current patient before starting the next one");
+    }
+  }
+
+  const updated = await changeFrom(appointment, {
+    status,
+    ...(HOLDS_SLOT.includes(status) ? {} : { holdsSlot: false }),
+  });
+  notifyPatientOfStatus(updated);
+  return updated;
+};
+
+/** Today's approved and ongoing appointments for a doctor, in time order. */
+const getQueue = async (doctorId, day = clinicDay()) => {
+  const appointments = await Appointment.find({
+    doctorId,
+    date: appointmentDayRange(day),
+    status: { $in: IN_QUEUE },
+  }).populate("patientId", "name email");
+
+  // Whoever is in the room comes first, even if they were called out of order
+  return appointments.sort(
+    (a, b) => (b.status === "ongoing") - (a.status === "ongoing") || byTime(a, b)
+  );
+};
+
+/** Finishes the current patient, if any, and calls the next one. */
+const callNext = async (doctorId) => {
+  const queue = await getQueue(doctorId);
+  const current = queue.find((appointment) => appointment.status === "ongoing");
+  const next = queue.find((appointment) => appointment.status === "approved");
+
+  if (current) notifyPatientOfStatus(await changeFrom(current, { status: "completed" }));
+  if (next) notifyPatientOfStatus(await changeFrom(next, { status: "ongoing" }));
+
+  return {
+    completedAppointmentId: current?._id ?? null,
+    nextAppointmentId: next?._id ?? null,
+  };
+};
+
+/** The patient's place in each queue they are in today, one per doctor visit. */
+const getPatientQueues = async (patientId) => {
+  const mine = await Appointment.find({
+    patientId,
+    date: appointmentDayRange(clinicDay()),
+    status: { $in: IN_QUEUE },
+  }).select("doctorId");
+
+  const doctorIds = [...new Set(mine.map((appointment) => String(appointment.doctorId)))];
+  const queues = await Promise.all(doctorIds.map((doctorId) => getQueue(doctorId)));
+
+  return queues
+    .flatMap((queue) =>
+      queue
+        .map((appointment, index) => ({ appointment, position: index + 1, total: queue.length }))
+        .filter(({ appointment }) => String(appointment.patientId?._id) === patientId)
+        // Only their own details: never who else is waiting
+        .map(({ appointment, position, total }) => ({
+          appointmentId: appointment._id,
+          doctorName: appointment.doctorName,
+          specialty: appointment.specialty,
+          bookedForName: appointment.bookedForName,
+          type: appointment.type,
+          time: appointment.time,
+          isLive: appointment.status === "ongoing",
+          position,
+          total,
+        }))
+    )
+    .sort((a, b) => b.isLive - a.isLive || byTime(a, b));
+};
+
+// A doctor's patients are those whose appointment they have accepted
+const ACCEPTED = ["approved", "ongoing", "completed"];
+
+const hasPatient = async (doctorId, patientId) =>
+  mongoose.isObjectIdOrHexString(patientId) &&
+  Boolean(await Appointment.exists({ doctorId, patientId, status: { $in: ACCEPTED } }));
+
+/** Patient ids with the day of their last completed visit. */
+const getPatientsOf = (doctorId) =>
+  Appointment.aggregate([
+    {
+      $match: {
+        doctorId: new mongoose.Types.ObjectId(String(doctorId)),
+        status: { $in: ACCEPTED },
+      },
+    },
+    {
+      $group: {
+        _id: "$patientId",
+        lastVisit: { $max: { $cond: [{ $eq: ["$status", "completed"] }, "$date", null] } },
+      },
+    },
+  ]);
+
+const notifyDoctor = (appointment, title, message) =>
+  notificationService.notifyUser({
+    userId: appointment.doctorId,
+    title,
+    message,
+    type: "appointment",
+    entityType: "appointment",
+    entityId: appointment._id,
+    actionUrl: "/doctor/appointments",
+    priority: "high",
+  });
+
+const PATIENT_NOTICES = {
+  approved: (a) => ["Appointment Confirmed", `Your appointment with Dr. ${a.doctorName} on ${describe(a)} is confirmed.`, "normal"],
+  rejected: (a) => ["Appointment Rejected", `Dr. ${a.doctorName} can't see you on ${describe(a)}. Please book another time.`, "high"],
+  cancelled: (a) => ["Appointment Cancelled", `Dr. ${a.doctorName} cancelled your appointment on ${describe(a)}. Please book another time.`, "high"],
+  ongoing: (a) => ["It's Your Turn", `Dr. ${a.doctorName} is ready to see you now.`, "high"],
+  completed: (a) => ["Appointment Completed", `Your appointment with Dr. ${a.doctorName} is complete.`, "normal"],
+};
+
+const notifyPatientOfStatus = (appointment) => {
+  const [title, message, priority] = PATIENT_NOTICES[appointment.status](appointment);
+  notificationService.notifyUser({
+    userId: appointment.patientId?._id ?? appointment.patientId,
+    title,
+    message,
+    type: "appointment",
+    entityType: "appointment",
+    entityId: appointment._id,
+    actionUrl: appointment.status === "ongoing" ? "/patient/queue" : "/patient/appointments",
+    priority,
+  });
+};
+
+module.exports = {
+  getSlots, book, cancelByPatient, rescheduleByPatient, changeStatusByDoctor,
+  getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf,
+};

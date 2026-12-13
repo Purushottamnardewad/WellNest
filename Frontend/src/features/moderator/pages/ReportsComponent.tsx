@@ -1,4 +1,3 @@
-import React from 'react';
 import './UserDoctorManagement.css';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -199,7 +198,7 @@ const ReportsComponent = () => {
       </svg>
     </div>
     <div>
-      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>$15,200</div>
+      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#1e293b" }}>₹15,200</div>
       <div style={{ fontSize: "0.85rem", color: "#64748b" }}>Revenue (This Month)</div>
     </div>
   </div>
@@ -266,7 +265,7 @@ const ReportsComponent = () => {
                                     dataKey="value"
                                     stroke="none"
                                 >
-                                    {transactionData.map((entry, index) => (
+                                    {transactionData.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                                     ))}
                                 </Pie>

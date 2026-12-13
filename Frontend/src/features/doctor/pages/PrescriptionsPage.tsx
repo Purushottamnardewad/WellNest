@@ -9,6 +9,7 @@ import { getPrescriptions, createPrescription, getPatients, getPatientDetails, g
 import { Loader2, Plus, Download, Trash2, Clock } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { generatePrescriptionPDF } from '@/utils/pdf';
+import { formatDateTime } from '@/utils/clinicTime';
 
 const durationOptions = Array.from({ length: 15 }, (_, i) => `${i + 1} days`);
 
@@ -454,7 +455,7 @@ const PrescriptionsPage = () => {
                       </p>
 
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
-                        <span>Created: {rx.createdAt ? new Date(rx.createdAt).toLocaleString() : rx.date}</span>
+                        <span>Created: {formatDateTime(rx.createdAt)}</span>
                         {rx.medications?.some((m: any) => m.remindersEnabled) && (
                           <span className="flex items-center gap-1 text-primary bg-primary/10 px-1.5 py-0.5 rounded text-[10px] font-medium">
                             <Clock className="w-3 h-3" /> Reminders Active

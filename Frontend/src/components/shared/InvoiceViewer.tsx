@@ -1,9 +1,8 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { generateInvoicePDF } from "@/utils/pdf";
-import { toast } from "sonner";
-import { useState } from "react";
-import { createPaymentOrder, verifyPayment } from "@/utils/api";
+import { formatDate } from "@/utils/clinicTime";
+import { formatMoney } from "@/utils/money";
 
 type InvoiceItem = {
   name?: string;
@@ -21,77 +20,16 @@ type InvoiceBill = {
   amount?: number;
   totalAmount?: number;
   status?: string;
+  visitingCharges?: number;
   items?: InvoiceItem[];
-};
-
-type RazorpayOrder = {
-  id: string;
-  amount: number;
-  currency: string;
-  receipt?: string;
-};
-
-type RazorpayPaymentResponse = {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
 };
 
 interface InvoiceViewerProps {
   bill: InvoiceBill;
   className?: string;
-  allowPay?: boolean;
-  onPaid?: (updatedBill: InvoiceBill) => void;
+  /** Shows a Pay button on unpaid bills. */
+  onPay?: () => void;
 }
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-      on: (event: string, callback: () => void) => void;
-    };
-  }
-}
-
-let razorpayScriptPromise: Promise<boolean> | null = null;
-
-const loadRazorpayScript = () => {
-  if (typeof window === "undefined") {
-    return Promise.resolve(false);
-  }
-
-  if (window.Razorpay) {
-    return Promise.resolve(true);
-  }
-
-  if (razorpayScriptPromise) {
-    return razorpayScriptPromise;
-  }
-
-  razorpayScriptPromise = new Promise((resolve) => {
-    const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
-
-    if (existingScript) {
-      resolve(true);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-
-  return razorpayScriptPromise;
-};
-
-const formatCurrency = (value: number) =>
-  `₹${new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value || 0))}`;
 
 const normalizeStatus = (value?: string) => {
   const status = (value || "unpaid").toLowerCase();
@@ -102,100 +40,17 @@ const normalizeStatus = (value?: string) => {
 export default function InvoiceViewer({
   bill,
   className,
-  allowPay = false,
-  onPaid,
+  onPay,
 }: InvoiceViewerProps) {
   const invoiceId = bill?._id || bill?.invoiceId || bill?.id || "N/A";
-  const billIdentifier = bill?._id || bill?.id;
   const invoiceDate = bill?.date || bill?.billedAt || new Date().toISOString();
-  const items = Array.isArray(bill?.items) ? bill.items : [];
+  const items = [
+    ...(bill?.visitingCharges ? [{ name: "Visiting charges", price: bill.visitingCharges }] : []),
+    ...(Array.isArray(bill?.items) ? bill.items : []),
+  ];
   const totalAmount = Number(bill?.amount ?? bill?.totalAmount ?? 0);
   const status = normalizeStatus(bill?.status);
   const statusLabel = status === "paid" ? "Paid" : "Unpaid";
-  const [paying, setPaying] = useState(false);
-
-  const handlePayNow = async () => {
-    if (!billIdentifier || status === "paid") {
-      toast.error("Unable to process payment for this invoice");
-      return;
-    }
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      toast.error("Please login again to continue");
-      return;
-    }
-
-    try {
-      setPaying(true);
-      const scriptLoaded = await loadRazorpayScript();
-
-      if (!scriptLoaded || !window.Razorpay) {
-        throw new Error("Unable to load Razorpay checkout");
-      }
-
-      const order: RazorpayOrder = await createPaymentOrder(billIdentifier);
-      const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined;
-
-      if (!razorpayKey) {
-        throw new Error("Razorpay key is missing");
-      }
-
-      const options = {
-        key: razorpayKey,
-        amount: order.amount,
-        currency: order.currency,
-        name: "WellNest",
-        description: `Payment for invoice ${invoiceId}`,
-        order_id: order.id,
-        prefill: {
-          name: bill.patientName || "",
-          email: "",
-        },
-        theme: {
-          color: "#16803d",
-        },
-        handler: async (response: RazorpayPaymentResponse) => {
-          try {
-            const updatedBill = await verifyPayment({
-              ...response,
-              billId: billIdentifier,
-            });
-            onPaid?.({
-              ...bill,
-              ...updatedBill,
-              status: updatedBill?.status || "paid",
-            });
-
-            toast.success("Payment successful");
-            setPaying(false);
-          } catch (error) {
-            const message = error instanceof Error ? error.message : "Payment verification failed";
-            toast.error(message);
-            setPaying(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setPaying(false);
-          },
-        },
-      };
-
-      const razorpayInstance = new window.Razorpay(options);
-      razorpayInstance.on("payment.failed", () => {
-        toast.error("Payment failed");
-        setPaying(false);
-      });
-      razorpayInstance.open();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to start payment";
-      toast.error(message);
-      setPaying(false);
-    }
-  };
-  const handlePayment = handlePayNow;
-
   return (
     <div className={cn("rounded-xl border border-border bg-card p-5", className)}>
       <div className="flex items-start justify-between gap-4">
@@ -210,7 +65,7 @@ export default function InvoiceViewer({
           <p>
             Date:{" "}
             <span className="font-medium text-foreground">
-              {new Date(invoiceDate).toLocaleDateString()}
+              {formatDate(invoiceDate)}
             </span>
           </p>
         </div>
@@ -241,7 +96,7 @@ export default function InvoiceViewer({
             className="grid grid-cols-[1fr_auto] border-t border-border px-4 py-2 text-sm"
           >
             <p className="text-foreground">{item.name || "-"}</p>
-            <p className="text-foreground">{formatCurrency(Number(item.price || 0))}</p>
+            <p className="text-foreground">{formatMoney(item.price)}</p>
           </div>
         ))}
       </div>
@@ -249,7 +104,7 @@ export default function InvoiceViewer({
       <div className="mt-5 rounded-lg border border-border bg-muted/40 px-4 py-3">
         <div className="flex items-center justify-between">
           <p className="text-base font-semibold text-foreground">Total Amount</p>
-          <p className="text-xl font-bold text-foreground">{formatCurrency(totalAmount)}</p>
+          <p className="text-xl font-bold text-foreground">{formatMoney(totalAmount)}</p>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           Status:{" "}
@@ -267,14 +122,13 @@ export default function InvoiceViewer({
       </div>
 
       <div className="mt-4 flex justify-end gap-2">
-        {allowPay && bill.status === "unpaid" && (
+        {onPay && status === "unpaid" && (
           <button
             type="button"
-            onClick={handlePayment}
-            disabled={paying}
+            onClick={onPay}
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {paying ? "Processing..." : "Pay Now"}
+            Pay Now
           </button>
         )}
         <Button type="button" onClick={() => generateInvoicePDF(bill)}>

@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Receipt, FileText, Download, CreditCard, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InvoiceViewer from "@/components/shared/InvoiceViewer";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import { API_BASE } from "@/utils/api";
+import { formatDate } from "@/utils/clinicTime";
+import { formatMoney } from "@/utils/money";
+import { payBill } from "@/utils/razorpay";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +26,7 @@ interface PatientBill {
   date: string;
   patientName?: string;
   doctorName?: string;
+  visitingCharges?: number;
   items?: { name: string; price: number }[];
 }
 
@@ -38,6 +44,8 @@ const statusConfig = {
 };
 
 export default function BillsPage() {
+  const { user } = useAuth();
+  const [payingId, setPayingId] = useState<string | null>(null);
   const [bills, setBills] = useState<PatientBill[]>([]);
   const [selectedBill, setSelectedBill] = useState<PatientBill | null>(null);
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
@@ -68,6 +76,20 @@ export default function BillsPage() {
   useEffect(() => {
     fetchBills();
   }, [fetchBills]);
+
+  const handlePay = async (bill: PatientBill) => {
+    // Our dialog would keep the keyboard and clicks away from Razorpay's window
+    setIsInvoiceDialogOpen(false);
+    setPayingId(bill.id);
+    try {
+      if (await payBill(bill, user?.email)) toast.success("Payment successful");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Payment failed");
+    } finally {
+      await fetchBills();
+      setPayingId(null);
+    }
+  };
 
   const normalizedBills = useMemo(() => {
     return bills.map((bill) => {
@@ -115,7 +137,7 @@ export default function BillsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Total Pending</p>
-                <p className="text-3xl font-bold">₹{totalPending.toLocaleString()}</p>
+                <p className="text-3xl font-bold">{formatMoney(totalPending)}</p>
                 <p className="text-xs text-destructive mt-1">{dueSoonCount} active bills</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
@@ -142,7 +164,7 @@ export default function BillsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Overdue</p>
-                <p className="text-3xl font-bold">₹{overdueAmount.toLocaleString()}</p>
+                <p className="text-3xl font-bold">{formatMoney(overdueAmount)}</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
                 <AlertCircle className="h-6 w-6 text-destructive" />
@@ -161,10 +183,8 @@ export default function BillsPage() {
             {normalizedBills.map((bill) => {
               const statusInfo = statusConfig[bill.status];
               const StatusIcon = statusInfo.icon;
-              const billDate = bill.date
-                ? new Date(bill.date).toLocaleDateString()
-                : "-";
-              const itemCount = bill.items?.length ?? 0;
+              const billDate = formatDate(bill.date);
+              const itemCount = (bill.items?.length ?? 0) + (bill.visitingCharges ? 1 : 0);
 
               return (
                 <div
@@ -200,7 +220,7 @@ export default function BillsPage() {
 
                   {/* Amount */}
                   <div className="text-right">
-                    <p className="text-xl font-bold">₹{Number(bill.amount || 0).toLocaleString()}</p>
+                    <p className="text-xl font-bold">{formatMoney(bill.amount)}</p>
                   </div>
 
                   {/* Download Button */}
@@ -218,9 +238,14 @@ export default function BillsPage() {
 
                   {/* Pay Button - Only show if not paid */}
                   {bill.status !== "paid" && (
-                    <button className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-2 font-medium">
+                    <button
+                      type="button"
+                      disabled={payingId !== null}
+                      onClick={() => handlePay(bill)}
+                      className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-2 font-medium disabled:opacity-60"
+                    >
                       <CreditCard className="h-4 w-4" />
-                      Pay
+                      {payingId === bill.id ? "Paying..." : "Pay"}
                     </button>
                   )}
                 </div>
@@ -238,60 +263,7 @@ export default function BillsPage() {
             {selectedBill ? (
               <InvoiceViewer
                 bill={selectedBill}
-                allowPay
-                onPaid={(updatedBill) => {
-                  const updatedId = updatedBill._id || updatedBill.id;
-                  if (!updatedId) return;
-
-                  const normalizedItems = Array.isArray(updatedBill.items)
-                    ? updatedBill.items.map((item) => ({
-                        name: item.name || "-",
-                        price: Number(item.price || 0),
-                      }))
-                    : undefined;
-
-                  const normalizedStatus = (updatedBill.status || "Paid").toLowerCase();
-                  const paidStatus = normalizedStatus === "paid" ? "paid" : "unpaid";
-                  const normalizedAmount = Number(
-                    updatedBill.amount ?? updatedBill.totalAmount ?? 0
-                  );
-
-                  setBills((current) =>
-                    current.map((bill) => {
-                      const billId = bill.id;
-                      if (String(billId) !== String(updatedId)) {
-                        return bill;
-                      }
-
-                      return {
-                        ...bill,
-                        status: paidStatus,
-                        amount: normalizedAmount || Number(bill.amount || 0),
-                        date: updatedBill.date || bill.date,
-                        patientName: updatedBill.patientName || bill.patientName,
-                        doctorName: updatedBill.doctorName || bill.doctorName,
-                        items: normalizedItems || bill.items,
-                      };
-                    })
-                  );
-
-                  setSelectedBill((current) =>
-                    current
-                      ? {
-                          ...current,
-                          status: paidStatus,
-                        amount: normalizedAmount || Number(current.amount || 0),
-                        date: updatedBill.date || current.date,
-                        patientName: updatedBill.patientName || current.patientName,
-                        doctorName: updatedBill.doctorName || current.doctorName,
-                        items: normalizedItems || current.items,
-                        }
-                      : current
-                  );
-
-                  // Keep UI instant with optimistic update, then sync with server state.
-                  fetchBills();
-                }}
+                onPay={() => handlePay(selectedBill)}
               />
             ) : null}
 

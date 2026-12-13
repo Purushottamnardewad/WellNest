@@ -1,5 +1,6 @@
 const MedicationReminder = require('./reminder.model');
 const notificationService = require('../notification/notification.service');
+const { clinicDay, addDays, startOfDay, toInstant } = require('../../utils/clinicTime');
 
 let cronTimer = null;
 
@@ -13,9 +14,7 @@ const generateRemindersForPrescription = async (prescription) => {
     const remindersToInsert = [];
 
     // Prescription createdAt can act as startDate
-    const startDate = new Date(prescription.createdAt || new Date());
-    // Strip time for clean day additions if needed, but keeping exact time is fine.
-    startDate.setHours(0, 0, 0, 0);
+    const startDay = clinicDay(new Date(prescription.createdAt || Date.now()));
 
     for (const med of prescription.medications) {
       if (!med.remindersEnabled || !med.reminderTimes || med.reminderTimes.length === 0) continue;
@@ -36,11 +35,7 @@ const generateRemindersForPrescription = async (prescription) => {
       // Generate a record for every reminder time for every day in duration
       for (let day = 0; day < durationDays; day++) {
         for (const timeStr of med.reminderTimes) {
-          const [hours, minutes] = timeStr.split(':');
-          
-          const scheduledDate = new Date(startDate);
-          scheduledDate.setDate(scheduledDate.getDate() + day);
-          scheduledDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+          const scheduledDate = toInstant(addDays(startDay, day), timeStr);
 
           // Only create if it's in the future
           if (scheduledDate > new Date()) {
@@ -127,14 +122,9 @@ const startCron = () => {
 const getPatientReminders = async (patientId) => {
   // Get all from today onwards, plus past reminders that are not 'Upcoming' or 'Due' (history)
   // For simplicity, return last 7 days and next 30 days.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  const nextMonth = new Date(today);
-  nextMonth.setDate(nextMonth.getDate() + 30);
-  
-  const lastWeek = new Date(today);
-  lastWeek.setDate(lastWeek.getDate() - 7);
+  const today = clinicDay();
+  const nextMonth = startOfDay(addDays(today, 30));
+  const lastWeek = startOfDay(addDays(today, -7));
 
   const reminders = await MedicationReminder.find({
     patientId,

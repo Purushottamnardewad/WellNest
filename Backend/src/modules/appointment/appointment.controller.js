@@ -1,63 +1,61 @@
 const Appointment = require("./appointment.model");
-const { sendSuccess, sendError } = require("../../utils/response");
-const notificationService = require("../notification/notification.service");
+const appointmentService = require("./appointment.service");
+const { slotsQuerySchema } = require("./appointment.validation");
 const { findActiveDoctor } = require("../users/user.service");
+const { sendSuccess, sendError } = require("../../utils/response");
 
-const timeToMinutes = (time = "") => {
-  const value = time.trim();
-  const amPmMatch = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+const getSlots = async (req, res, next) => {
+  try {
+    const query = slotsQuerySchema.safeParse(req.query);
+    if (!query.success) {
+      return sendError(res, 422, query.error.issues[0].message);
+    }
 
-  if (amPmMatch) {
-    let hours = Number(amPmMatch[1]);
-    const minutes = Number(amPmMatch[2]);
-    const period = amPmMatch[3].toUpperCase();
+    const { doctorId, date } = query.data;
+    if (!(await findActiveDoctor(doctorId))) {
+      return sendError(res, 404, "Doctor not found");
+    }
 
-    if (period === "PM" && hours < 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
-
-    return hours * 60 + minutes;
+    const data = await appointmentService.getSlots(doctorId, date);
+    return sendSuccess(res, 200, "Slots fetched successfully", data);
+  } catch (err) {
+    return next(err);
   }
-
-  const [hours, minutes] = value.split(":").map(Number);
-  if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
-    return hours * 60 + minutes;
-  }
-
-  return Number.MAX_SAFE_INTEGER;
 };
 
 const createAppointment = async (req, res, next) => {
   try {
-    const { doctorId, date, time, bookedForName } = req.body;
-
-    const doctor = await findActiveDoctor(doctorId);
+    const doctor = await findActiveDoctor(req.body.doctorId);
     if (!doctor) {
       return sendError(res, 404, "Doctor not found");
     }
 
-    const appointment = await Appointment.create({
-      ...req.body,
-      patientId: req.user.id,
-      bookedBy: req.user.id,
-      doctor: doctor._id,
-      doctorName: doctor.name,
-      specialty: doctor.specialty || req.body.specialty,
+    const appointment = await appointmentService.book({
+      patient: req.user,
+      doctor,
+      details: req.body,
     });
-
-    notificationService.notifyUser({
-      userId: doctorId,
-      title: "New Appointment",
-      message: `${bookedForName || req.user.name} booked an appointment for ${new Date(date).toLocaleDateString()} at ${time}.`,
-      type: "appointment",
-      entityType: "appointment",
-      entityId: appointment._id,
-      actionUrl: "/doctor/appointments",
-      priority: "high"
-    });
-
     return sendSuccess(res, 201, "Appointment booked successfully", appointment);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const cancelAppointment = async (req, res, next) => {
+  try {
+    const appointment = await appointmentService.cancelByPatient(req.params.id, req.user);
+    return sendSuccess(res, 200, "Appointment cancelled", appointment);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const rescheduleAppointment = async (req, res, next) => {
+  try {
+    const appointment = await appointmentService.rescheduleByPatient(req.params.id, req.user, req.body);
+    return sendSuccess(res, 200, "Appointment rescheduled", appointment);
+  } catch (err) {
+    return next(err);
   }
 };
 
@@ -69,145 +67,39 @@ const getMyAppointments = async (req, res, next) => {
 
     return sendSuccess(res, 200, "Appointments fetched successfully", appointments);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 };
 
 const getDoctorAppointments = async (req, res, next) => {
   try {
-    const appointments = await Appointment.find({
-      $or: [{ doctorId: req.user.id }, { doctor: req.user.id }],
-    })
+    const appointments = await Appointment.find({ doctorId: req.user.id })
       .populate("patientId", "name")
       .sort({ createdAt: -1 });
 
     return sendSuccess(res, 200, "Doctor appointments fetched successfully", appointments);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 };
 
 const updateAppointmentStatus = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    const appointment = await Appointment.findById(id);
-
-
-    if (!appointment) {
-      return sendError(res, 404, "Appointment not found");
-    }
-
-    if (!appointment.doctorId && appointment.doctor) {
-      appointment.doctorId = appointment.doctor;
-    }
-
-    const assignedDoctorId = appointment.doctorId?.toString();
-
-    if (assignedDoctorId !== req.user.id) {
-      return sendError(res, 403, "Unauthorized");
-    }
-
-    const updated = await Appointment.findByIdAndUpdate(
-      id,
-      { $set: { status } },
-      {
-        returnDocument: "after",
-        runValidators: false,
-      }
+    const appointment = await appointmentService.changeStatusByDoctor(
+      req.params.id,
+      req.user.id,
+      req.body.status
     );
-
-    let title, msg, priority;
-    if (status === "approved") {
-      title = "Appointment Confirmed";
-      msg = `Your appointment with Dr. ${updated.doctorName} has been approved.`;
-      priority = "normal";
-    } else if (status === "rejected") {
-      title = "Appointment Rejected";
-      msg = `Your appointment with Dr. ${updated.doctorName} was rejected.`;
-      priority = "high";
-    } else if (status === "completed") {
-      title = "Appointment Completed";
-      msg = `Your appointment with Dr. ${updated.doctorName} is complete.`;
-      priority = "normal";
-    } else if (status === "cancelled") {
-      title = "Appointment Cancelled";
-      msg = `Your appointment has been cancelled.`;
-      priority = "high";
-    }
-
-    if (title && msg) {
-      notificationService.notifyUser({
-        userId: updated.patientId,
-        title,
-        message: msg,
-        type: "appointment",
-        entityType: "appointment",
-        entityId: updated._id,
-        actionUrl: "/patient/appointments",
-        priority
-      });
-    }
-
-    return sendSuccess(res, 200, "Status updated", updated);
+    return sendSuccess(res, 200, "Status updated", appointment);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 };
 
 const callNextPatient = async (req, res, next) => {
   try {
-    const doctorId = req.user.id;
-    const dayStart = new Date();
-    dayStart.setHours(0, 0, 0, 0);
-
-    const dayEnd = new Date();
-    dayEnd.setHours(23, 59, 59, 999);
-
-    const appointments = await Appointment.find({
-      $or: [{ doctorId }, { doctor: doctorId }],
-      date: { $gte: dayStart, $lte: dayEnd },
-      status: { $in: ["approved", "ongoing"] },
-    });
-
-    const sortedAppointments = appointments.sort((a, b) => {
-      const timeDiff = timeToMinutes(a.time) - timeToMinutes(b.time);
-      if (timeDiff !== 0) {
-        return timeDiff;
-      }
-
-      return new Date(a.date).getTime() - new Date(b.date).getTime();
-    });
-
-    const current = sortedAppointments.find(
-      (appointment) => appointment.status === "ongoing"
-    );
-
-    if (current) {
-      await Appointment.findByIdAndUpdate(
-        current._id,
-        { $set: { status: "completed" } },
-        { returnDocument: "after", runValidators: false }
-      );
-    }
-
-    const nextAppointment = sortedAppointments.find(
-      (appointment) => appointment.status === "approved"
-    );
-
-    if (nextAppointment) {
-      await Appointment.findByIdAndUpdate(
-        nextAppointment._id,
-        { $set: { status: "ongoing" } },
-        { returnDocument: "after", runValidators: false }
-      );
-    }
-
-    return sendSuccess(res, 200, "Queue advanced successfully", {
-      completedAppointmentId: current?._id ?? null,
-      nextAppointmentId: nextAppointment?._id ?? null,
-    });
+    const data = await appointmentService.callNext(req.user.id);
+    return sendSuccess(res, 200, "Queue advanced successfully", data);
   } catch (err) {
     return next(err);
   }
@@ -215,17 +107,10 @@ const callNextPatient = async (req, res, next) => {
 
 const getAppointmentById = async (req, res, next) => {
   try {
-    const { id } = req.params;
-
     // Someone else's appointment looks the same as one that doesn't exist
     const appointment = await Appointment.findOne({
-      _id: id,
-      $or: [
-        { patientId: req.user.id },
-        { bookedBy: req.user.id },
-        { doctorId: req.user.id },
-        { doctor: req.user.id },
-      ],
+      _id: req.params.id,
+      $or: [{ patientId: req.user.id }, { bookedBy: req.user.id }, { doctorId: req.user.id }],
     })
       .populate("patientId", "name email phone age gender")
       .populate("doctorId", "name");
@@ -234,39 +119,39 @@ const getAppointmentById = async (req, res, next) => {
       return sendError(res, 404, "Appointment not found");
     }
 
-    const payload = {
+    const { patientId: patient, doctorId: doctor } = appointment;
+
+    return sendSuccess(res, 200, "Appointment retrieved successfully", {
       appointmentId: appointment._id,
-      patient: appointment.patientId ? {
-        id: appointment.patientId._id,
-        name: appointment.patientId.name,
-        email: appointment.patientId.email,
-        phone: appointment.patientId.phone,
-        age: appointment.patientId.age,
-        gender: appointment.patientId.gender,
-      } : null,
-      doctor: appointment.doctorId ? {
-        id: appointment.doctorId._id,
-        name: appointment.doctorId.name,
-      } : null,
+      patient: patient && {
+        id: patient._id,
+        name: patient.name,
+        email: patient.email,
+        phone: patient.phone,
+        age: patient.age,
+        gender: patient.gender,
+      },
+      doctor: doctor && { id: doctor._id, name: doctor.name },
+      bookedForName: appointment.bookedForName,
+      relation: appointment.relation,
       appointmentType: appointment.type,
       date: appointment.date,
       time: appointment.time,
       status: appointment.status,
       reason: appointment.reason,
-      symptoms: appointment.symptoms, // The user requested symptoms and notes, though they aren't on the model. We can fall back to null if undefined.
-      notes: appointment.notes,
       createdAt: appointment.createdAt,
       updatedAt: appointment.updatedAt,
-    };
-
-    return sendSuccess(res, 200, "Appointment retrieved successfully", payload);
-  } catch (error) {
-    next(error);
+    });
+  } catch (err) {
+    return next(err);
   }
 };
 
 module.exports = {
+  getSlots,
   createAppointment,
+  cancelAppointment,
+  rescheduleAppointment,
   getMyAppointments,
   getDoctorAppointments,
   updateAppointmentStatus,

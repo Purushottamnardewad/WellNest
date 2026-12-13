@@ -1,26 +1,14 @@
 const Bill = require("./bill.model");
 const { findPatient } = require("../users/user.service");
+const { hasPatient } = require("../appointment/appointment.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
-
-const normalizeLegacyBillStatuses = async () => {
-	await Bill.updateMany(
-		{
-			$or: [
-				{ status: { $exists: false } },
-				{ status: null },
-				{ status: { $nin: ["unpaid", "paid"] } },
-			],
-		},
-		{ $set: { status: "unpaid" } }
-	);
-};
 
 const createBill = async (req, res, next) => {
 	try {
 		const { patientId, patientName, visitingCharges, items, notes } = req.body;
 
-		const patient = await findPatient(patientId);
+		const patient = (await hasPatient(req.user.id, patientId)) && (await findPatient(patientId));
 		if (!patient) {
 			return sendError(res, 404, "Patient not found");
 		}
@@ -61,8 +49,6 @@ const createBill = async (req, res, next) => {
 
 const getBills = async (req, res, next) => {
 	try {
-		await normalizeLegacyBillStatuses();
-
 		let query = {};
 
 		if (req.user.role === "doctor") {

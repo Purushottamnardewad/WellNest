@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import './UserDoctorManagement.css'; // Reusing the existing CSS file
 
 // --- TYPE DEFINITIONS ---

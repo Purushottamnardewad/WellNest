@@ -5,19 +5,27 @@ const notificationService = require('../notification/notification.service');
 
 const reminderService = require('../reminder/reminder.service');
 const { findPatient } = require('../users/user.service');
+const { hasPatient } = require('../appointment/appointment.service');
 
-// Patients may only open their own prescriptions; doctors may open any.
-const findAccessiblePrescription = (id, user) => {
-  const filter = { _id: id };
-  if (user.role === 'patient') filter.patientId = user.id;
-  return Prescription.findOne(filter);
+// Patients may open their own prescriptions. Doctors may open the ones they
+// wrote and those of their own patients.
+const findAccessiblePrescription = async (id, user) => {
+  const prescription = await Prescription.findById(id);
+  if (!prescription) return null;
+
+  const allowed =
+    user.role === 'patient'
+      ? prescription.patientId === user.id
+      : String(prescription.doctorId) === user.id || (await hasPatient(user.id, prescription.patientId));
+
+  return allowed ? prescription : null;
 };
 
 exports.createPrescription = async (req, res, next) => {
   try {
     const { patientId, medications, notes } = req.body;
 
-    const patient = await findPatient(patientId);
+    const patient = (await hasPatient(req.user.id, patientId)) && (await findPatient(patientId));
     if (!patient) {
       return sendError(res, 404, 'Patient not found');
     }
@@ -72,7 +80,12 @@ exports.getPrescriptions = async (req, res, next) => {
       // Ignore the query param: patients only ever see their own records
       filter.patientId = req.user.id;
     } else if (patientId) {
+      if (!(await hasPatient(req.user.id, String(patientId)))) {
+        return sendError(res, 404, 'Patient not found');
+      }
       filter.patientId = String(patientId);
+    } else {
+      filter.doctorId = req.user.id;
     }
 
     const prescriptions = await Prescription.find(filter).sort({ createdAt: -1 });

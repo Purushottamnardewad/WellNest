@@ -1,4 +1,4 @@
-import React, { useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import './UserDoctorManagement.css';
 import AppointmentsComponent from './AppointmentsComponent'; 

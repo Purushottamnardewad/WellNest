@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { X, Calendar, Clock, User, Phone, Mail, Activity, FileText } from 'lucide-react';
+import { X, Calendar, User, Phone, Mail, Activity, FileText } from 'lucide-react';
 import { getAppointmentById } from '@/utils/api';
-import { format } from 'date-fns';
+import { appointmentDay, formatDateTime, formatDay } from '@/utils/clinicTime';
 
 interface AppointmentDetailsModalProps {
   appointmentId: string;
@@ -55,7 +55,7 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
     let bg = 'bg-gray-100 text-gray-700';
     if (s === 'pending') bg = 'bg-yellow-100 text-yellow-700';
     if (s === 'approved') bg = 'bg-green-100 text-green-700';
-    if (s === 'rejected') bg = 'bg-red-100 text-red-700';
+    if (s === 'rejected' || s === 'cancelled') bg = 'bg-red-100 text-red-700';
     if (s === 'completed') bg = 'bg-blue-100 text-blue-700';
     if (s === 'ongoing') bg = 'bg-purple-100 text-purple-700';
 
@@ -127,7 +127,7 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Date</p>
                     <p className="text-sm font-medium">
-                      {data.date ? format(new Date(data.date), 'dd MMM yyyy') : 'Not provided'}
+                      {formatDay(appointmentDay(data))}
                     </p>
                   </div>
                   <div>
@@ -141,7 +141,7 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Created On</p>
                     <p className="text-sm font-medium">
-                      {data.createdAt ? format(new Date(data.createdAt), 'dd MMM yyyy HH:mm') : 'Not provided'}
+                      {formatDateTime(data.createdAt)}
                     </p>
                   </div>
                 </div>
@@ -156,7 +156,11 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                 <div className="bg-muted/30 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
                     <p className="text-xs text-muted-foreground mb-1">Patient Name</p>
-                    <p className="text-sm font-medium">{getVal(data.patient?.name)}</p>
+                    <p className="text-sm font-medium">
+                      {data.bookedForName
+                        ? `${data.bookedForName} (${data.relation || 'Guest'} of ${data.patient?.name})`
+                        : getVal(data.patient?.name)}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Age</p>
@@ -205,19 +209,6 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                     <p className="text-sm font-medium whitespace-pre-wrap">{getVal(data.reason)}</p>
                   </div>
                   
-                  <div className="bg-muted/30 rounded-lg p-4">
-                    <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1">
-                      <FileText className="w-3 h-3" /> Symptoms
-                    </p>
-                    <p className="text-sm font-medium whitespace-pre-wrap">{getVal(data.symptoms)}</p>
-                  </div>
-
-                  <div className="bg-muted/30 rounded-lg p-4">
-                    <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1">
-                      <FileText className="w-3 h-3" /> Additional Notes
-                    </p>
-                    <p className="text-sm font-medium whitespace-pre-wrap">{getVal(data.notes)}</p>
-                  </div>
                 </div>
               </section>
             </>

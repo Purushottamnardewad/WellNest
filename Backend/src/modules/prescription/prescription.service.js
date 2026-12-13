@@ -1,5 +1,6 @@
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
+const { TIME_ZONE } = require('../../utils/clinicTime');
 
 // ─────────────────────────────────────────────────────
 // WellNest Brand Palette
@@ -38,7 +39,7 @@ function fmtDate(s) {
   try {
     const d = new Date(s);
     if (isNaN(d)) return null;
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE });
   } catch { return null; }
 }
 
@@ -47,7 +48,7 @@ function fmtTime(s) {
   try {
     const d = new Date(s);
     if (isNaN(d)) return null;
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TIME_ZONE });
   } catch { return null; }
 }
 

@@ -1,3 +1,5 @@
+import { formatMoney } from '@/utils/money';
+
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
 
 // ✅ PRESCRIPTIONS (REAL API)
@@ -107,46 +109,77 @@ export const createBill = async (billData: any) => {
   return payload?.data;
 };
 
-// ✅ APPOINTMENTS (REAL API)
-export const updateAppointmentStatus = async (appointmentId: string, status: string) => {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(`${API_BASE}/appointments/${appointmentId}/status`, {
-    method: "PATCH",
+/** Calls the API as the logged-in user. Throws with the server's own message. */
+const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
     headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
-    body: JSON.stringify({ status }),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
-
-  if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(errorBody || "Failed to update appointment status");
-  }
-
-  const payload = await res.json();
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.message || 'Something went wrong. Please try again.');
   return payload?.data;
 };
 
-export const getAppointmentById = async (appointmentId: string) => {
-  const token = localStorage.getItem("token");
+// APPOINTMENTS
+export interface DaySlots {
+  onLeave: boolean;
+  slots: { time: string; available: boolean }[];
+}
 
-  const res = await fetch(`${API_BASE}/appointments/${appointmentId}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+export const getSlots = (doctorId: string, date: string) =>
+  request<DaySlots>(`/appointments/slots?${new URLSearchParams({ doctorId, date })}`);
 
-  if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(errorBody || "Failed to fetch appointment details");
-  }
+export const bookAppointment = (data: Record<string, unknown>) =>
+  request<any>('/appointments', 'POST', data);
 
-  const payload = await res.json();
-  return payload?.data;
-};
+export const cancelAppointment = (id: string) =>
+  request<any>(`/appointments/${id}/cancel`, 'PATCH');
+
+export const rescheduleAppointment = (id: string, slot: { date: string; time: string }) =>
+  request<any>(`/appointments/${id}/reschedule`, 'PATCH', slot);
+
+export const updateAppointmentStatus = (id: string, status: string) =>
+  request<any>(`/appointments/${id}/status`, 'PATCH', { status });
+
+export const getAppointmentById = (id: string) => request<any>(`/appointments/${id}`);
+
+// QUEUES
+export interface QueuePlace {
+  appointmentId: string;
+  doctorName: string;
+  specialty?: string;
+  bookedForName?: string;
+  time: string;
+  isLive: boolean;
+  position: number;
+  total: number;
+}
+
+export interface QueueEntry {
+  id: string;
+  patient: { id: string | null; name: string; initials: string };
+  type: string;
+  time: string;
+  status: 'approved' | 'ongoing';
+  position: number;
+}
+
+/** The patient's own place in each doctor's queue today. */
+export const getMyQueues = async () =>
+  (await request<{ queues: QueuePlace[] }>('/patient/queue')).queues;
+
+/** Everyone waiting for the logged-in doctor today. */
+export const getPatientQueue = () => request<QueueEntry[]>('/doctor/queue');
+
+export const callNextPatient = () =>
+  request<{ completedAppointmentId: string | null; nextAppointmentId: string | null }>(
+    '/doctor/call-next',
+    'POST'
+  );
 
 // ✅ DASHBOARD STATS (REAL API)
 export const getDashboardStats = async () => {
@@ -170,10 +203,10 @@ export const getDashboardStats = async () => {
     if (!data) return [];
 
     return [
-      { title: "Today's Appointments", value: data.todayAppointments?.toString() || "0", trend: "0%", trendUp: true, icon: "Calendar" },
-      { title: "Patients in Queue", value: data.patientsInQueue?.toString() || "0", trend: "0%", trendUp: true, icon: "Clock" },
-      { title: "Completed Today", value: data.completedToday?.toString() || "0", trend: "0%", trendUp: true, icon: "CheckCircle" },
-      { title: "Today's Earnings", value: `$${data.todayEarnings || 0}`, trend: "0%", trendUp: true, icon: "DollarSign" },
+      { title: "Today's Appointments", value: data.todayAppointments?.toString() || "0", icon: "Calendar" },
+      { title: "Patients in Queue", value: data.patientsInQueue?.toString() || "0", icon: "Users" },
+      { title: "Completed Today", value: data.completedToday?.toString() || "0", icon: "CheckCircle" },
+      { title: "Today's Earnings", value: formatMoney(data.todayEarnings), icon: "IndianRupee" },
     ];
   } catch (error) {
     console.warn("Dashboard stats not available", error);
@@ -343,55 +376,6 @@ export const updateDoctorProfile = async (profileData: any) => {
     return data?.data || null;
   } catch (error) {
     console.warn("Failed to update doctor profile", error);
-    return null;
-  }
-};
-
-// ✅ PATIENT QUEUE (REAL API)
-export const getPatientQueue = async () => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/queue`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      return [];
-    }
-
-    const data = await res.json();
-    return data?.data || [];
-  } catch (error) {
-    console.warn("Failed to fetch patient queue", error);
-    return [];
-  }
-};
-
-// ✅ CALL NEXT PATIENT (REAL API)
-export const callNextPatient = async () => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/call-next`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      console.warn("Failed to call next patient");
-      return null;
-    }
-
-    const data = await res.json();
-    return data?.data || null;
-  } catch (error) {
-    console.warn("Failed to call next patient", error);
     return null;
   }
 };

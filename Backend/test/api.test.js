@@ -27,6 +27,9 @@ const User = require("../src/modules/users/user.model");
 const Bill = require("../src/modules/billing/bill.model");
 const Appointment = require("../src/modules/appointment/appointment.model");
 const Notification = require("../src/modules/notification/notification.model");
+const Reminder = require("../src/modules/reminder/reminder.model");
+const Leave = require("../src/modules/leave/leave.model");
+const { SLOTS, clinicDay, addDays, startOfDay, toInstant } = require("../src/utils/clinicTime");
 const { generateToken } = require("../src/utils/jwt");
 
 const PASSWORD = "correct-horse-1";
@@ -66,13 +69,34 @@ const addUser = async (key, fields) => {
   };
 };
 
-const tomorrow = () => new Date(Date.now() + 36 * 3600 * 1000).toISOString().slice(0, 10);
+const tomorrow = () => addDays(clinicDay(), 1);
+
+// Each booking gets its own slot, so tests don't collide
+let nextSlot = 0;
+const freeSlot = () => {
+  const slot = { date: addDays(clinicDay(), 10 + Math.floor(nextSlot / SLOTS.length)), time: SLOTS[nextSlot % SLOTS.length] };
+  nextSlot += 1;
+  return slot;
+};
+
+// Writes straight to the database, for appointments the API wouldn't allow
+const addAppointment = (doctor, patient, fields = {}) =>
+  Appointment.create({
+    patientId: patient.id,
+    bookedBy: patient.id,
+    doctorId: doctor.id,
+    doctorName: doctor.name,
+    type: "in-person",
+    date: clinicDay(),
+    time: "10:00 AM",
+    status: "approved",
+    ...fields,
+  });
 
 const booking = (extra = {}) => ({
   doctorId: users.doctor.id,
   type: "in-person",
-  date: tomorrow(),
-  time: "09:30 AM",
+  ...freeSlot(),
   relation: "Self",
   bookedForName: null,
   specialty: "",
@@ -112,13 +136,16 @@ before(async () => {
   await mongoose.connect(TEST_DB, { serverSelectionTimeoutMS: 5000 });
   assert.match(mongoose.connection.name, /_test$/, "Refusing to empty a database not named *_test");
   await mongoose.connection.dropDatabase();
-  await User.init();
+  await Promise.all([User.init(), Appointment.init()]);
 
   await addUser("patient", { role: "patient" });
   await addUser("other", { role: "patient" });
   await addUser("doctor", { role: "doctor", approvalStatus: "approved", specialty: "Cardiology" });
   await addUser("otherDoctor", { role: "doctor", approvalStatus: "approved" });
   await addUser("moderator", { role: "moderator" });
+  // Doctors may only treat people whose appointment they accepted
+  await addAppointment(users.doctor, users.patient, { date: "2025-01-10", status: "completed" });
+  await addAppointment(users.doctor, users.other, { date: "2025-01-11", status: "completed" });
 
   server = app.listen(0);
   await once(server, "listening");
@@ -144,6 +171,9 @@ describe("access by role", () => {
     ["GET", "/api/auth/me", [P, D, M]],
     ["GET", "/api/appointments", [P]],
     ["POST", "/api/appointments", [P]],
+    ["GET", "/api/appointments/slots", [P]],
+    ["PATCH", `/api/appointments/${id}/cancel`, [P]],
+    ["PATCH", `/api/appointments/${id}/reschedule`, [P]],
     ["GET", `/api/appointments/${id}`, [P, D]],
     ["PATCH", `/api/appointments/${id}/status`, [D]],
     ["GET", "/api/prescriptions", [P, D]],
@@ -418,7 +448,6 @@ describe("prescriptions", () => {
   test("a huge duration can't flood the reminders", async () => {
     const medications = [{ name: "M", dosage: "1", duration: "9999999 months", instructions: "x", remindersEnabled: true, reminderTimes: ["08:00"] }];
     await create("/api/prescriptions", users.doctor, prescription(users.other, { medications }));
-    const Reminder = mongoose.model("MedicationReminder");
     const count = await eventually(() => Reminder.countDocuments({ patientId: users.other.id }));
     assert.ok(count <= 365, `${count} reminders`);
   });
@@ -426,17 +455,24 @@ describe("prescriptions", () => {
 
 describe("bills and payments", () => {
   let orders;
-  const original = razorpay.orders.create;
+  const known = new Map();
+  const original = { ...razorpay.orders };
 
   before(() => {
     orders = [];
     razorpay.orders.create = async (options) => {
       orders.push(options);
-      return { id: `order_${orders.length}`, amount: options.amount, currency: options.currency };
+      const order = { id: `order_${orders.length}`, amount: options.amount, currency: options.currency, status: "created" };
+      known.set(order.id, order);
+      return order;
+    };
+    razorpay.orders.fetch = async (orderId) => {
+      if (!known.has(orderId)) throw { statusCode: 400, error: { description: "The id provided does not exist" } };
+      return known.get(orderId);
     };
   });
   after(() => {
-    razorpay.orders.create = original;
+    Object.assign(razorpay.orders, original);
   });
 
   const sign = (order, payment) =>
@@ -586,16 +622,279 @@ describe("notifications and errors", () => {
     const res = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{oops" });
     assert.equal(res.status, 400);
   });
+});
 
-  test("the doctor queue still advances", async () => {
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-    const base_ = { patientId: users.patient.id, bookedBy: users.patient.id, doctorId: users.otherDoctor.id, doctorName: "x", type: "phone", date: today, status: "approved" };
-    const [first, second] = await Appointment.create([{ ...base_, time: "09:00 AM" }, { ...base_, time: "02:00 PM" }], { ordered: true });
-    const next = () => call("POST", "/api/doctor/call-next", users.otherDoctor, {});
-    assert.equal((await next()).data.nextAppointmentId, first._id.toString());
-    const res = await next();
-    assert.equal(res.data.completedAppointmentId, first._id.toString());
-    assert.equal(res.data.nextAppointmentId, second._id.toString());
+describe("booking rules", () => {
+  const book = (as, extra) => call("POST", "/api/appointments", as, booking(extra));
+  const slots = async (date, doctor = users.doctor) =>
+    (await call("GET", `/api/appointments/slots?doctorId=${doctor.id}&date=${date}`, users.patient)).data;
+  const isFree = async ({ date, time }) => (await slots(date)).slots.find((s) => s.time === time).available;
+
+  test("one slot, one patient", async () => {
+    const slot = freeSlot();
+    assert.equal(await isFree(slot), true);
+    assert.equal((await book(users.patient, slot)).status, 201);
+    assert.equal(await isFree(slot), false);
+    assert.equal((await book(users.other, slot)).status, 409);
+    // The same time with another doctor is fine
+    assert.equal((await book(users.other, { ...slot, doctorId: users.otherDoctor.id })).status, 201);
+  });
+
+  test("ten people racing for one slot: exactly one wins", async () => {
+    const slot = freeSlot();
+    const results = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => book(i % 2 ? users.patient : users.other, slot))
+    );
+    const statuses = results.map((r) => r.status).sort();
+    assert.deepEqual(statuses, [201, ...Array(9).fill(409)]);
+  });
+
+  test("the database itself refuses a duplicate", async () => {
+    const slot = { ...freeSlot(), holdsSlot: true };
+    await addAppointment(users.doctor, users.patient, slot);
+    await assert.rejects(addAppointment(users.doctor, users.other, slot), { code: 11000 });
+  });
+
+  test("cancelling frees the slot, and only the owner can", async () => {
+    const slot = freeSlot();
+    const { _id } = await create("/api/appointments", users.patient, booking(slot));
+    const cancel = (as) => call("PATCH", `/api/appointments/${_id}/cancel`, as, {});
+    assert.equal((await cancel(users.other)).status, 404);
+    assert.equal((await cancel(users.patient)).data.status, "cancelled");
+    assert.equal((await cancel(users.patient)).status, 409);
+    assert.equal((await book(users.other, slot)).status, 201);
+  });
+
+  test("a rejected request frees the slot", async () => {
+    const slot = freeSlot();
+    const { _id } = await create("/api/appointments", users.patient, booking(slot));
+    await call("PATCH", `/api/appointments/${_id}/status`, users.doctor, { status: "rejected" });
+    assert.equal((await book(users.other, slot)).status, 201);
+  });
+
+  test("rescheduling moves the slot and asks the doctor again", async () => {
+    const [from, to, busy] = [freeSlot(), freeSlot(), freeSlot()];
+    const { _id } = await create("/api/appointments", users.patient, booking(from));
+    await create("/api/appointments", users.other, booking(busy));
+    await call("PATCH", `/api/appointments/${_id}/status`, users.doctor, { status: "approved" });
+    const move = (as, slot) => call("PATCH", `/api/appointments/${_id}/reschedule`, as, slot);
+
+    assert.equal((await move(users.other, to)).status, 404);
+    assert.equal((await move(users.patient, busy)).status, 409);
+    assert.equal((await move(users.patient, { date: "2020-01-01", time: "10:00 AM" })).status, 422);
+
+    const { status, data } = await move(users.patient, to);
+    assert.equal(status, 200);
+    assert.deepEqual([data.date.slice(0, 10), data.time, data.status], [to.date, to.time, "pending"]);
+    assert.equal(await isFree(from), true);
+    assert.equal(await isFree(to), false);
+  });
+
+  test("past appointments can't be cancelled or moved", async () => {
+    const { _id } = await addAppointment(users.doctor, users.patient, { date: addDays(clinicDay(), -1) });
+    assert.equal((await call("PATCH", `/api/appointments/${_id}/cancel`, users.patient, {})).status, 409);
+    assert.equal((await call("PATCH", `/api/appointments/${_id}/reschedule`, users.patient, freeSlot())).status, 409);
+  });
+
+  test("approved leave blocks the days, inclusive", async () => {
+    const start = addDays(clinicDay(), 60);
+    const end = addDays(start, 1);
+    const leave = await Leave.create({ doctorId: users.doctor.id, doctorName: "x", startDate: start, endDate: end, reason: "x" });
+    assert.equal((await slots(start)).onLeave, false, "pending leave blocks nothing");
+    leave.status = "Approved";
+    await leave.save();
+
+    for (const [day, away] of [[addDays(start, -1), false], [start, true], [end, true], [addDays(end, 1), false]]) {
+      const data = await slots(day);
+      assert.equal(data.onLeave, away, day);
+      assert.equal(data.slots.some((s) => s.available), !away, day);
+    }
+    assert.equal((await book(users.patient, { date: start, time: "10:00 AM" })).status, 409);
+  });
+
+  test("only real clinic times can be booked", async () => {
+    assert.equal((await book(users.patient, { time: "09:07 AM" })).status, 422);
+    assert.equal((await book(users.patient, { time: "01:30 PM" })).status, 422);
+    assert.equal((await slots(addDays(clinicDay(), -1))).slots.some((s) => s.available), false);
+  });
+
+  test("doctors can't skip or undo steps", async () => {
+    const { _id } = await create("/api/appointments", users.patient, booking());
+    const to = async (status) => (await call("PATCH", `/api/appointments/${_id}/status`, users.doctor, { status })).status;
+    assert.equal(await to("completed"), 409);
+    assert.equal(await to("approved"), 200);
+    assert.equal(await to("ongoing"), 409, "not today");
+    assert.equal(await to("rejected"), 409);
+    assert.equal(await to("cancelled"), 200);
+    assert.equal(await to("approved"), 409);
+  });
+});
+
+describe("queue", () => {
+  before(async () => {
+    await addUser("queueDoctor", { role: "doctor", approvalStatus: "approved" });
+    await addUser("secondDoctor", { role: "doctor", approvalStatus: "approved" });
+    // Booked out of order on purpose, with 01:00 PM and 09:00 AM to catch text sorting
+    await addAppointment(users.queueDoctor, users.patient, { time: "01:00 PM" });
+    await addAppointment(users.queueDoctor, users.other, { time: "09:00 AM" });
+    await addAppointment(users.queueDoctor, users.other, { time: "11:00 AM", status: "pending" });
+    await addAppointment(users.queueDoctor, users.other, { time: "10:30 AM", status: "cancelled" });
+    await addAppointment(users.queueDoctor, users.other, { time: "10:00 AM", date: tomorrow() });
+    await addAppointment(users.secondDoctor, users.other, { time: "09:30 AM" });
+  });
+
+  const queueOf = async (doctor) => (await call("GET", "/api/doctor/queue", doctor)).data;
+  const mine = async (as) => (await call("GET", "/api/patient/queue", as)).data;
+  const next = (doctor) => call("POST", "/api/doctor/call-next", doctor, {});
+
+  test("in time order, today only, confirmed only", async () => {
+    assert.deepEqual((await queueOf(users.queueDoctor)).map((q) => q.time), ["09:00 AM", "01:00 PM"]);
+    assert.equal((await call("GET", "/api/doctor/stats", users.queueDoctor)).data.patientsInQueue, 2);
+  });
+
+  test("patients are counted per doctor, without seeing who else waits", async () => {
+    const queue = await mine(users.patient);
+    assert.deepEqual([queue.position, queue.total], [2, 2]);
+    assert.equal(JSON.stringify(queue).includes(users.other.name), false);
+
+    const both = (await mine(users.other)).queues;
+    assert.deepEqual(both.map((q) => [q.time, q.position, q.total]), [["09:00 AM", 1, 2], ["09:30 AM", 1, 1]]);
+  });
+
+  test("calling patients in", async () => {
+    await next(users.queueDoctor);
+    assert.equal((await mine(users.other)).isLive, true);
+    await eventually(() => Notification.exists({ userId: users.other.id, title: "It's Your Turn" }));
+
+    // A second patient can't be started on top of the first
+    const [, waiting] = await queueOf(users.queueDoctor);
+    assert.equal((await call("PATCH", `/api/appointments/${waiting.id}/status`, users.queueDoctor, { status: "ongoing" })).status, 409);
+
+    await next(users.queueDoctor);
+    assert.deepEqual([(await mine(users.patient)).position, (await mine(users.patient)).isLive], [1, true]);
+    await next(users.queueDoctor);
+    assert.deepEqual(await queueOf(users.queueDoctor), []);
+    const empty = await next(users.queueDoctor);
+    assert.deepEqual(empty.data, { completedAppointmentId: null, nextAppointmentId: null });
+  });
+});
+
+describe("doctors and their own patients", () => {
+  test("a stranger's records are out of reach", async () => {
+    const { id } = await create("/api/prescriptions", users.doctor, prescription(users.patient));
+    const stranger = users.otherDoctor;
+    await addAppointment(stranger, users.patient, { ...freeSlot(), status: "pending" });
+    await addAppointment(stranger, users.patient, { ...freeSlot(), status: "rejected" });
+
+    assert.equal((await call("GET", "/api/doctor/patients", stranger)).data.length, 0);
+    assert.equal((await call("GET", `/api/doctor/patients/${users.patient.id}`, stranger)).status, 404);
+    assert.equal((await call("GET", "/api/prescriptions", stranger)).data.length, 0);
+    assert.equal((await call("GET", `/api/prescriptions?patientId=${users.patient.id}`, stranger)).status, 404);
+    assert.equal((await call("GET", `/api/prescriptions/view/${id}`, stranger)).status, 404);
+    assert.equal((await call("POST", "/api/prescriptions", stranger, prescription(users.patient))).status, 404);
+    assert.equal((await call("POST", "/api/billing", stranger, bill(users.patient))).status, 404);
+  });
+
+  test("accepting an appointment gives access", async () => {
+    await addUser("newDoctor", { role: "doctor", approvalStatus: "approved" });
+    const { _id } = await create("/api/appointments", users.patient, booking({ doctorId: users.newDoctor.id }));
+    const see = async () => (await call("GET", `/api/doctor/patients/${users.patient.id}`, users.newDoctor)).status;
+    assert.equal(await see(), 404);
+    await call("PATCH", `/api/appointments/${_id}/status`, users.newDoctor, { status: "approved" });
+    assert.equal(await see(), 200);
+    // Other doctors' prescriptions for that patient become readable, but aren't listed as their own
+    const history = await call("GET", `/api/prescriptions?patientId=${users.patient.id}`, users.newDoctor);
+    assert.ok(history.data.length > 0);
+    assert.equal((await call("GET", "/api/prescriptions", users.newDoctor)).data.length, 0);
+  });
+
+  test("the patient list has each person once, with their last visit", async () => {
+    const { data } = await call("GET", "/api/doctor/patients", users.doctor);
+    assert.deepEqual(data.map((p) => p.name), ["other name", "patient name"]);
+    assert.equal(data[1].lastVisit.slice(0, 10), "2025-01-10");
+  });
+});
+
+describe("Indian time", () => {
+  test("days change at midnight in India", () => {
+    assert.equal(clinicDay(new Date("2026-03-01T18:29:59Z")), "2026-03-01");
+    assert.equal(clinicDay(new Date("2026-03-01T18:30:00Z")), "2026-03-02");
+    assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+    assert.equal(toInstant("2026-03-02", "09:30 AM").toISOString(), "2026-03-02T04:00:00.000Z");
+    assert.equal(toInstant("2026-03-02", "12:00 PM").toISOString(), "2026-03-02T06:30:00.000Z");
+    assert.equal(toInstant("2026-03-02", "00:00").toISOString(), "2026-03-01T18:30:00.000Z");
+  });
+
+  test("an 8 AM dose is due at 8 AM in India", async () => {
+    await addUser("dosed", { role: "patient" });
+    await addAppointment(users.doctor, users.dosed, freeSlot());
+    const medications = [{ name: "M", dosage: "1", duration: "3 days", instructions: "x", remindersEnabled: true, reminderTimes: ["08:00"] }];
+    await create("/api/prescriptions", users.doctor, prescription(users.dosed, { medications }));
+    const reminders = await eventually(async () => {
+      const found = await Reminder.find({ patientId: users.dosed.id }).sort({ scheduledFor: 1 });
+      return found.length >= 2 && found;
+    });
+    for (const { scheduledFor } of reminders) assert.equal(scheduledFor.toISOString().slice(11), "02:30:00.000Z");
+    assert.equal(clinicDay(reminders.at(-1).scheduledFor), addDays(clinicDay(), 2));
+  });
+
+  test("earnings use the payment day in India", async () => {
+    await addUser("earner", { role: "doctor", approvalStatus: "approved" });
+    const today = clinicDay();
+    const start = startOfDay(today).getTime();
+    const paid = (totalAmount, paidAt, extra = {}) => ({
+      patientId: users.patient.id, doctorId: users.earner.id, patientName: "p", doctorName: "d",
+      totalAmount, status: "paid", paidAt, billedAt: new Date("2025-01-01"), ...extra,
+    });
+    await Bill.create([
+      paid(300, new Date(start)), // first moment of today
+      paid(200, new Date(start - 1)), // last moment of yesterday
+      paid(50, new Date("2025-01-01")),
+      paid(999, undefined, { status: "unpaid" }),
+      paid(7, undefined), // paid before paidAt was recorded
+    ]);
+
+    const { data } = await call("GET", "/api/doctor/earnings", users.earner);
+    assert.deepEqual(data.today, { value: 300, change: 50 });
+    assert.equal(data.total.value, 557);
+    assert.equal(data.trend.length, 7);
+    assert.deepEqual(data.trend.slice(-2).map((d) => [d.date, d.value]), [[addDays(today, -1), 200], [today, 300]]);
+    assert.equal((await call("GET", "/api/doctor/stats", users.earner)).data.todayEarnings, 300);
+  });
+});
+
+describe("interrupted payments", () => {
+  const original = { ...razorpay.orders };
+  const stub = { created: 0, status: "created", payments: [] };
+
+  before(() => {
+    razorpay.orders.create = async ({ amount }) => {
+      stub.created += 1;
+      stub.amount = amount;
+      return { id: `order_retry_${stub.created}`, amount, currency: "INR" };
+    };
+    razorpay.orders.fetch = async (id) => ({ id, amount: stub.amount, currency: "INR", status: stub.status });
+    razorpay.orders.fetchPayments = async () => ({ items: stub.payments });
+  });
+  after(() => Object.assign(razorpay.orders, original));
+
+  test("trying again never charges twice", async () => {
+    const { _id: billId } = await create("/api/billing", users.doctor, bill(users.patient));
+    const pay = () => call("POST", "/api/payments/create-order", users.patient, { billId });
+
+    const first = await pay();
+    assert.equal((await pay()).data.id, first.data.id, "reuses the open order");
+    assert.equal(stub.created, 1);
+
+    // Paid, but the browser closed before telling us. Unclear state: don't charge.
+    stub.status = "paid";
+    assert.equal((await pay()).status, 502);
+    assert.equal((await Bill.findById(billId)).status, "unpaid");
+
+    stub.payments = [{ id: "pay_failed", status: "failed" }, { id: "pay_ok", status: "captured" }];
+    assert.equal((await pay()).status, 409);
+    const saved = await Bill.findById(billId);
+    assert.deepEqual([saved.status, saved.paymentId], ["paid", "pay_ok"]);
+    assert.equal(stub.created, 1);
   });
 });

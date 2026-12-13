@@ -10,7 +10,7 @@ const {
 } = require("../appointment/appointment.controller");
 const {
   getAllDoctors,
-  getAllPatients,
+  getMyPatients,
   getDoctorProfile,
   getDoctorStats,
   getDoctorQueue,
@@ -22,7 +22,7 @@ const {
 const router = express.Router();
 
 router.get("/all", verifyToken, getAllDoctors);
-router.get("/patients", verifyToken, requireRole("doctor"), getAllPatients);
+router.get("/patients", verifyToken, requireRole("doctor"), getMyPatients);
 router.get("/patients/:id", verifyToken, requireRole("doctor"), getPatientDetails);
 
 router.get("/profile", verifyToken, requireRole("doctor"), getDoctorProfile);

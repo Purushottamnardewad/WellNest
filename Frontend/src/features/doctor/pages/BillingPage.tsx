@@ -14,7 +14,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { createBill, getBills, API_BASE } from '@/utils/api';
+import { createBill, getBills, getPatients } from '@/utils/api';
+import { formatDateTime } from '@/utils/clinicTime';
+import { formatMoney } from '@/utils/money';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -49,7 +51,7 @@ interface Bill {
   totalAmount?: number;
   amount?: number;
   patient?: { name: string };
-  date: string;
+  billedAt?: string;
   status: string;
 }
 
@@ -87,36 +89,9 @@ const BillingPage = () => {
 
   useEffect(() => {
     const fetchPatientsForBilling = async () => {
-      const token = localStorage.getItem('token');
-      if (!token) return;
-
       try {
-        const response = await fetch(`${API_BASE}/doctor/appointments`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) return;
-
-        const payload = await response.json();
-        const appointments = payload?.data ?? [];
-
-        const uniquePatientsMap = new Map<string, PatientOption>();
-
-        appointments.forEach((appointment: any) => {
-          const patientIdObj = appointment?.patientId;
-          const actualPatientId = typeof patientIdObj === 'object' && patientIdObj !== null ? patientIdObj._id : patientIdObj;
-          const patientLabel = appointment?.bookedForName || appointment?.patientId?.name || appointment?.patient?.name || 'Patient';
-          if (!actualPatientId) return;
-
-          uniquePatientsMap.set(String(actualPatientId), {
-            id: String(actualPatientId),
-            name: patientLabel,
-          });
-        });
-
-        setPatientOptions(Array.from(uniquePatientsMap.values()));
+        const patients = await getPatients();
+        setPatientOptions(patients.map((p: any) => ({ id: p._id, name: p.name })));
       } catch (error) {
         console.error('Failed to load patient options for billing', error);
       }
@@ -264,6 +239,11 @@ const BillingPage = () => {
                       </option>
                     ))}
                   </select>
+                  {patientOptions.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Patients appear here once you approve their appointment.
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-2">
@@ -358,7 +338,7 @@ const BillingPage = () => {
               <div className="rounded-lg border border-border bg-muted p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm font-medium">Total Amount</p>
-                    <p className="text-2xl font-semibold">₹{totalAmount.toFixed(2)}</p>
+                    <p className="text-2xl font-semibold">{formatMoney(totalAmount)}</p>
                 </div>
               </div>
             </div>
@@ -428,8 +408,8 @@ const BillingPage = () => {
                     <TableRow key={bill.id || bill._id} className="hover:bg-muted">
                       <TableCell className="font-medium">{(bill.id || bill._id || '').toString().toUpperCase()}</TableCell>
                       <TableCell>{displayPatient}</TableCell>
-                      <TableCell>{new Date(bill.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
-                      <TableCell>₹{displayAmount.toFixed(2)}</TableCell>
+                      <TableCell>{formatDateTime(bill.billedAt)}</TableCell>
+                      <TableCell>{formatMoney(displayAmount)}</TableCell>
                       <TableCell>
                         <Badge variant={(bill.status || '').toLowerCase() === 'paid' ? 'default' : 'destructive'}>
                           {bill.status}

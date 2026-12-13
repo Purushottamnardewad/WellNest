@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getPatients, getPatientDetails } from '@/utils/api';
+import { formatDay } from '@/utils/clinicTime';
 import { Loader2, Search, FileText, Image as ImageIcon, Upload } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,12 @@ const RecordsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 
+              {patients.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Patients appear here once you approve their appointment.
+                </p>
+              )}
+
               {filteredPatients.map((patient, index) => {
                 const patientId = patient._id || patient.id;
                 const initials = patient.name ? patient.name.charAt(0).toUpperCase() : 'U';
@@ -110,15 +117,14 @@ const RecordsPage = () => {
                         {patient.name}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Age: {patient.age}, {patient.gender}
+                        {patient.email}
                       </p>
                     </div>
 
                   </div>
 
                   <div className="text-sm text-muted-foreground">
-                    <p>Last Visit: {patient.lastVisit || 'Not recorded'}</p>
-                    <p>Condition: {patient.condition || 'Not specified'}</p>
+                    <p>Last Visit: {patient.lastVisit ? formatDay(patient.lastVisit.slice(0, 10)) : 'No visits yet'}</p>
                   </div>
 
                 </div>
