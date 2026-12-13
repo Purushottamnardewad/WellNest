@@ -10,12 +10,16 @@ interface AuthContextType {
   loading: boolean;
   /** Throws with a message to show if it didn't work. */
   login: (email: string, password: string) => Promise<void>;
+  /** Logs in as someone in a private demo, starting one if needed. */
+  enterDemo: (role: DemoRole) => Promise<void>;
   logout: () => void;
   updateName: (name: string) => void;
 }
 /* eslint-enable @typescript-eslint/no-unused-vars, no-unused-vars */
 
 import { API_BASE, publicRequest } from "@/utils/api";
+import { forgetDemo, savedDemo, startDemo } from "@/utils/demo";
+import type { DemoRole } from "@/utils/demo";
 import { initialsOf } from "@/utils/people";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,6 +36,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const clearSession = () => {
       localStorage.removeItem("wellnest.token");
       localStorage.removeItem("wellnest.user");
+      forgetDemo();
       setUser(null);
     };
 
@@ -54,16 +59,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(false);
   }, []);
 
+  const saveSession = (token: string, account: Omit<User, "avatar">) => {
+    const userObj: User = { ...account, avatar: initialsOf(account.name) };
+    localStorage.setItem("wellnest.token", token);
+    localStorage.setItem("wellnest.user", JSON.stringify(userObj));
+    setUser(userObj);
+  };
+
   const login = async (email: string, password: string) => {
     const { token, user: account } = await publicRequest<{ token: string; user: Omit<User, "avatar"> }>(
       "/auth/login",
       { email, password }
     );
-    const userObj: User = { ...account, avatar: initialsOf(account.name) };
+    saveSession(token, account);
+  };
 
-    localStorage.setItem("wellnest.token", token);
-    localStorage.setItem("wellnest.user", JSON.stringify(userObj));
-    setUser(userObj);
+  const enterDemo = async (role: DemoRole) => {
+    const { token, user: account } = (savedDemo() ?? (await startDemo())).logins[role];
+    saveSession(token, account);
   };
 
   const updateName = (name: string) => {
@@ -77,12 +90,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     localStorage.removeItem("wellnest.token");
     localStorage.removeItem("wellnest.user");
+    forgetDemo();
     navigate("/login");
   };
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated: !!user, user, loading, login, logout, updateName }}
+      value={{ isAuthenticated: !!user, user, loading, login, enterDemo, logout, updateName }}
     >
       {children}
     </AuthContext.Provider>

@@ -11,7 +11,7 @@ import { changePassword } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
 
 export function ChangePasswordForm() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [error, setError] = useState('');
@@ -30,6 +30,9 @@ export function ChangePasswordForm() {
       setSaving(false);
     }
   };
+
+  // Demo accounts don't have one
+  if (user?.isDemo) return null;
 
   return (
     <Card>

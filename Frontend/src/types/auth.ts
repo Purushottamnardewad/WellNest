@@ -6,4 +6,6 @@ export interface User {
   email: string;
   role: UserRole;
   avatar: string;
+  /** In a private demo that is deleted after a day. */
+  isDemo?: boolean;
 }
