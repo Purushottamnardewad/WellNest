@@ -51,6 +51,21 @@ const toInstant = (day, time) => new Date(startOfDay(day).getTime() + toMinutes(
 
 const byTime = (a, b) => toMinutes(a.time) - toMinutes(b.time);
 
+/** Whole years between a YYYY-MM-DD birth date and today, or null. */
+const ageOn = (dateOfBirth, day = clinicDay()) => {
+  if (!dateOfBirth) return null;
+  const years = Number(day.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
+  // "MM-DD" text compares in calendar order
+  return day.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
+};
+
+/** "10 days" or "2 weeks" in days, or null if it can't be understood. */
+const durationInDays = (text = "") => {
+  const match = String(text).match(/(\d+)\s*(day|week|month)/i);
+  if (!match) return null;
+  return Number(match[1]) * { day: 1, week: 7, month: 30 }[match[2].toLowerCase()];
+};
+
 const formatDay = (day) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", {
     day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
@@ -58,5 +73,5 @@ const formatDay = (day) =>
 
 module.exports = {
   TIME_ZONE, SLOTS, clinicDay, addDays, startOfDay, dayRange,
-  appointmentDayRange, appointmentDay, toInstant, byTime, formatDay,
+  appointmentDayRange, appointmentDay, toInstant, byTime, formatDay, ageOn, durationInDays,
 };

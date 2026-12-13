@@ -1,7 +1,9 @@
 const Appointment = require("./appointment.model");
 const appointmentService = require("./appointment.service");
 const { slotsQuerySchema } = require("./appointment.validation");
+const Review = require("../reviews/review.model");
 const { findActiveDoctor } = require("../users/user.service");
+const { findPerson } = require("../users/person.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 
 const getSlots = async (req, res, next) => {
@@ -65,7 +67,18 @@ const getMyAppointments = async (req, res, next) => {
       $or: [{ patientId: req.user.id }, { bookedBy: req.user.id }],
     }).sort({ createdAt: -1 });
 
-    return sendSuccess(res, 200, "Appointments fetched successfully", appointments);
+    const reviews = await Review.find({ patientId: req.user.id }).select("appointmentId rating");
+    const ratings = new Map(reviews.map((review) => [String(review.appointmentId), review.rating]));
+
+    return sendSuccess(
+      res,
+      200,
+      "Appointments fetched successfully",
+      appointments.map((appointment) => ({
+        ...appointment.toObject(),
+        myRating: ratings.get(String(appointment._id)) ?? null,
+      }))
+    );
   } catch (err) {
     return next(err);
   }
@@ -96,6 +109,19 @@ const updateAppointmentStatus = async (req, res, next) => {
   }
 };
 
+const saveVisitNotes = async (req, res, next) => {
+  try {
+    const { diagnosis, visitNotes } = await appointmentService.saveVisitNotes(
+      req.params.id,
+      req.user.id,
+      req.body
+    );
+    return sendSuccess(res, 200, "Visit notes saved", { diagnosis, visitNotes });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const callNextPatient = async (req, res, next) => {
   try {
     const data = await appointmentService.callNext(req.user.id);
@@ -111,34 +137,37 @@ const getAppointmentById = async (req, res, next) => {
     const appointment = await Appointment.findOne({
       _id: req.params.id,
       $or: [{ patientId: req.user.id }, { bookedBy: req.user.id }, { doctorId: req.user.id }],
-    })
-      .populate("patientId", "name email phone age gender")
-      .populate("doctorId", "name");
+    }).populate("doctorId", "name");
 
     if (!appointment) {
       return sendError(res, 404, "Appointment not found");
     }
 
-    const { patientId: patient, doctorId: doctor } = appointment;
+    const { doctorId: doctor } = appointment;
+    const person = await findPerson(appointment.patientId, appointment.familyMemberId, {
+      includeRemoved: true,
+    });
+
+    // Contact and health details open up once the doctor accepts the person
+    const seesDetails =
+      req.user.role === "patient" ||
+      (await appointmentService.hasPatient(req.user.id, appointment.patientId, appointment.familyMemberId));
+    const patient =
+      person && !seesDetails
+        ? { name: person.name, relation: person.relation, age: person.age, gender: person.gender }
+        : person;
 
     return sendSuccess(res, 200, "Appointment retrieved successfully", {
       appointmentId: appointment._id,
-      patient: patient && {
-        id: patient._id,
-        name: patient.name,
-        email: patient.email,
-        phone: patient.phone,
-        age: patient.age,
-        gender: patient.gender,
-      },
+      patient,
       doctor: doctor && { id: doctor._id, name: doctor.name },
-      bookedForName: appointment.bookedForName,
-      relation: appointment.relation,
       appointmentType: appointment.type,
       date: appointment.date,
       time: appointment.time,
       status: appointment.status,
       reason: appointment.reason,
+      diagnosis: appointment.diagnosis ?? null,
+      visitNotes: appointment.visitNotes ?? null,
       createdAt: appointment.createdAt,
       updatedAt: appointment.updatedAt,
     });
@@ -155,6 +184,7 @@ module.exports = {
   getMyAppointments,
   getDoctorAppointments,
   updateAppointmentStatus,
+  saveVisitNotes,
   callNextPatient,
   getAppointmentById,
 };

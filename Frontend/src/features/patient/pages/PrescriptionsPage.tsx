@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getPrescriptions, getPrescriptionPdf } from '@/utils/api';
+import type { Prescription } from '@/utils/api';
+import { endsSoon, isActive } from '@/utils/prescriptions';
 import { formatDateTime } from '@/utils/clinicTime';
 
 export default function PrescriptionsPage() {
   const { user } = useAuth();
-  const [prescriptions, setPrescriptions] = useState<any[]>([]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
 
   useEffect(() => {
     if (!user?.id) return;
 
     const fetchPrescriptions = async () => {
       try {
-        const data = await getPrescriptions(user.id);
+        const data = await getPrescriptions();
         setPrescriptions(data);
       } catch (err) {
         console.error(err);
@@ -58,7 +60,6 @@ export default function PrescriptionsPage() {
           </p>
         </div>
 
-        {/* Stats (unchanged) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
 
           <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
@@ -68,7 +69,7 @@ export default function PrescriptionsPage() {
               </div>
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Active</p>
-                <p className="text-3xl font-bold">2</p>
+                <p className="text-3xl font-bold">{prescriptions.filter(isActive).length}</p>
               </div>
             </div>
           </div>
@@ -79,20 +80,8 @@ export default function PrescriptionsPage() {
                 <AlertTriangle className="h-6 w-6 text-amber-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Expiring Soon</p>
-                <p className="text-3xl font-bold">1</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-xl shadow-sm p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-amber-100 dark:bg-amber-900/30 rounded-lg p-3">
-                <AlertTriangle className="h-6 w-6 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Recent</p>
-                <p className="text-3xl font-bold">{prescriptions.slice(0, 3).length}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Ending in 3 Days</p>
+                <p className="text-3xl font-bold">{prescriptions.filter(endsSoon).length}</p>
               </div>
             </div>
           </div>
@@ -111,11 +100,12 @@ export default function PrescriptionsPage() {
 
         </div>
 
+        {prescriptions.length === 0 && (
+          <p className="text-sm text-muted-foreground">No prescriptions yet.</p>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {prescriptions.map((prescription) => {
-            const title = prescription.notes?.trim()
-              ? prescription.notes.split('\n')[0]
-              : `Prescription`;
             return (
               <div
                 key={prescription.id}
@@ -123,7 +113,7 @@ export default function PrescriptionsPage() {
               >
                 <div className="flex justify-between items-center mb-4">
                   <div>
-                    <h3 className="text-lg font-bold">{title}</h3>
+                    <h3 className="text-lg font-bold">{prescription.patientName}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       Prescribed by {prescription.doctorName}
                     </p>
@@ -134,9 +124,14 @@ export default function PrescriptionsPage() {
                 </div>
 
                 <div className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                  {prescription.medications?.[0]
-                    ? `${prescription.medications[0].name} ${prescription.medications[0].dosage}`
-                    : 'No medication listed'}
+                  <ul>
+                    {prescription.medications.map((medication, index) => (
+                      <li key={index}>
+                        {medication.name} {medication.dosage}, {medication.duration}
+                      </li>
+                    ))}
+                  </ul>
+                  {prescription.notes && <p className="mt-2 whitespace-pre-wrap">{prescription.notes}</p>}
                 </div>
 
                 <div className="flex gap-3 pt-4 border-t dark:border-gray-700">

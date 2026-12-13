@@ -1,6 +1,6 @@
 const MedicationReminder = require('./reminder.model');
 const notificationService = require('../notification/notification.service');
-const { clinicDay, addDays, startOfDay, toInstant } = require('../../utils/clinicTime');
+const { clinicDay, addDays, startOfDay, toInstant, durationInDays } = require('../../utils/clinicTime');
 
 let cronTimer = null;
 
@@ -19,18 +19,8 @@ const generateRemindersForPrescription = async (prescription) => {
     for (const med of prescription.medications) {
       if (!med.remindersEnabled || !med.reminderTimes || med.reminderTimes.length === 0) continue;
 
-      // Parse duration to days
-      const daysMatch = med.duration.match(/(\d+)\s*(day|days|week|weeks|month|months)/i);
-      let durationDays = 1; // Default fallback
-      if (daysMatch) {
-        const value = parseInt(daysMatch[1]);
-        const unit = daysMatch[2].toLowerCase();
-        if (unit.startsWith('day')) durationDays = value;
-        else if (unit.startsWith('week')) durationDays = value * 7;
-        else if (unit.startsWith('month')) durationDays = value * 30;
-      }
-
-      durationDays = Math.min(durationDays, MAX_REMINDER_DAYS);
+      // One day if the duration can't be understood
+      const durationDays = Math.min(durationInDays(med.duration) ?? 1, MAX_REMINDER_DAYS);
 
       // Generate a record for every reminder time for every day in duration
       for (let day = 0; day < durationDays; day++) {
@@ -42,6 +32,7 @@ const generateRemindersForPrescription = async (prescription) => {
             remindersToInsert.push({
               patientId: prescription.patientId,
               prescriptionId: prescription._id,
+              familyMemberName: prescription.familyMemberId ? prescription.patientName : undefined,
               medicineName: med.name,
               dosage: med.dosage,
               instructions: med.instructions,
@@ -89,7 +80,7 @@ const startCron = () => {
         const notification = await notificationService.notifyUser({
           userId: reminder.patientId,
           title: 'Medication Reminder',
-          message: `Time to take ${reminder.medicineName} (${reminder.dosage}) - ${reminder.instructions}`,
+          message: `Time ${reminder.familyMemberName ? `for ${reminder.familyMemberName} ` : ''}to take ${reminder.medicineName} (${reminder.dosage}) - ${reminder.instructions}`,
           type: 'reminder',
           entityType: 'MedicationReminder',
           entityId: reminder._id,

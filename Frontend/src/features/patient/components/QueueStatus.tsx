@@ -21,7 +21,7 @@ export function QueueStatus({ queue }: { queue?: QueuePlace }) {
       </div>
 
       <div className="text-center py-4">
-        <div className="w-24 h-24 mx-auto rounded-full gradient-primary flex items-center justify-center mb-4">
+        <div className="w-24 h-24 mx-auto rounded-full bg-primary flex items-center justify-center mb-4">
           <span className="text-3xl font-bold text-primary-foreground">
             {queue.isLive ? "Now" : `#${queue.position}`}
           </span>

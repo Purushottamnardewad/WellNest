@@ -47,6 +47,8 @@ export const formatDate = (value?: string) => formatInstant(value, { dateStyle: 
 export const formatDateTime = (value?: string) =>
   formatInstant(value, { dateStyle: 'medium', timeStyle: 'short' });
 
+export const formatTime = (value?: string) => formatInstant(value, { timeStyle: 'short' });
+
 /** "Starts in 2 hrs", or "" once it has started. */
 export const countdown = (appointment: Dated, now: Date = new Date()) => {
   const start = appointmentStart(appointment);

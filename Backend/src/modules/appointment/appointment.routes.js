@@ -6,12 +6,14 @@ const {
   rescheduleAppointment,
   getMyAppointments,
   updateAppointmentStatus,
+  saveVisitNotes,
   getAppointmentById,
 } = require("./appointment.controller");
 const {
   createAppointmentSchema,
   rescheduleSchema,
   appointmentStatusSchema,
+  visitNotesSchema,
 } = require("./appointment.validation");
 const verifyToken = require("../../middleware/verifyToken");
 const requireRole = require("../../middleware/requireRole");
@@ -27,6 +29,7 @@ router.get("/slots", requireRole("patient"), getSlots);
 router.patch("/:id/cancel", requireRole("patient"), cancelAppointment);
 router.patch("/:id/reschedule", requireRole("patient"), validate(rescheduleSchema), rescheduleAppointment);
 router.patch("/:id/status", requireRole("doctor"), validate(appointmentStatusSchema), updateAppointmentStatus);
+router.put("/:id/notes", requireRole("doctor"), validate(visitNotesSchema), saveVisitNotes);
 router.get("/:id", requireRole(["patient", "doctor"]), getAppointmentById);
 
 module.exports = router;

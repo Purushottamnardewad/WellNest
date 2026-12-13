@@ -4,7 +4,8 @@ const { sendSuccess, sendError } = require('../../utils/response');
 const notificationService = require('../notification/notification.service');
 
 const reminderService = require('../reminder/reminder.service');
-const { findPatient } = require('../users/user.service');
+const { findPerson } = require('../users/person.service');
+const { clinicDay, addDays, durationInDays } = require('../../utils/clinicTime');
 const { hasPatient } = require('../appointment/appointment.service');
 
 // Patients may open their own prescriptions. Doctors may open the ones they
@@ -16,22 +17,45 @@ const findAccessiblePrescription = async (id, user) => {
   const allowed =
     user.role === 'patient'
       ? prescription.patientId === user.id
-      : String(prescription.doctorId) === user.id || (await hasPatient(user.id, prescription.patientId));
+      : String(prescription.doctorId) === user.id ||
+        (await hasPatient(user.id, prescription.patientId, prescription.familyMemberId));
 
   return allowed ? prescription : null;
 };
 
+// The last day of the longest course, or null if a duration can't be read.
+const lastDay = ({ createdAt, medications }) => {
+  const days = medications.map((medication) => durationInDays(medication.duration));
+  if (days.length === 0 || days.includes(null)) return null;
+  return addDays(clinicDay(new Date(createdAt)), Math.min(Math.max(...days), 3650) - 1);
+};
+
+const present = (prescription) => ({
+  id: prescription._id.toString(),
+  patientId: prescription.patientId,
+  familyMemberId: prescription.familyMemberId,
+  patientName: prescription.patientName,
+  doctorName: prescription.doctorName,
+  medications: prescription.medications,
+  notes: prescription.notes,
+  createdAt: prescription.createdAt,
+  activeUntil: lastDay(prescription),
+});
+
 exports.createPrescription = async (req, res, next) => {
   try {
-    const { patientId, medications, notes } = req.body;
+    const { patientId, familyMemberId, medications, notes } = req.body;
 
-    const patient = (await hasPatient(req.user.id, patientId)) && (await findPatient(patientId));
+    const patient =
+      (await hasPatient(req.user.id, patientId, familyMemberId)) &&
+      (await findPerson(patientId, familyMemberId, { includeRemoved: true }));
     if (!patient) {
       return sendError(res, 404, 'Patient not found');
     }
 
     const prescription = await Prescription.create({
-      patientId: patient._id.toString(),
+      patientId: patient.patientId.toString(),
+      familyMemberId: patient.familyMemberId,
       patientName: patient.name,
       doctorId: req.user.id,
       doctorName: req.user.name,
@@ -40,21 +64,13 @@ exports.createPrescription = async (req, res, next) => {
       createdAt: new Date().toISOString(),
     });
 
-    const payload = {
-      id: prescription._id.toString(),
-      patientId: prescription.patientId,
-      patientName: prescription.patientName,
-      doctorName: prescription.doctorName,
-      medications: prescription.medications,
-      notes: prescription.notes,
-      createdAt: prescription.createdAt,
-    };
+    const payload = present(prescription);
 
     // Trigger notification
     notificationService.notifyUser({
       userId: prescription.patientId,
       title: "Prescription Added",
-      message: `Dr. ${prescription.doctorName} created a new prescription for you.`,
+      message: `Dr. ${prescription.doctorName} created a new prescription for ${patient.familyMemberId ? patient.name : "you"}.`,
       type: "prescription",
       entityType: "prescription",
       entityId: prescription._id,
@@ -73,32 +89,14 @@ exports.createPrescription = async (req, res, next) => {
 
 exports.getPrescriptions = async (req, res, next) => {
   try {
-    const { patientId } = req.query;
-    const filter = {};
-
-    if (req.user.role === 'patient') {
-      // Ignore the query param: patients only ever see their own records
-      filter.patientId = req.user.id;
-    } else if (patientId) {
-      if (!(await hasPatient(req.user.id, String(patientId)))) {
-        return sendError(res, 404, 'Patient not found');
-      }
-      filter.patientId = String(patientId);
-    } else {
-      filter.doctorId = req.user.id;
-    }
+    // Patients see their family's prescriptions, doctors the ones they wrote.
+    // One person's full history is in their records.
+    const filter =
+      req.user.role === 'patient' ? { patientId: req.user.id } : { doctorId: req.user.id };
 
     const prescriptions = await Prescription.find(filter).sort({ createdAt: -1 });
 
-    const payload = prescriptions.map((prescription) => ({
-      id: prescription._id.toString(),
-      patientId: prescription.patientId,
-      patientName: prescription.patientName,
-      doctorName: prescription.doctorName,
-      medications: prescription.medications,
-      notes: prescription.notes,
-      createdAt: prescription.createdAt,
-    }));
+    const payload = prescriptions.map(present);
 
     return sendSuccess(res, 200, 'Prescriptions fetched successfully', payload);
   } catch (err) {

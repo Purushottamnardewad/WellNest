@@ -10,11 +10,13 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  updateName: (name: string) => void;
 }
 /* eslint-enable @typescript-eslint/no-unused-vars, no-unused-vars */
 
 // ❗ keep context internal (not directly exported as const declaration)
 import { API_BASE } from "@/utils/api";
+import { initialsOf } from "@/utils/people";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -80,11 +82,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         name: apiUser.name,
         email: apiUser.email,
         role: apiUser.role,
-        avatar: apiUser.name
-          .split(" ")
-          .map((n: string) => n[0])
-          .join("")
-          .toUpperCase(),
+        avatar: initialsOf(apiUser.name),
       };
 
       localStorage.setItem("token", token);
@@ -104,6 +102,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const updateName = (name: string) => {
+    if (!user) return;
+    const updated = { ...user, name, avatar: initialsOf(name) };
+    localStorage.setItem("user", JSON.stringify(updated));
+    setUser(updated);
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem("token");
@@ -113,7 +118,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated: !!user, user, loading, login, logout }}
+      value={{ isAuthenticated: !!user, user, loading, login, logout, updateName }}
     >
       {children}
     </AuthContext.Provider>

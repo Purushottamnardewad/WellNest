@@ -13,6 +13,7 @@ export interface MedicationReminder {
   patientId: string;
   prescriptionId: string;
   medicineName: string;
+  familyMemberName?: string;
   dosage: string;
   instructions: string;
   scheduledFor: string;

@@ -1,139 +1,133 @@
-import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { getDoctorProfile, updateDoctorProfile } from '@/utils/api';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
-import { Loader2 } from 'lucide-react';
+import { getProfile, updateProfile } from '@/utils/api';
+
+const EDITABLE = ['name', 'phone', 'qualifications', 'experienceYears', 'consultationFee', 'bio'] as const;
+type Form = Record<(typeof EDITABLE)[number], string>;
+
+const toForm = (profile: any) =>
+  Object.fromEntries(EDITABLE.map((field) => [field, String(profile[field] ?? '')])) as Form;
+
+const toNumber = (text: string) => (text === '' ? null : Number(text));
 
 const SettingsPage = () => {
-  const { user } = useAuth();
+  const { updateName } = useAuth();
   const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [form, setForm] = useState<Form | null>(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      setLoading(true);
-      const data = await getDoctorProfile();
-      setProfile(data);
-      setLoading(false);
-    };
-    fetchProfile();
+    getProfile()
+      .then((data) => {
+        setProfile(data);
+        setForm(toForm(data));
+      })
+      .catch((err: Error) => setError(err.message));
   }, []);
 
-  const handleUpdate = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    await updateDoctorProfile(profile);
-    setIsSubmitting(false);
+    if (!form) return;
+    setSaving(true);
+    try {
+      const saved = await updateProfile({
+        ...form,
+        experienceYears: toNumber(form.experienceYears),
+        consultationFee: toNumber(form.consultationFee),
+      });
+      setProfile(saved);
+      setForm(toForm(saved));
+      updateName(saved.name);
+      toast.success('Profile saved');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (loading) {
+  if (error) return <p className="p-6 text-sm text-destructive" role="alert">{error}</p>;
+  if (!form) {
     return (
-      <div className="flex items-center justify-center h-full bg-background">
+      <div className="flex items-center justify-center h-full">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!profile) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full bg-background p-6">
-        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-          <span className="text-muted-foreground font-semibold text-xl">N/A</span>
-        </div>
-        <h2 className="text-2xl font-bold text-foreground">Profile Not Available</h2>
-        <p className="text-muted-foreground text-center mt-2 max-w-md">
-          Your profile data could not be loaded because the server endpoint is not implemented yet.
-        </p>
-      </div>
-    );
-  }
+  const field = (name: keyof Form) => ({
+    id: name,
+    name,
+    value: form[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm({ ...form, [name]: e.target.value }),
+  });
 
   return (
-    <>
-      <div className="p-6 bg-background text-foreground min-h-screen">
-
-        <Card className="max-w-2xl mx-auto bg-card text-card-foreground border-border">
-
-          <CardHeader>
-            <CardTitle>Profile Settings</CardTitle>
-            <CardDescription>
-              Manage your personal and contact information.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <form onSubmit={handleUpdate} className="space-y-4">
-
-              {/* PROFILE HEADER */}
-              <div className="flex items-center space-x-4">
-
-                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-3xl font-semibold">
-                  {user?.avatar}
+    <div className="p-6 bg-background text-foreground min-h-screen">
+      <Card className="max-w-3xl mx-auto bg-card text-card-foreground border-border">
+        <CardHeader>
+          <CardTitle>Profile Settings</CardTitle>
+          <CardDescription>
+            Patients see your specialty, qualifications, experience, fee and bio when they book. Your phone number stays private.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <dl className="grid gap-4 sm:grid-cols-3 rounded-lg bg-muted p-4 text-sm">
+              {[['Email', profile.email], ['Specialty', profile.specialty], ['License number', profile.licenseNumber]].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium break-words">{value || 'Not provided'}</dd>
                 </div>
+              ))}
+              <p className="sm:col-span-3 text-xs text-muted-foreground">
+                These were checked when you joined. Ask a moderator if they need to change.
+              </p>
+            </dl>
 
-                <div>
-                  <h3 className="text-xl font-bold">{profile?.name || 'Doctor'}</h3>
-                  <p className="text-muted-foreground">{profile?.specialty || 'Specialty N/A'}</p>
-                </div>
-
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="name">Full name</Label>
+                <Input {...field('name')} minLength={2} maxLength={80} required />
               </div>
-
-              {/* FORM FIELDS */}
-              <div>
-                <Label htmlFor="name">Full Name</Label>
-                <Input
-                  id="name"
-                  value={profile?.name || ''}
-                  onChange={(e) =>
-                    setProfile({ ...profile, name: e.target.value })
-                  }
-                />
+              <div className="space-y-1">
+                <Label htmlFor="phone">Phone</Label>
+                <Input {...field('phone')} type="tel" placeholder="+91 98765 43210" />
               </div>
-
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={profile?.email || ''}
-                  onChange={(e) =>
-                    setProfile({ ...profile, email: e.target.value })
-                  }
-                />
+              <div className="space-y-1">
+                <Label htmlFor="qualifications">Qualifications</Label>
+                <Input {...field('qualifications')} maxLength={200} placeholder="MBBS, MD" />
               </div>
-
-              <div>
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  value={profile?.phone || ''}
-                  onChange={(e) =>
-                    setProfile({ ...profile, phone: e.target.value })
-                  }
-                />
+              <div className="space-y-1">
+                <Label htmlFor="experienceYears">Years of experience</Label>
+                <Input {...field('experienceYears')} type="number" min={0} max={70} step={1} />
               </div>
-
-              {/* ACTION */}
-              <div className="flex justify-end">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && (
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  )}
-                  Save Changes
-                </Button>
+              <div className="space-y-1">
+                <Label htmlFor="consultationFee">Consultation fee (₹)</Label>
+                <Input {...field('consultationFee')} type="number" min={0} step="0.01" />
               </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="bio">About you</Label>
+                <Textarea {...field('bio')} maxLength={600} />
+              </div>
+            </div>
 
-            </form>
-          </CardContent>
-
-        </Card>
-
-      </div>
-    </>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

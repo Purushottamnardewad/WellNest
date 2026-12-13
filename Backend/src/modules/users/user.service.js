@@ -9,9 +9,4 @@ const findActiveDoctor = async (id) => {
   return doctor && !doctor.accessProblem() ? doctor : null;
 };
 
-const findPatient = async (id) => {
-  if (!isId(id)) return null;
-  return User.findOne({ _id: String(id), role: "patient" });
-};
-
-module.exports = { findActiveDoctor, findPatient };
+module.exports = { findActiveDoctor };

@@ -39,8 +39,21 @@ const UserSchema = new mongoose.Schema(
     },
     approvalReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     approvalReviewedAt: { type: Date },
+    phone: { type: String },
+
+    // Patients
+    dateOfBirth: { type: String }, // YYYY-MM-DD
+    gender: { type: String, enum: ["male", "female", "other", null] },
+    bloodGroup: { type: String },
+    allergies: { type: String },
+
+    // Doctors. Specialty and license are what the moderator checked.
     specialty: { type: String, trim: true },
     licenseNumber: { type: String, trim: true },
+    qualifications: { type: String },
+    experienceYears: { type: Number },
+    consultationFee: { type: Number },
+    bio: { type: String },
   },
   { timestamps: true }
 );

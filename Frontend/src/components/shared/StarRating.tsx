@@ -1,0 +1,52 @@
+import { Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export function StarRating({ rating, className }: { rating: number; className?: string }) {
+  return (
+    <span role="img" aria-label={`${rating} out of 5 stars`} className={cn('inline-flex gap-0.5', className)}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          aria-hidden
+          className={cn('w-4 h-4', star <= Math.round(rating) ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/40')}
+        />
+      ))}
+    </span>
+  );
+}
+
+const LABELS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+
+export function StarPicker({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium mb-2">How was your visit?</legend>
+      <div className="flex items-center gap-1">
+        {LABELS.map((label, index) => {
+          const star = index + 1;
+          return (
+            <label key={label} className="cursor-pointer">
+              <input
+                type="radio"
+                name="rating"
+                value={star}
+                checked={value === star}
+                onChange={() => onChange(star)}
+                className="sr-only peer"
+              />
+              <span className="sr-only">{`${star} out of 5, ${label}`}</span>
+              <Star
+                aria-hidden
+                className={cn(
+                  'w-8 h-8 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
+                  star <= value ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/40'
+                )}
+              />
+            </label>
+          );
+        })}
+        {value > 0 && <span className="ml-2 text-sm text-muted-foreground">{LABELS[value - 1]}</span>}
+      </div>
+    </fieldset>
+  );
+}

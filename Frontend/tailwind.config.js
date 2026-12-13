@@ -64,6 +64,16 @@ module.exports = {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+
+        // Status
+        success: "hsl(var(--success))",
+        warning: "hsl(var(--warning))",
+        info: "hsl(var(--info))",
+      },
+
+      boxShadow: {
+        card: "0 1px 3px 0 rgb(0 0 0 / 0.08)",
+        "card-hover": "0 6px 16px -4px rgb(0 0 0 / 0.14)",
       },
 
       borderRadius: {

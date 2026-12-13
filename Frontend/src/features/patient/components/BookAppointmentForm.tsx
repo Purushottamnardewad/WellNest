@@ -1,56 +1,48 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { API_BASE, bookAppointment } from "@/utils/api";
+import { StarRating } from "@/components/shared/StarRating";
+import { useAuth } from "@/context/AuthContext";
+import { bookAppointment, getDoctors, getFamily } from "@/utils/api";
+import type { Doctor, FamilyMember } from "@/utils/api";
+import { formatMoney } from "@/utils/money";
 import { SlotPicker } from "./SlotPicker";
 
 export interface BookAppointmentFormProps {
   onClose: () => void;
   onSuccess: (newAppointmentData: any) => void;
+  /** Family member to choose first. Without it, the account holder. */
+  bookFor?: string;
 }
 
-type DoctorOption = {
-  _id: string;
-  name: string;
-  specialty?: string;
-};
+const MYSELF = "";
 
 export default function BookAppointmentForm({
   onClose,
   onSuccess,
+  bookFor,
 }: BookAppointmentFormProps) {
 
-  const location = useLocation();
-  const prefillPatient = location.state?.prefillPatient || "";
-  const prefillRelation = location.state?.relation || "";
-
+  const { user } = useAuth();
   const [appointmentType, setAppointmentType] = useState("in-person");
-  const [forOther, setForOther] = useState(!!prefillPatient);
-  const [otherPatientName, setOtherPatientName] = useState(prefillPatient);
-  const [relationValue, setRelationValue] = useState(prefillRelation);
+  const [family, setFamily] = useState<FamilyMember[]>([]);
+  const [memberId, setMemberId] = useState(bookFor ?? MYSELF);
   const [loading, setLoading] = useState(false);
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [doctors, setDoctors] = useState<DoctorOption[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const doctor = doctors.find((option) => option._id === doctorId);
 
   useEffect(() => {
-    fetch(`${API_BASE}/doctor/all`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setDoctors(data.data);
-        }
-      })
-      .catch(() => {
-        // silently fail
-      });
+    getDoctors()
+      .then(setDoctors)
+      .catch(() => toast.error("Could not load the list of doctors"));
+    getFamily().then(setFamily).catch(() => setFamily([]));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -64,8 +56,7 @@ export default function BookAppointmentForm({
         type: appointmentType,
         date,
         time,
-        relation: forOther ? relationValue : "Self",
-        bookedForName: forOther ? otherPatientName : null,
+        familyMemberId: memberId || null,
         reason: reason.trim() || "General Consultation",
       });
       toast.success("Appointment requested. The doctor will confirm it.");
@@ -104,55 +95,27 @@ export default function BookAppointmentForm({
 
       <form className="space-y-4" onSubmit={handleSubmit}>
 
-        {/* PATIENT */}
         <div>
-          <label className="block text-sm font-medium text-foreground mb-2">
-            Patient
+          <label htmlFor="booking-person" className="block text-sm font-medium text-foreground mb-2">
+            Who is the visit for?
           </label>
-
-          <div className="flex items-center justify-between border border-border bg-background rounded-lg px-4 py-2.5">
-            <span className="text-sm text-foreground">
-              {forOther ? otherPatientName || "Booking for Someone Else" : "My Account"}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setForOther(!forOther)}
-              className="text-xs text-primary font-medium hover:underline"
-            >
-              {forOther ? "Use My Account" : "For Others"}
-            </button>
-          </div>
+          <select
+            id="booking-person"
+            value={memberId}
+            onChange={(e) => setMemberId(e.target.value)}
+            className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value={MYSELF}>{user?.name} (me)</option>
+            {family.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name} ({member.relation})
+              </option>
+            ))}
+          </select>
+          <Link to="/patient/family" className="inline-block mt-1 text-xs text-primary hover:underline">
+            Add a family member
+          </Link>
         </div>
-
-        {/* OTHER PATIENT */}
-        {forOther && (
-          <>
-            <input
-              required
-              name="otherPatientName"
-              value={otherPatientName}
-              onChange={(e) => setOtherPatientName(e.target.value)}
-              placeholder="Patient Name"
-              className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-
-            <select
-              required
-              name="relation"
-              value={relationValue}
-              onChange={(e) => setRelationValue(e.target.value)}
-              className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="">Relation...</option>
-              <option>Spouse</option>
-              <option>Parent</option>
-              <option>Child</option>
-              <option>Friend</option>
-              <option>Other</option>
-            </select>
-          </>
-        )}
 
         {/* DOCTOR */}
         <select
@@ -174,6 +137,35 @@ export default function BookAppointmentForm({
             </option>
           ))}
         </select>
+
+        {doctor && (
+          <div className="rounded-lg bg-muted p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <StarRating rating={doctor.rating.average} />
+                <span className="text-muted-foreground">
+                  {doctor.rating.total > 0
+                    ? `${doctor.rating.average.toFixed(1)} (${doctor.rating.total})`
+                    : "No reviews yet"}
+                </span>
+              </span>
+              {doctor.consultationFee != null && (
+                <span className="font-medium text-foreground">Fee: {formatMoney(doctor.consultationFee)}</span>
+              )}
+            </div>
+            {(doctor.qualifications || doctor.experienceYears != null) && (
+              <p className="mt-2 text-muted-foreground">
+                {[
+                  doctor.qualifications,
+                  doctor.experienceYears != null && `${doctor.experienceYears} years of experience`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            )}
+            {doctor.bio && <p className="mt-2 text-foreground">{doctor.bio}</p>}
+          </div>
+        )}
 
         {/* TYPE */}
         <div className="grid grid-cols-3 gap-3">

@@ -32,6 +32,10 @@ app.use("/api/moderator",     require("./modules/moderator/moderator.routes"));
 app.use("/api/leave",         require("./modules/leave/leave.routes"));
 app.use("/api/notifications", require("./modules/notification/notification.routes"));
 app.use("/api/reminders",     require("./modules/reminder/reminder.routes"));
+app.use("/api/profile",       require("./modules/profile/profile.routes"));
+app.use("/api/family",        require("./modules/family/family.routes"));
+app.use("/api/records",       require("./modules/records/records.routes"));
+app.use("/api/reviews",       require("./modules/reviews/review.routes"));
 
 app.use((req, res) => {
   res.status(404).json({
