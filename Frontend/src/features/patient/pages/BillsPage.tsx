@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Receipt, FileText, Download, CreditCard, AlertCircle, Clock, CheckCircle } from "lucide-react";
+import { Receipt, FileText, Download, CreditCard, Clock, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InvoiceViewer from "@/components/shared/InvoiceViewer";
 import { toast } from "sonner";
@@ -109,15 +109,10 @@ export default function BillsPage() {
     [normalizedBills]
   );
 
-  const dueSoonCount = useMemo(
-    () => normalizedBills.filter((bill) => bill.status === "unpaid").length,
-    [normalizedBills]
-  );
-
-  const overdueAmount = useMemo(
-    () => normalizedBills.filter((bill) => bill.status === "unpaid").reduce((sum, bill) => sum + Number(bill.amount || 0), 0),
-    [normalizedBills]
-  );
+  const unpaidCount = normalizedBills.filter((bill) => bill.status === "unpaid").length;
+  const totalPaid = normalizedBills
+    .filter((bill) => bill.status === "paid")
+    .reduce((sum, bill) => sum + Number(bill.amount || 0), 0);
 
   return (
     <>
@@ -132,13 +127,11 @@ export default function BillsPage() {
 
         {/* Summary Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Total Pending */}
           <div className="p-5 rounded-xl bg-card border shadow-card">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Total Pending</p>
+                <p className="text-sm text-muted-foreground mb-1">To Pay</p>
                 <p className="text-3xl font-bold">{formatMoney(totalPending)}</p>
-                <p className="text-xs text-destructive mt-1">{dueSoonCount} active bills</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
                 <Receipt className="h-6 w-6 text-destructive" />
@@ -146,12 +139,11 @@ export default function BillsPage() {
             </div>
           </div>
 
-          {/* Due Soon */}
           <div className="p-5 rounded-xl bg-card border shadow-card">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Due Soon</p>
-                <p className="text-3xl font-bold">{dueSoonCount} bills</p>
+                <p className="text-sm text-muted-foreground mb-1">Unpaid Bills</p>
+                <p className="text-3xl font-bold">{unpaidCount}</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-warning/10 flex items-center justify-center">
                 <Clock className="h-6 w-6 text-warning" />
@@ -159,15 +151,14 @@ export default function BillsPage() {
             </div>
           </div>
 
-          {/* Overdue */}
           <div className="p-5 rounded-xl bg-card border shadow-card">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Overdue</p>
-                <p className="text-3xl font-bold">{formatMoney(overdueAmount)}</p>
+                <p className="text-sm text-muted-foreground mb-1">Paid So Far</p>
+                <p className="text-3xl font-bold">{formatMoney(totalPaid)}</p>
               </div>
-              <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                <AlertCircle className="h-6 w-6 text-destructive" />
+              <div className="w-12 h-12 rounded-lg bg-success/10 flex items-center justify-center">
+                <CheckCircle className="h-6 w-6 text-success" />
               </div>
             </div>
           </div>
@@ -180,6 +171,9 @@ export default function BillsPage() {
           </div>
 
           <div className="divide-y divide-border">
+            {normalizedBills.length === 0 && (
+              <p className="p-6 text-sm text-muted-foreground">No bills yet.</p>
+            )}
             {normalizedBills.map((bill) => {
               const statusInfo = statusConfig[bill.status];
               const StatusIcon = statusInfo.icon;
@@ -198,7 +192,7 @@ export default function BillsPage() {
 
                   {/* Bill Details */}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-foreground">Consultation Bill</h3>
+                    <h3 className="font-semibold text-foreground">{bill.doctorName}, for {bill.patientName}</h3>
                     <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                       <span>{bill.id}</span>
                       <span>•</span>

@@ -26,6 +26,9 @@ export default [
         'warn',
         { allowConstantExport: true },
       ],
+      // TypeScript checks these itself, and knows about types
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
     },
   },
 ]

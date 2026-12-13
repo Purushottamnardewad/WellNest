@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { Calendar, Clock, MapPin, Phone, Video, User, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ReviewDialog } from "../components/ReviewDialog";
+import { StarRating } from "@/components/shared/StarRating";
 import BookAppointmentForm from "../components/BookAppointmentForm";
 import { RescheduleForm } from "../components/RescheduleForm";
 import { API_BASE, cancelAppointment } from "@/utils/api";
@@ -18,6 +21,7 @@ interface Appointment {
   time: string;
   status: string;
   reason?: string;
+  myRating?: number | null;
 }
 
 const CLOSED = ["completed", "rejected", "cancelled"];
@@ -56,7 +60,12 @@ const StatusBadge = ({ status, label }: { status: string; label?: string }) => (
 );
 
 export default function AppointmentsPage() {
-  const [isBookOpen, setIsBookOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Set when arriving from "Book Appointment" on the family page
+  const [bookFor, setBookFor] = useState<string | undefined>(location.state?.bookFor);
+  const [isBookOpen, setIsBookOpen] = useState(Boolean(location.state?.bookFor));
+  const [reviewing, setReviewing] = useState<Appointment | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [moving, setMoving] = useState<Appointment | null>(null);
@@ -79,6 +88,9 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     fetchAppointments();
+    // Forget the request, so a refresh doesn't open the form again
+    if (location.state?.bookFor) navigate(location.pathname, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Whole days: an appointment stays here until its day is over
@@ -145,7 +157,10 @@ export default function AppointmentsPage() {
           </div>
 
           <button 
-            onClick={() => setIsBookOpen(true)}
+            onClick={() => {
+              setBookFor(undefined);
+              setIsBookOpen(true);
+            }}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition"
           >
             <Plus className="h-4 w-4" />
@@ -268,7 +283,7 @@ export default function AppointmentsPage() {
               {past.map((appointment) => (
                 <div
                   key={appointment._id}
-                  className="bg-card text-card-foreground rounded-xl border border-border shadow-sm p-6 flex items-center justify-between"
+                  className="bg-card text-card-foreground rounded-xl border border-border shadow-sm p-6 flex flex-wrap gap-4 items-center justify-between"
                 >
                   <div className="flex items-center gap-4">
                     <div className="bg-muted rounded-full p-3">
@@ -282,10 +297,24 @@ export default function AppointmentsPage() {
                       <p className="text-sm text-muted-foreground">
                         {appointment.specialty && `${appointment.specialty} • `}
                         {formatDay(appointmentDay(appointment))} at {appointment.time}
+                        {appointment.bookedForName && ` • For ${appointment.bookedForName}`}
                       </p>
                     </div>
                   </div>
 
+                  <div className="flex items-center gap-3">
+                  {appointment.status === "completed" &&
+                    (appointment.myRating ? (
+                      <StarRating rating={appointment.myRating} />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setReviewing(appointment)}
+                        className="text-sm font-medium text-primary hover:underline"
+                      >
+                        Leave a review
+                      </button>
+                    ))}
                   <StatusBadge
                     status={CLOSED.includes(appointment.status) ? appointment.status : "expired"}
                     label={
@@ -296,12 +325,21 @@ export default function AppointmentsPage() {
                           : undefined
                     }
                   />
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      {reviewing && (
+        <ReviewDialog
+          appointment={reviewing}
+          onClose={() => setReviewing(null)}
+          onDone={fetchAppointments}
+        />
+      )}
 
       {moving && (
         <div
@@ -333,6 +371,7 @@ export default function AppointmentsPage() {
             <BookAppointmentForm
               onClose={() => setIsBookOpen(false)}
               onSuccess={handleBookAppointment}
+              bookFor={bookFor}
             />
           </div>
         </div>

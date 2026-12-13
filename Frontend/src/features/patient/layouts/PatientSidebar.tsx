@@ -1,5 +1,5 @@
 import { useState, createContext, useContext } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Receipt,
@@ -14,8 +14,11 @@ import {
   ChevronRight,
   LogOut,
   Stethoscope,
+  FolderHeart,
+  UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 /* ================= NAV ITEMS ================= */
 
@@ -23,10 +26,12 @@ const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/patient/dashboard" },
   { icon: Calendar, label: "Appointments", path: "/patient/appointments" },
   { icon: Pill, label: "Prescriptions", path: "/patient/prescriptions" },
+  { icon: FolderHeart, label: "Records", path: "/patient/records" },
   { icon: Receipt, label: "Bills", path: "/patient/bills" },
   { icon: Clock, label: "Queue", path: "/patient/queue" },
   { icon: Bell, label: "Reminders", path: "/patient/reminders" },
   { icon: Users, label: "Family", path: "/patient/family" },
+  { icon: UserRound, label: "Profile", path: "/patient/profile" },
 ];
 
 /* ================= CONTEXT ================= */
@@ -56,15 +61,13 @@ export function PatientSidebarProvider({ children }: { children: React.ReactNode
 
 export function PatientSidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const { isCollapsed, setIsCollapsed } = usePatientSidebar();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
     setIsOpen(false);
-    navigate("/login", { replace: true });
+    logout();
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import StatCard from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { Search, Star, Sun, Moon, Monitor, Bell } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
 const DashboardPage = () => {
+  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
   const SkeletonCard = () => (
@@ -279,12 +281,12 @@ const DashboardPage = () => {
                 </Button>
               </div>
 
-              <Button variant="outline" className="h-24 flex flex-col items-center justify-center">
+              <Button variant="outline" onClick={() => navigate('/doctor/records')} className="h-24 flex flex-col items-center justify-center">
                 <Search className="w-8 h-8 text-blue-500 mb-2"/>
                 <p>Find Patient</p>
               </Button>
 
-              <Button variant="outline" className="h-24 flex flex-col items-center justify-center">
+              <Button variant="outline" onClick={() => navigate('/doctor/reviews')} className="h-24 flex flex-col items-center justify-center">
                 <Star className="w-8 h-8 text-purple-500 mb-2"/>
                 <p>View Reviews</p>
               </Button>

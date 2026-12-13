@@ -5,10 +5,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { getPrescriptions, createPrescription, getPatients, getPatientDetails, getDoctorProfile } from '@/utils/api';
+import { getPrescriptions, createPrescription, getPatients, getPrescriptionPdf, saveFile } from '@/utils/api';
+import { personKey, personLabel } from '@/utils/people';
+import type { PatientOfDoctor } from '@/utils/people';
+import { toast } from 'sonner';
 import { Loader2, Plus, Download, Trash2, Clock } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { generatePrescriptionPDF } from '@/utils/pdf';
 import { formatDateTime } from '@/utils/clinicTime';
 
 const durationOptions = Array.from({ length: 15 }, (_, i) => `${i + 1} days`);
@@ -36,11 +38,10 @@ export interface MedicationInput {
 
 const PrescriptionsPage = () => {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<PatientOfDoctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
-  const [doctorName, setDoctorName] = useState('');
 
   const [selectedPatient, setSelectedPatient] = useState("");
   const [notes, setNotes] = useState("");
@@ -52,11 +53,7 @@ const PrescriptionsPage = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [prescriptionsData, patientsData, doctorData] = await Promise.all([
-          getPrescriptions(),
-          getPatients(),
-          getDoctorProfile()
-        ]);
+        const [prescriptionsData, patientsData] = await Promise.all([getPrescriptions(), getPatients()]);
 
         const normalizedPrescriptions = prescriptionsData.map((rx: any) => ({
           ...rx,
@@ -66,9 +63,8 @@ const PrescriptionsPage = () => {
 
         setPrescriptions(normalizedPrescriptions);
         setPatients(patientsData);
-        setDoctorName(doctorData.name);
       } catch (err) {
-        // Handle error quietly
+        toast.error(err instanceof Error ? err.message : 'Failed to load prescriptions');
       } finally {
         setLoading(false);
       }
@@ -127,65 +123,55 @@ const PrescriptionsPage = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    if (!selectedPatient) {
-      alert("Select patient");
+    const patient = patients.find((option) => personKey(option) === selectedPatient);
+    if (!patient) {
+      toast.error('Select a patient');
       setIsSubmitting(false);
       return;
     }
 
     try {
-      const now = new Date();
-      const createdAt = now.toISOString();
-
-      const patient = patients.find(p => p.id === selectedPatient || p._id === selectedPatient);
-      
       const validMedications = medications.filter(
         m => m.name.trim() !== '' || m.dosage.trim() !== '' || m.duration.trim() !== '' || m.instructions.trim() !== ''
       );
 
       for (const m of validMedications) {
         if (!m.name.trim() || !m.dosage.trim() || !m.duration.trim() || !m.instructions.trim()) {
-          alert("Please fill out all core fields (name, dosage, duration, instructions) for the entered medications.");
+          toast.error("Please fill out all core fields (name, dosage, duration, instructions) for the entered medications.");
           setIsSubmitting(false);
           return;
         }
       }
 
       const payload = {
-        patientId: selectedPatient,
-        patientName: patient?.name || '',
-        doctorName,
+        patientId: patient.patientId,
+        familyMemberId: patient.familyMemberId,
         medications: validMedications,
         notes,
-        createdAt,
       };
 
       const createdPrescription = await createPrescription(payload);
 
       setPrescriptions(prev => [createdPrescription, ...prev]);
       setOpen(false);
-
-      const patientDetails = await getPatientDetails(selectedPatient);
-
-      generatePrescriptionPDF({
-        patientName: createdPrescription.patientName,
-        age: patient?.age || 0,
-        gender: patient?.gender || '',
-        contact: patientDetails?.phone || '',
-        doctorName,
-        medications: validMedications,
-        notes,
-        createdAt
-      });
+      toast.success('Prescription created');
 
       setMedications([{ name: "", dosage: "", duration: "", instructions: "", frequency: "", reminderTimes: [], remindersEnabled: false }]);
       setNotes("");
       setSelectedPatient("");
     } catch (err) {
-      // Handle error quietly
+      toast.error(err instanceof Error ? err.message : 'Failed to create prescription');
     }
 
     setIsSubmitting(false);
+  };
+
+  const handleDownload = async (id: string) => {
+    try {
+      saveFile(await getPrescriptionPdf(id, 'download'), `prescription-${id.slice(-8)}.pdf`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Download failed');
+    }
   };
 
   if (loading) {
@@ -231,14 +217,14 @@ const PrescriptionsPage = () => {
                     {/* PATIENT */}
                     <div>
                       <Label>Patient</Label>
-                      <Select onValueChange={(value) => setSelectedPatient(value)}>
+                      <Select value={selectedPatient} onValueChange={setSelectedPatient}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a patient" />
                         </SelectTrigger>
                         <SelectContent>
                           {patients.map(p => (
-                            <SelectItem key={p?._id || p?.id || Math.random().toString()} value={p?._id || p?.id}>
-                              {p?.name || 'Unknown Patient'}
+                            <SelectItem key={personKey(p)} value={personKey(p)}>
+                              {personLabel(p)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -468,16 +454,7 @@ const PrescriptionsPage = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => generatePrescriptionPDF({
-                        patientName: rx.patientName || rx.patient?.name || '',
-                        age: 0,
-                        gender: '',
-                        contact: '',
-                        doctorName,
-                        medications: rx.medications || [],
-                        notes: '',
-                        createdAt: rx.createdAt || rx.date
-                      })}
+                      onClick={() => handleDownload(rx.id)}
                     >
                       <Download className="w-4 h-4 mr-2" />
                       PDF

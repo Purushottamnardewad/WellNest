@@ -15,9 +15,16 @@ import BillsPage from "./BillsPage";
 import QueuePage from "./QueuePage";
 import RemindersPage from "./RemindersPage";
 import FamilyPage from "./FamilyPage";
-import { API_BASE, getMyQueues } from "@/utils/api";
-import type { QueuePlace } from "@/utils/api";
-import { appointmentDay, appointmentStart, byStart, countdown, formatDay } from "@/utils/clinicTime";
+import RecordsPage from "./RecordsPage";
+import ProfilePage from "./ProfilePage";
+import { useAuth } from "@/context/AuthContext";
+import { API_BASE, getFamily, getMyQueues, getPatientBills, getPrescriptions } from "@/utils/api";
+import type { FamilyMember, QueuePlace } from "@/utils/api";
+import { appointmentDay, appointmentStart, byStart, clinicDay, countdown, formatDay, formatTime } from "@/utils/clinicTime";
+import { formatMoney } from "@/utils/money";
+import { isActive } from "@/utils/prescriptions";
+import { getPatientReminders } from "@/utils/reminderApi";
+import type { MedicationReminder } from "@/utils/reminderApi";
 
 interface DashboardAppointment {
   _id: string;
@@ -25,6 +32,7 @@ interface DashboardAppointment {
     name?: string;
   };
   doctorName?: string;
+  bookedForName?: string;
   specialty?: string;
   date?: string;
   appointmentDate?: string;
@@ -47,47 +55,16 @@ interface UpcomingAppointmentCardData {
 
 const VISIT_LOCATIONS: Record<string, string> = { video: "Video call", phone: "Phone call" };
 
-const todayReminders = [
-  {
-    title: "Take morning medication",
-    description: "Lisinopril 10mg, Metformin 500mg",
-    time: "8:00 AM",
-    completed: true,
-  },
-  {
-    title: "Blood pressure check",
-    description: "Record and log your readings",
-    time: "12:00 PM",
-    completed: false,
-  },
-  {
-    title: "Evening walk",
-    description: "30 minutes of light exercise",
-    time: "6:00 PM",
-    completed: false,
-  },
-];
-
-const familyMembers = [
-  {
-    name: "Sunita Sharma",
-    relation: "Spouse",
-    age: 42,
-    healthStatus: "healthy" as const,
-    lastCheckup: "Dec 10, 2024",
-  },
-  {
-    name: "Rohan Sharma",
-    relation: "Son",
-    age: 16,
-    healthStatus: "healthy" as const,
-    lastCheckup: "Nov 20, 2024",
-  },
-];
+const greeting = (hour: number) =>
+  hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
 
 // Dashboard content component
 function DashboardContent() {
-  const [userName, setUserName] = useState("User");
+  const { user } = useAuth();
+  const [unpaidTotal, setUnpaidTotal] = useState<number>();
+  const [activeCount, setActiveCount] = useState<number>();
+  const [reminders, setReminders] = useState<MedicationReminder[]>([]);
+  const [family, setFamily] = useState<FamilyMember[]>([]);
   const [now, setNow] = useState(new Date());
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
@@ -95,18 +72,19 @@ function DashboardContent() {
   const prevAppointmentsRef = useRef<DashboardAppointment[]>([]);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser);
-        if (parsedUser?.name) {
-          setUserName(parsedUser.name);
-        }
-      } catch (error) {
-        console.error("Invalid user data in localStorage");
-      }
-    }
+    // Each part loads on its own, so one failure doesn't blank the others
+    getPatientBills()
+      .then((bills) => setUnpaidTotal(
+        bills.filter((bill) => bill.status !== "paid").reduce((sum, bill) => sum + bill.amount, 0)
+      ))
+      .catch(console.error);
+    getPrescriptions()
+      .then((list) => setActiveCount(list.filter(isActive).length))
+      .catch(console.error);
+    getPatientReminders().then((list) =>
+      setReminders(list.filter((reminder) => clinicDay(new Date(reminder.scheduledFor)) === clinicDay()))
+    );
+    getFamily().then(setFamily).catch(console.error);
   }, []);
 
   useEffect(() => {
@@ -213,7 +191,12 @@ function DashboardContent() {
     .map((appointment) => ({
       id: appointment._id,
       doctor: appointment.doctor?.name ?? appointment.doctorName ?? "Doctor",
-      specialty: appointment.specialty || "General Consultation",
+      specialty: [
+        appointment.specialty || "General Consultation",
+        appointment.bookedForName && `for ${appointment.bookedForName}`,
+      ]
+        .filter(Boolean)
+        .join(", "),
       date: formatDay(appointmentDay(appointment)),
       time: appointment.time ?? "Time TBD",
       location: VISIT_LOCATIONS[appointment.type ?? ""] ?? "Clinic",
@@ -227,7 +210,7 @@ function DashboardContent() {
         {/* Greeting Header */}
         <div>
           <h1 className="text-3xl font-bold">
-            Good Morning, {userName} 👋
+            {greeting(now.getHours())}, {user?.name} 👋
           </h1>
           <p className="text-muted-foreground mt-1">
             Here's your health overview for today
@@ -237,14 +220,14 @@ function DashboardContent() {
         {/* Stats Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
-            title="Pending Bills"
-            value="₹7,800"
+            title="Unpaid Bills"
+            value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
             icon={<Receipt className="h-5 w-5" />}
             variant="warning"
           />
           <StatsCard
             title="Active Prescriptions"
-            value={4}
+            value={activeCount ?? "-"}
             icon={<Pill className="h-5 w-5" />}
             variant="success"
           />
@@ -258,7 +241,7 @@ function DashboardContent() {
             title="Queue Position"
             value={queue ? (queue.isLive ? "Now" : `#${queue.position}`) : "-"}
             icon={<Clock className="h-5 w-5" />}
-            variant="accent"
+            variant="primary"
           />
         </div>
 
@@ -292,7 +275,7 @@ function DashboardContent() {
                     key={appointment.id}
                     className={`p-4 rounded-lg border ${
                       index === 0
-                        ? "border-green-500 bg-green-50 shadow-md"
+                        ? "border-green-500 bg-green-50 dark:bg-green-900/20 shadow-md"
                         : "border-border"
                     }`}
                   >
@@ -343,13 +326,18 @@ function DashboardContent() {
             </div>
 
             <div className="p-4 rounded-xl bg-card border shadow-card">
-              {todayReminders.map((reminder, index) => (
+              {reminders.length === 0 && (
+                <p className="text-sm text-muted-foreground">No medicine reminders for today.</p>
+              )}
+              {reminders.map((reminder) => (
                 <ReminderItem
-                  key={index}
-                  title={reminder.title}
-                  description={reminder.description}
-                  time={reminder.time}
-                  completed={reminder.completed}
+                  key={reminder._id}
+                  title={`${reminder.medicineName} ${reminder.dosage}`}
+                  description={[reminder.familyMemberName && `For ${reminder.familyMemberName}`, reminder.instructions]
+                    .filter(Boolean)
+                    .join(", ")}
+                  time={formatTime(reminder.scheduledFor)}
+                  completed={reminder.status === "Taken"}
                 />
               ))}
             </div>
@@ -370,15 +358,13 @@ function DashboardContent() {
             </div>
 
             <div className="space-y-3">
-              {familyMembers.map((member, index) => (
-                <FamilyMemberCard
-                  key={index}
-                  name={member.name}
-                  relation={member.relation}
-                  age={member.age}
-                  healthStatus={member.healthStatus}
-                  lastCheckup={member.lastCheckup}
-                />
+              {family.length === 0 && (
+                <p className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
+                  No family members added yet.
+                </p>
+              )}
+              {family.map((member) => (
+                <FamilyMemberCard key={member.id} member={member} />
               ))}
             </div>
           </div>
@@ -410,6 +396,8 @@ export default function PatientDashboardPage() {
             <Route path="/queue" element={<QueuePage />} />
             <Route path="/reminders" element={<RemindersPage />} />
             <Route path="/family" element={<FamilyPage />} />
+            <Route path="/records" element={<RecordsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
           </Routes>
         </motion.div>

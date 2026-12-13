@@ -1,25 +1,43 @@
 import { formatMoney } from '@/utils/money';
+import type { PatientOfDoctor, Person } from '@/utils/people';
 
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
 
-// ✅ PRESCRIPTIONS (REAL API)
-export const getPrescriptions = async (patientId?: string) => {
-  const token = localStorage.getItem("token");
-
-  const url = new URL(`${API_BASE}/prescriptions`);
-  if (patientId) url.searchParams.append('patientId', patientId);
-
-  const res = await fetch(url.toString(), {
+/** Calls the API as the logged-in user. Throws with the server's own message. */
+const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
-
-  if (!res.ok) throw new Error('Failed to fetch prescriptions');
-
-  const body = await res.json();
-  return body.data || [];
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.message || 'Something went wrong. Please try again.');
+  return payload?.data;
 };
+
+// ✅ PRESCRIPTIONS (REAL API)
+export interface Prescription {
+  id: string;
+  patientName: string;
+  familyMemberId: string | null;
+  doctorName: string;
+  medications: {
+    name: string;
+    dosage: string;
+    duration: string;
+    instructions: string;
+    remindersEnabled?: boolean;
+  }[];
+  notes: string;
+  createdAt: string;
+  /** Last day of the longest course (YYYY-MM-DD), or null if unknown. */
+  activeUntil: string | null;
+}
+
+export const getPrescriptions = () => request<Prescription[]>('/prescriptions');
 
 export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') => {
   const token = localStorage.getItem("token");
@@ -35,41 +53,12 @@ export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') 
   return res.blob();
 };
 
-export const createPrescription = async (data: any) => {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(`${API_BASE}/prescriptions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-  });
-
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.message || 'Failed to create prescription');
-
-  return body.data;
-};
-
-// ✅ PATIENTS (REAL API)
-export const getPatients = async () => {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(`${API_BASE}/doctor/patients`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!res.ok) throw new Error('Failed to fetch patients');
-
-  const body = await res.json();
-  return body.data || [];
-};
+export const createPrescription = (data: object) => request<Prescription>('/prescriptions', 'POST', data);
 
 // ✅ BILLS (REAL API)
+export const getPatientBills = () =>
+  request<{ id: string; status: string; amount: number; patientName: string }[]>('/patient/bills');
+
 export const getBills = async () => {
   const token = localStorage.getItem("token");
 
@@ -109,21 +98,6 @@ export const createBill = async (billData: any) => {
   return payload?.data;
 };
 
-/** Calls the API as the logged-in user. Throws with the server's own message. */
-const request = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem('token')}`,
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const payload = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(payload?.message || 'Something went wrong. Please try again.');
-  return payload?.data;
-};
-
 // APPOINTMENTS
 export interface DaySlots {
   onLeave: boolean;
@@ -146,6 +120,136 @@ export const updateAppointmentStatus = (id: string, status: string) =>
   request<any>(`/appointments/${id}/status`, 'PATCH', { status });
 
 export const getAppointmentById = (id: string) => request<any>(`/appointments/${id}`);
+
+export const saveVisitNotes = (id: string, notes: { diagnosis: string; visitNotes: string }) =>
+  request<{ diagnosis: string; visitNotes: string }>(`/appointments/${id}/notes`, 'PUT', notes);
+
+export interface Doctor {
+  _id: string;
+  name: string;
+  specialty?: string;
+  qualifications?: string | null;
+  experienceYears?: number | null;
+  consultationFee?: number | null;
+  bio?: string | null;
+  rating: { average: number; total: number };
+}
+
+export const getDoctors = () => request<Doctor[]>('/doctor/all');
+
+/** Everyone the logged-in doctor treats, family members included. */
+export const getPatients = () => request<PatientOfDoctor[]>('/doctor/patients');
+
+// PROFILE
+export const getProfile = () => request<any>('/profile');
+export const updateProfile = (details: object) => request<any>('/profile', 'PUT', details);
+
+// FAMILY
+export interface FamilyMember {
+  id: string;
+  name: string;
+  relation: string;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  age: number | null;
+  gender?: string | null;
+  bloodGroup?: string | null;
+  allergies?: string | null;
+}
+
+export const getFamily = () => request<FamilyMember[]>('/family');
+export const saveFamilyMember = (details: object, id?: string) =>
+  id
+    ? request<FamilyMember>(`/family/${id}`, 'PUT', details)
+    : request<FamilyMember>('/family', 'POST', details);
+export const removeFamilyMember = (id: string) => request<void>(`/family/${id}`, 'DELETE');
+
+// MEDICAL RECORDS
+type PersonRef = Pick<Person, 'patientId' | 'familyMemberId'>;
+
+export interface MedicalDocument {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  uploaderName: string;
+  canDelete: boolean;
+  createdAt: string;
+}
+
+export interface MedicalRecords {
+  person: Person;
+  visits: {
+    id: string;
+    date: string;
+    time: string;
+    doctorName: string;
+    specialty?: string;
+    reason?: string;
+    diagnosis: string | null;
+    visitNotes: string | null;
+  }[];
+  prescriptions: {
+    id: string;
+    createdAt: string;
+    doctorName: string;
+    medications: { name: string; dosage: string; duration: string }[];
+  }[];
+  documents: MedicalDocument[];
+}
+
+const personQuery = ({ patientId, familyMemberId }: PersonRef, extra: Record<string, string> = {}) =>
+  new URLSearchParams({ patientId, ...(familyMemberId ? { familyMemberId } : {}), ...extra });
+
+export const getRecords = (person: PersonRef) =>
+  request<MedicalRecords>(`/records?${personQuery(person)}`);
+
+/** Sends the file itself as the request body. */
+export const uploadDocument = async (person: PersonRef, file: File) => {
+  const res = await fetch(`${API_BASE}/records/documents?${personQuery(person, { name: file.name })}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      'Content-Type': file.type,
+    },
+    body: file,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || 'Upload failed');
+  }
+};
+
+export const saveFile = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+export const downloadDocument = async ({ id, name }: MedicalDocument) => {
+  const res = await fetch(`${API_BASE}/records/documents/${id}/file`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+  });
+  if (!res.ok) throw new Error('Download failed');
+  saveFile(await res.blob(), name);
+};
+
+export const deleteDocument = (id: string) => request<void>(`/records/documents/${id}`, 'DELETE');
+
+// REVIEWS
+export interface DoctorReviews {
+  average: number;
+  total: number;
+  breakdown: { stars: number; count: number }[];
+  comments: { id: string; patientName: string; rating: number; comment: string; date: string }[];
+}
+
+export const getReviews = () => request<DoctorReviews>('/doctor/reviews');
+export const submitReview = (review: { appointmentId: string; rating: number; comment: string }) =>
+  request<{ rating: number }>('/reviews', 'POST', review);
 
 // QUEUES
 export interface QueuePlace {
@@ -307,79 +411,6 @@ export const setDoctorApproval = async (id: string, status: 'approved' | 'reject
   return body.data;
 };
 
-// ✅ PATIENT DETAILS (REAL API)
-export const getPatientDetails = async (patientId: string) => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/patients/${patientId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      return null;
-    }
-
-    const data = await res.json();
-    return data?.data || null;
-  } catch (error) {
-    console.warn("Failed to fetch patient details", error);
-    return null;
-  }
-};
-
-// ✅ DOCTOR PROFILE (REAL API)
-export const getDoctorProfile = async () => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/profile`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      return null;
-    }
-
-    const data = await res.json();
-    return data?.data || null;
-  } catch (error) {
-    console.warn("Failed to fetch doctor profile", error);
-    return null;
-  }
-};
-
-// ✅ UPDATE DOCTOR PROFILE (REAL API)
-export const updateDoctorProfile = async (profileData: any) => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/profile`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(profileData),
-    });
-
-    if (!res.ok) {
-      console.warn("Failed to update doctor profile");
-      return null;
-    }
-
-    const data = await res.json();
-    return data?.data || null;
-  } catch (error) {
-    console.warn("Failed to update doctor profile", error);
-    return null;
-  }
-};
-
 // ✅ EARNINGS DATA (REAL API)
 export const getEarningsData = async () => {
   const token = localStorage.getItem("token");
@@ -399,29 +430,6 @@ export const getEarningsData = async () => {
     return data?.data || null;
   } catch (error) {
     console.warn("Failed to fetch earnings data", error);
-    return null;
-  }
-};
-
-// ✅ REVIEWS (REAL API)
-export const getReviews = async () => {
-  const token = localStorage.getItem("token");
-
-  try {
-    const res = await fetch(`${API_BASE}/doctor/reviews`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      return null;
-    }
-
-    const data = await res.json();
-    return data?.data || null;
-  } catch (error) {
-    console.warn("Failed to fetch reviews", error);
     return null;
   }
 };

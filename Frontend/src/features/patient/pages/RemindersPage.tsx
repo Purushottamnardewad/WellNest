@@ -114,7 +114,7 @@ export default function RemindersPage() {
       list.push({
         id: m._id,
         isMedication: true,
-        title: m.medicineName,
+        title: m.familyMemberName ? `${m.medicineName} (for ${m.familyMemberName})` : m.medicineName,
         message: `${m.dosage} - ${m.instructions}`,
         date: new Date(m.scheduledFor),
         type: 'medication',

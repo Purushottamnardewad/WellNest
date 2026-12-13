@@ -14,7 +14,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { createBill, getBills, getPatients } from '@/utils/api';
+import { createBill, getBills, getPatients, getProfile } from '@/utils/api';
+import { personKey, personLabel } from '@/utils/people';
+import type { PatientOfDoctor } from '@/utils/people';
 import { formatDateTime } from '@/utils/clinicTime';
 import { formatMoney } from '@/utils/money';
 import { Loader2 } from 'lucide-react';
@@ -55,11 +57,6 @@ interface Bill {
   status: string;
 }
 
-interface PatientOption {
-  id: string;
-  name: string;
-}
-
 const BillingPage = () => {
   const { user } = useAuth();
   const [bills, setBills] = useState<Bill[]>([]);
@@ -67,9 +64,9 @@ const BillingPage = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
-  const [patientName, setPatientName] = useState('');
-  const [selectedPatientId, setSelectedPatientId] = useState('');
-  const [patientOptions, setPatientOptions] = useState<PatientOption[]>([]);
+  const [selectedKey, setSelectedKey] = useState('');
+  const [patientOptions, setPatientOptions] = useState<PatientOfDoctor[]>([]);
+  const [consultationFee, setConsultationFee] = useState(0);
   const [doctorName, setDoctorName] = useState('');
   const [visitingCharges, setVisitingCharges] = useState(0);
   const [notes, setNotes] = useState('');
@@ -90,8 +87,10 @@ const BillingPage = () => {
   useEffect(() => {
     const fetchPatientsForBilling = async () => {
       try {
-        const patients = await getPatients();
-        setPatientOptions(patients.map((p: any) => ({ id: p._id, name: p.name })));
+        const [patients, profile] = await Promise.all([getPatients(), getProfile()]);
+        setPatientOptions(patients);
+        setConsultationFee(profile.consultationFee ?? 0);
+        setVisitingCharges(profile.consultationFee ?? 0);
       } catch (error) {
         console.error('Failed to load patient options for billing', error);
       }
@@ -129,9 +128,8 @@ const BillingPage = () => {
   }, [items, visitingCharges]);
 
   const resetForm = () => {
-    setPatientName('');
-    setSelectedPatientId('');
-    setVisitingCharges(0);
+    setSelectedKey('');
+    setVisitingCharges(consultationFee);
     setNotes('');
     setItems([{ id: 'item-1', name: '', price: 0 }]);
   };
@@ -165,14 +163,15 @@ const BillingPage = () => {
   };
 
   const handleCreateBill = async () => {
-    if (!selectedPatientId) {
-      alert('Please select a patient');
+    const patient = patientOptions.find((option) => personKey(option) === selectedKey);
+    if (!patient) {
+      toast.error('Please select a patient');
       return;
     }
 
     const payload = {
-      patientId: selectedPatientId,
-      patientName,
+      patientId: patient.patientId,
+      familyMemberId: patient.familyMemberId,
       visitingCharges,
       // Leave out rows the doctor never filled in
       items: items.filter((item) => item.name.trim() || item.price),
@@ -223,19 +222,14 @@ const BillingPage = () => {
                   <Label htmlFor="patientName">Patient Name</Label>
                   <select
                     id="patientName"
-                    value={selectedPatientId}
-                    onChange={(event) => {
-                      const patientId = event.target.value;
-                      setSelectedPatientId(patientId);
-                      const selectedPatient = patientOptions.find((patient) => patient.id === patientId);
-                      setPatientName(selectedPatient?.name ?? '');
-                    }}
+                    value={selectedKey}
+                    onChange={(event) => setSelectedKey(event.target.value)}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select patient</option>
                     {patientOptions.map((patient) => (
-                      <option key={patient.id} value={patient.id}>
-                        {patient.name}
+                      <option key={personKey(patient)} value={personKey(patient)}>
+                        {personLabel(patient)}
                       </option>
                     ))}
                   </select>

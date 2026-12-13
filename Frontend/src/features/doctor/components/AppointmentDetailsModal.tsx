@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { X, Calendar, User, Phone, Mail, Activity, FileText } from 'lucide-react';
 import { getAppointmentById } from '@/utils/api';
 import { appointmentDay, formatDateTime, formatDay } from '@/utils/clinicTime';
+import { personLabel } from '@/utils/people';
+import { VisitNotesForm } from './VisitNotesForm';
 
 interface AppointmentDetailsModalProps {
   appointmentId: string;
@@ -20,6 +22,7 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
     let mounted = true;
     setLoading(true);
     setError(null);
+    setData(null);
 
     getAppointmentById(appointmentId)
       .then((res) => {
@@ -157,9 +160,7 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                   <div className="sm:col-span-2">
                     <p className="text-xs text-muted-foreground mb-1">Patient Name</p>
                     <p className="text-sm font-medium">
-                      {data.bookedForName
-                        ? `${data.bookedForName} (${data.relation || 'Guest'} of ${data.patient?.name})`
-                        : getVal(data.patient?.name)}
+                      {data.patient ? personLabel(data.patient) : 'Not available'}
                     </p>
                   </div>
                   <div>
@@ -169,6 +170,14 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Gender</p>
                     <p className="text-sm font-medium capitalize">{getVal(data.patient?.gender)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Blood group</p>
+                    <p className="text-sm font-medium">{getVal(data.patient?.bloodGroup)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Allergies</p>
+                    <p className="text-sm font-medium">{getVal(data.patient?.allergies)}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Phone</p>
@@ -195,6 +204,12 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                 </div>
               </section>
 
+              {!data.patient?.patientId && (
+                <p className="text-sm text-muted-foreground">
+                  Contact and health details appear once you approve the appointment.
+                </p>
+              )}
+
               {/* Medical Information */}
               <section>
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -211,6 +226,16 @@ export function AppointmentDetailsModal({ appointmentId, isOpen, onClose }: Appo
                   
                 </div>
               </section>
+
+              {['ongoing', 'completed'].includes(data.status) && (
+                <section>
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Visit Notes
+                  </h3>
+                  <VisitNotesForm key={data.appointmentId} appointmentId={data.appointmentId} initial={data} />
+                </section>
+              )}
             </>
           ) : null}
         </div>
