@@ -1,5 +1,6 @@
 # Puts WellNest at purushottamnardewad.com/wellnest
 # test with: node --test    deploy with: npx wrangler deploy
+# run `npx wrangler secret put API_ORIGIN` once, with the address of the Render service
 name = "wellnest-path"
 main = "worker.js"
 compatibility_date = "2026-12-01"
@@ -12,6 +13,10 @@ routes = [
   { pattern = "www.purushottamnardewad.com/wellnest", zone_name = "purushottamnardewad.com" },
   { pattern = "www.purushottamnardewad.com/wellnest/*", zone_name = "purushottamnardewad.com" },
 ]
+
+# keeps the API awake during the day
+[triggers]
+crons = ["*/10 * * * *"]
 
 [vars]
 # where the app is built and hosted. merging to main still deploys it there

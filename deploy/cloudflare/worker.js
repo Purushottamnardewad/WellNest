@@ -3,7 +3,28 @@
 
 const BASE = "/wellnest";
 
+// The API's free server sleeps after 15 quiet minutes, and reminder emails can't
+// go out while it does. Calling it keeps it on from 6 AM to 1 AM Indian time:
+// about 600 hours a month, out of the 750 that Render gives for free.
+const WAKES_AT = 6 * 60;
+const STAYS_ON = 19 * 60;
+const DAY = 24 * 60;
+const INDIA = 5 * 60 + 30;
+
+const isAwakeTime = (time) => {
+  const minute = Math.floor(time / 60000) % DAY;
+  return (minute + INDIA - WAKES_AT + DAY) % DAY <= STAYS_ON;
+};
+
 export default {
+  // Every 10 minutes, see wrangler.toml
+  async scheduled({ scheduledTime }, env) {
+    if (!isAwakeTime(scheduledTime)) return;
+    // Waking up takes about a minute. Anything thrown shows up in Cloudflare's logs
+    const reply = await fetch(new URL("/health", env.API_ORIGIN), { signal: AbortSignal.timeout(120000) });
+    if (!reply.ok) throw new Error(`The API answered ${reply.status}`);
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== BASE && !url.pathname.startsWith(`${BASE}/`)) {
