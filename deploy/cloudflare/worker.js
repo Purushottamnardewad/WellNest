@@ -42,6 +42,11 @@ export default {
       return Response.redirect(url.toString(), 308);
     }
 
+    // the API's own pages live on another server, so give them an address worth sharing
+    if (url.pathname === `${BASE}/api-docs`) {
+      return Response.redirect(new URL("/api/docs/", env.API_ORIGIN).toString(), 302);
+    }
+
     // cookies from the rest of the site are none of Vercel's business
     const headers = new Headers(request.headers);
     headers.delete("Cookie");

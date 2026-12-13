@@ -1,187 +1,129 @@
 # WellNest
 
-A modern, professional & responsive Hospital Management System built specifically for healthcare professionals. WellNest provides doctors with a comprehensive digital platform to manage their practice efficiently.
+[![Tests](https://github.com/Purushottamnardewad/WellNest/actions/workflows/tests.yml/badge.svg)](https://github.com/Purushottamnardewad/WellNest/actions/workflows/tests.yml)
 
-![WellNest Logo](public/vite.svg)
+A clinic management app for patients, doctors and moderators. Patients book visits for themselves and their family, doctors run their day from a live queue, and moderators keep the clinic in order.
 
-## 🌟 Features
+**[Try it](https://purushottamnardewad.com/wellnest)** without signing up: pick **Patient**, **Doctor** or **Moderator** on the login page. You get a private clinic with two months of made-up data, and you can switch between the three roles at any time. It's deleted after 24 hours.
 
-### 🔐 **Secure Authentication**
-- Role-based access control (Doctor, Patient, Moderator)
-- JWT token authentication with automatic logout
-- Protected routes for sensitive medical data
+The first visit at night can take about a minute, because the free server goes to sleep.
 
-### 📊 **Comprehensive Dashboard**
-- Real-time statistics overview
-- Today's appointments at a glance
-- Patient queue management
-- Earnings tracking
-- Quick action buttons for common tasks
+![Moderator overview](docs/images/moderator.jpg)
 
-### 👥 **Patient Management**
-- Complete patient records system
-- Medical history tracking
-- Document upload and management
-- Advanced patient search functionality
-- Patient queue with wait times
+| Patient | Doctor |
+| --- | --- |
+| ![Patient dashboard](docs/images/patient.jpg) | ![Doctor queue](docs/images/queue.jpg) |
 
-### 📅 **Appointment System**
-- Appointment scheduling and management
-- Status tracking (Upcoming, Ongoing, Completed)
-- Patient appointment history
-- Calendar integration
+<p align="center">
+  <img src="docs/images/phone-patient.jpg" alt="Patient dashboard on a phone" width="240">
+  <img src="docs/images/phone-doctors.jpg" alt="Find a doctor on a phone" width="240">
+  <img src="docs/images/phone-menu.jpg" alt="Menu on a phone" width="240">
+</p>
 
-### 💊 **E-Prescriptions**
-- Digital prescription creation
-- Medication management
-- Prescription history
-- PDF generation for prescriptions
+## What it does
 
-### 💰 **Financial Management**
-- Earnings tracking and analytics
-- Revenue charts and trends
-- Billing system integration
-- Export functionality for reports
+**Patients**
+- Find a doctor by name or specialty, and book one of their free times
+- Book and keep separate records for up to 10 family members
+- See their place in today's queue as it moves
+- Read visit notes and prescriptions, and upload reports
+- Pay bills with Razorpay (test mode, no real money)
+- Get reminders by email the day before a visit, and in the app for medicines
 
-### 🏖️ **Leave Management**
-- Leave request submission
-- Approval workflow
-- Calendar view of approved leaves
-- Leave history tracking
+**Doctors**
+- Set working hours and request leave
+- Accept appointments and call in the next patient
+- Write visit notes, prescriptions (as PDFs) and bills
+- See earnings and reviews
 
-### ⭐ **Reviews & Feedback**
-- Patient review system
-- Rating analytics
-- Feedback management
-- Performance insights
+**Moderators**
+- Check and approve new doctors, suspend accounts, decide on leave
+- See appointments, payments and reviews across the clinic
+- Send announcements, and see who did what in the activity log
 
-### ⚙️ **Settings & Profile**
-- Doctor profile management
-- Contact information updates
-- Specialty and credentials
-- Account preferences
+## How it fits together
 
-## 🛠️ Tech Stack
+```mermaid
+flowchart LR
+    B[Browser] -->|/wellnest| W[Cloudflare Worker]
+    W --> V[React app on Vercel]
+    B -->|REST and Socket.IO| A[Express API on Render]
+    A --> M[(MongoDB Atlas)]
+    A --> R[Razorpay]
+    A --> E[Brevo email]
+    W -.->|keeps it awake by day| A
+```
 
-- **Framework**: React 19.1.1
-- **Language**: TypeScript
-- **Build Tool**: Vite 5.4.20
-- **Styling**: Tailwind CSS
-- **UI Components**: shadcn/ui + Radix UI
-- **Icons**: Lucide React
-- **Animations**: Framer Motion
-- **Routing**: React Router DOM v7
-- **Charts**: Recharts
-- **Date Handling**: date-fns
-- **State Management**: React Context API
+| Part | Built with |
+| --- | --- |
+| Website | React 19, TypeScript, Vite, Tailwind CSS, Radix UI, Recharts |
+| API | Node.js, Express, MongoDB with Mongoose, Zod, Socket.IO |
+| Tests | Node's test runner, Playwright, axe |
+| Hosting | Vercel, Render, MongoDB Atlas, Cloudflare |
 
-## 🚀 Getting Started
+## Some decisions worth a look
 
-### Prerequisites
+- **Two people can't book the same time.** A unique index in the database decides, so it holds even when both click at the same moment ([appointment.model.js](Backend/src/modules/appointment/appointment.model.js)).
+- **Care belongs to a person, not an account.** A doctor treating a child can't open the parent's records, and allergies and contact details stay hidden until the doctor accepts the visit ([person.service.js](Backend/src/modules/users/person.service.js)).
+- **Moderators don't see medical details.** Why someone booked, their diagnosis and what a bill was for are left out of everything they can open.
+- **Nobody pays twice.** The server sets the amount and checks Razorpay's signature. If a payment went through but the browser closed, the next try finds it instead of charging again ([payments.controller.js](Backend/src/modules/payments/payments.controller.js)).
+- **Losing access takes effect at once.** Every request checks the account, so suspending someone or changing a password ends their open sessions too.
+- **The clinic runs on Indian time,** whatever timezone the server or the visitor is in ([clinicTime.js](Backend/src/utils/clinicTime.js)).
+- **Every demo is its own clinic.** Visitors can change anything without seeing or affecting anyone else ([demo.service.js](Backend/src/modules/demo/demo.service.js)).
 
-- Node.js (v18 or higher)
-- npm, yarn, or pnpm
+## Run it yourself
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <https://github.com/Purushottamnardewad/WellNest-DoctorInterface.git>
-   cd HospitalManagementApp/Frontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to `http://localhost:5173` (or the port shown in terminal)
-
-### Build for Production
+You need Node.js 20.19 or newer and MongoDB running locally.
 
 ```bash
-npm run build
+git clone https://github.com/Purushottamnardewad/WellNest.git
+cd WellNest
+
+# API, on http://localhost:5002
+cd Backend
+npm ci
+cp .env.example .env    # then set JWT_SECRET
+npm run dev
+
+# Website, in a second terminal, on http://localhost:5173/wellnest/
+cd Frontend
+npm ci
+cp .env.example .env
+npm run dev
 ```
 
-The built files will be in the `dist` directory.
+The demo buttons work straight away. To use your own accounts, sign up on the website and create a moderator from the terminal. Moderators can't sign up on the website.
 
-## 🎭 Demo Accounts
-
-### Doctor Login
-- **Name**: Dr. Pradeep Sangnod
-- **Email**: pradeep.sangnod@wellnest.com
-- **Role**: Doctor
-- **Specialty**: Cardiology
-
-### Sample Patients
-- **Jonathan Amral** - Hypertension
-- **Smriti Mandhana** - Diabetes Type 2
-- **Virat Kohli** - Arthritis
-- **Brock Lesnar** - Migraines
-- **Sabrina Carpenter** - Asthma
-
-## 📁 Project Structure
-
-```
-src/
-├── components/          # Reusable UI components
-│   ├── auth/           # Authentication components
-│   ├── layout/         # Layout components (Header, Sidebar)
-│   ├── shared/         # Shared components
-│   └── ui/             # shadcn/ui components
-├── context/            # React Context providers
-├── hooks/              # Custom React hooks
-├── pages/              # Page components
-│   └── doctor/         # Doctor-specific pages
-├── types/              # TypeScript type definitions
-├── utils/              # Utility functions and API calls
-└── lib/               # Library configurations
+```bash
+cd Backend
+npm run create-moderator -- "Full Name" email@example.com
 ```
 
-## 🎨 Design System
+Payments need Razorpay test keys. Emails need a Brevo key, and are printed in the terminal without one. Both are explained in [Backend/.env.example](Backend/.env.example).
 
-WellNest uses a carefully crafted design system with:
+## API
 
-- **Primary Color**: Teal (#14b8a6) - Medical and trustworthy
-- **Typography**: System fonts for readability
-- **Spacing**: Consistent 4px grid system
-- **Components**: Accessible and responsive design
-- **Animations**: Smooth transitions and micro-interactions
+All routes are documented at `/api/docs`, where you can also try them: [live](https://purushottamnardewad.com/wellnest/api-docs) or [on your computer](http://localhost:5002/api/docs/). The docs are built from the same schemas that check each request, and a test fails if a route is missing or lists the wrong roles.
 
-## 🔧 Development Scripts
+## Tests
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
+```bash
+cd Backend && npm test              # API: access rules, booking, payments, privacy
+cd deploy/cloudflare && npm test    # Cloudflare Worker
+cd e2e && npm ci && npm test        # every page in Chrome, on desktop and phone
+```
 
-## 🧪 Features in Development
+The browser tests start their own servers and database. They also check every page for accessibility problems and sideways scrolling. GitHub runs everything on each pull request.
 
-- [ ] Real-time notifications
-- [ ] Video consultation integration
-- [ ] Advanced analytics dashboard
-- [ ] Multi-language support
-- [ ] Mobile app companion
-- [ ] Integration with hospital systems
+## Folders
 
-## 🤝 Contributing
+```
+Backend/    API, with one folder per feature in src/modules
+Frontend/   Website, with one folder per role in src/features
+deploy/     Cloudflare Worker for purushottamnardewad.com/wellnest
+e2e/        Browser tests
+```
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+## Credits
 
-
-## Acknowledgments
-
-- Design inspired by modern healthcare applications
-- UI components powered by shadcn/ui
-- Icons provided by Lucide React
-- Built with love for healthcare professionals
+WellNest started as a college project by [Purushottam Nardewad](https://github.com/Purushottamnardewad) and [Yash Sahane](https://github.com/yashsahane-eng). Purushottam later finished and rebuilt it.
