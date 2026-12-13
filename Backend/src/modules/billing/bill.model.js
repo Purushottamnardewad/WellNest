@@ -10,6 +10,8 @@ const BillItemSchema = new mongoose.Schema(
 
 const BillSchema = new mongoose.Schema(
 	{
+		// Set on everything that belongs to a demo, see utils/clinic.js
+		demoId: { type: mongoose.Schema.Types.ObjectId, ref: "Demo", index: true },
 		patientId: {
 			type: mongoose.Schema.Types.ObjectId,
 			ref: "User",

@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { DemoBar } from './DemoBar';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import type { NavItem } from './navigation';
@@ -32,7 +33,9 @@ const DashboardLayout = ({ portal, nav }: { portal: string; nav: NavItem[] }) =>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <Header portal={portal} nav={nav} title={title} />
-        <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
+        <DemoBar />
+        {/* Focusable, so the keyboard can scroll pages that have no buttons */}
+        <main id="main" tabIndex={0} className="flex-1 overflow-y-auto overflow-x-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           <div key={pathname} className="mx-auto w-full max-w-7xl p-4 duration-200 animate-in fade-in-0 sm:p-6">
             <Suspense fallback={<PageLoader />}>
               <Outlet />

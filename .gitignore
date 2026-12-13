@@ -1,6 +1,7 @@
 node_modules/
-Backend/node_modules/
-Frontend/node_modules/
-Backend/.env
-Frontend/.env
+dist/
+playwright-report/
+test-results/
 .env
+.DS_Store
+.vscode/

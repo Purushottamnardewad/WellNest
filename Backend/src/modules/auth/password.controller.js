@@ -55,6 +55,10 @@ const resetPassword = async (req, res, next) => {
 
 const changePassword = async (req, res, next) => {
   try {
+    if (req.user.demoId) {
+      return sendError(res, 403, "Demo accounts don't have a password to change");
+    }
+
     const user = await User.findById(req.user.id).select("+password");
     if (!(await bcrypt.compare(req.body.currentPassword, user.password))) {
       return sendError(res, 400, "Your current password isn't right");

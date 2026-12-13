@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
+import { DemoButtons } from '@/components/auth/DemoButtons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,6 +49,7 @@ const LoginPage = () => {
       <p className="mt-4 text-center text-sm text-muted-foreground">
         New here? <Link to="/register" className="font-medium text-primary underline underline-offset-4">Create an account</Link>
       </p>
+      <DemoButtons />
     </AuthCard>
   );
 };

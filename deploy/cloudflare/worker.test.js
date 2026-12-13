@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import worker from "./worker.js";
 
-const env = { ORIGIN: "https://app.example.net" };
+const env = { ORIGIN: "https://app.example.net", API_ORIGIN: "https://api.example.net" };
 const realFetch = globalThis.fetch;
 let sent;
 
@@ -39,6 +39,13 @@ test("sends www and the missing slash to the one address", async () => {
     assert.equal(res.status, 308);
     assert.equal(res.headers.get("Location"), to);
   }
+  assert.equal(sent.length, 0);
+});
+
+test("has a short address for the API docs", async () => {
+  const res = await visit("https://example.com/wellnest/api-docs");
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("Location"), "https://api.example.net/api/docs/");
   assert.equal(sent.length, 0);
 });
 

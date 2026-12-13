@@ -34,6 +34,13 @@ const registerLimiter = limiter({ windowMs: 60 * MINUTE, limit: 20 });
 const resetEmailLimiter = limiter({ windowMs: 60 * MINUTE, limit: 5, keyGenerator: (req) => req.body.email });
 const resetIpLimiter = limiter({ windowMs: 60 * MINUTE, limit: 30 });
 
+// Each demo is about 200 saved items, so nobody gets to make them by the thousand.
+const demoLimiter = limiter({
+  windowMs: 60 * MINUTE,
+  limit: 10,
+  message: { success: false, message: "That's a lot of demos. Please try again in an hour." },
+});
+
 // A borrowed, logged-in device shouldn't be a way to guess the password.
 const changePasswordLimiter = limiter({
   windowMs: 15 * MINUTE,
@@ -44,4 +51,5 @@ const changePasswordLimiter = limiter({
 
 module.exports = {
   apiLimiter, loginLimiter, authIpLimiter, registerLimiter, resetEmailLimiter, resetIpLimiter, changePasswordLimiter,
+  demoLimiter,
 };

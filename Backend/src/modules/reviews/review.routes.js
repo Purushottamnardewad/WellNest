@@ -1,21 +1,14 @@
 const express = require("express");
-const { z } = require("zod");
 const Review = require("./review.model");
 const Appointment = require("../appointment/appointment.model");
 const notificationService = require("../notification/notification.service");
 const verifyToken = require("../../middleware/verifyToken");
 const requireRole = require("../../middleware/requireRole");
 const validate = require("../../middleware/validate");
-const { objectId } = require("../../utils/validators");
+const { reviewSchema } = require("./review.validation");
 const { sendSuccess, sendError } = require("../../utils/response");
 
 const router = express.Router();
-
-const reviewSchema = z.object({
-  appointmentId: objectId("Appointment"),
-  rating: z.number("Choose a rating").int("Choose a rating").min(1, "Choose a rating").max(5, "Choose a rating"),
-  comment: z.string().trim().max(500, "Comment is too long").default(""),
-});
 
 const createReview = async (req, res, next) => {
   try {
@@ -30,6 +23,7 @@ const createReview = async (req, res, next) => {
     }
 
     const review = await Review.create({
+      demoId: req.user.demoId,
       appointmentId,
       patientId: req.user.id,
       doctorId: appointment.doctorId,

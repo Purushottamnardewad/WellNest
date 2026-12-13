@@ -1,5 +1,6 @@
 const { Server } = require("socket.io");
 const corsOptions = require("./cors");
+const { roleRoom } = require("../utils/clinic");
 const { authenticate } = require("../middleware/verifyToken");
 const leaveController = require("../modules/leave/leave.controller");
 const notificationService = require("../modules/notification/notification.service");
@@ -24,7 +25,7 @@ const initSocket = (server) => {
 
     // Rooms come from the verified token, never from what the client asks for.
     socket.join(id);
-    socket.join(`role:${role}`);
+    socket.join(roleRoom(role, socket.data.user));
     notificationService.emitUnreadCount(id);
   });
 

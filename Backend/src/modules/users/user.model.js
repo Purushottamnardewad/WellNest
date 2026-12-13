@@ -30,6 +30,8 @@ const UserSchema = new mongoose.Schema(
       enum: ["patient", "doctor", "moderator"],
       default: "patient",
     },
+    // Set on everything that belongs to a demo, see utils/clinic.js
+    demoId: { type: mongoose.Schema.Types.ObjectId, ref: "Demo", index: true },
     isActive: {
       type: Boolean,
       default: true,

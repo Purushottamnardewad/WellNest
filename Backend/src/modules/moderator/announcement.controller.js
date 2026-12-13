@@ -1,5 +1,6 @@
 const Announcement = require("./announcement.model");
 const User = require("../users/user.model");
+const { inClinicOf } = require("../../utils/clinic");
 const { record } = require("./activity.service");
 const { paginate } = require("../../utils/paginate");
 const notificationService = require("../notification/notification.service");
@@ -15,7 +16,7 @@ const AUDIENCES = {
 
 const getAnnouncements = async (req, res, next) => {
   try {
-    const data = await paginate(Announcement, {}, { page: req.query.page });
+    const data = await paginate(Announcement, inClinicOf(req.user), { page: req.query.page });
     return sendSuccess(res, 200, "Announcements fetched successfully", data);
   } catch (err) {
     return next(err);
@@ -25,9 +26,14 @@ const getAnnouncements = async (req, res, next) => {
 const postAnnouncement = async (req, res, next) => {
   try {
     const { title, message, audience } = req.body;
-    const userIds = await User.distinct("_id", { ...AUDIENCES[audience], isActive: { $ne: false } });
+    const userIds = await User.distinct("_id", {
+      ...AUDIENCES[audience],
+      ...inClinicOf(req.user),
+      isActive: { $ne: false },
+    });
 
     const announcement = await Announcement.create({
+      demoId: req.user.demoId,
       title,
       message,
       audience,
@@ -53,8 +59,8 @@ const postAnnouncement = async (req, res, next) => {
 const editAnnouncement = async (req, res, next) => {
   try {
     const { title, message } = req.body;
-    const announcement = await Announcement.findByIdAndUpdate(
-      req.params.id,
+    const announcement = await Announcement.findOneAndUpdate(
+      { _id: req.params.id, ...inClinicOf(req.user) },
       { $set: { title, message } },
       { returnDocument: "after" }
     );
@@ -72,7 +78,7 @@ const editAnnouncement = async (req, res, next) => {
 
 const deleteAnnouncement = async (req, res, next) => {
   try {
-    const announcement = await Announcement.findByIdAndDelete(req.params.id);
+    const announcement = await Announcement.findOneAndDelete({ _id: req.params.id, ...inClinicOf(req.user) });
     if (!announcement) {
       return sendError(res, 404, "Announcement not found");
     }

@@ -5,12 +5,16 @@ const Bill = require("../billing/bill.model");
 const Activity = require("./activity.model");
 const appointmentService = require("../appointment/appointment.service");
 const email = require("../email/email.service");
+const { inClinicOf } = require("../../utils/clinic");
 const { record } = require("./activity.service");
 const { getReport } = require("./report.service");
 const { paginate, toPage, contains, PAGE_SIZE } = require("../../utils/paginate");
 const { SLOTS, clinicDay, appointmentDayRange } = require("../../utils/clinicTime");
 const { sendSuccess, sendError } = require("../../utils/response");
 const { disconnectUser } = require("../../config/socket");
+
+// Aggregations don't turn text into ids the way other queries do
+const clinicMatch = (user) => ({ demoId: user.demoId ? new mongoose.Types.ObjectId(user.demoId) : null });
 
 const DOCTOR_FIELDS =
   "name email role specialty licenseNumber approvalStatus approvalReviewedAt isActive createdAt";
@@ -25,7 +29,7 @@ const STATUS_FILTERS = {
 const getDoctors = async (req, res, next) => {
   try {
     const { status } = req.query;
-    const query = { role: "doctor" };
+    const query = { role: "doctor", ...inClinicOf(req.user) };
 
     if (status !== undefined) {
       if (!Object.hasOwn(STATUS_FILTERS, String(status))) {
@@ -44,7 +48,7 @@ const getDoctors = async (req, res, next) => {
 const setDoctorApproval = async (req, res, next) => {
   try {
     const { status } = req.body;
-    const doctor = await User.findOne({ _id: req.params.id, role: "doctor" }).select(DOCTOR_FIELDS);
+    const doctor = await User.findOne({ _id: req.params.id, role: "doctor", ...inClinicOf(req.user) }).select(DOCTOR_FIELDS);
     if (!doctor) {
       return sendError(res, 404, "Doctor not found");
     }
@@ -92,7 +96,7 @@ const presentUser = (user) => ({
 const getUsers = async (req, res, next) => {
   try {
     const { role, status, search, page } = req.query;
-    const query = { role };
+    const query = { role, ...inClinicOf(req.user) };
 
     if (status === "suspended") {
       query.isActive = false;
@@ -118,7 +122,11 @@ const setUserStatus = async (req, res, next) => {
   try {
     const { isActive } = req.body;
     // Moderators are managed outside the website, so they can't lock each other out
-    const user = await User.findOne({ _id: req.params.id, role: { $in: ["patient", "doctor"] } });
+    const user = await User.findOne({
+      _id: req.params.id,
+      role: { $in: ["patient", "doctor"] },
+      ...inClinicOf(req.user),
+    });
     if (!user) {
       return sendError(res, 404, "User not found");
     }
@@ -155,7 +163,7 @@ const setUserStatus = async (req, res, next) => {
 const getAppointments = async (req, res, next) => {
   try {
     const { status, doctorId, from, to, search, page } = req.query;
-    const query = {};
+    const query = clinicMatch(req.user);
     if (status) query.status = status;
     if (doctorId) query.doctorId = new mongoose.Types.ObjectId(doctorId);
     if (from || to) {
@@ -166,7 +174,7 @@ const getAppointments = async (req, res, next) => {
     }
     if (search) {
       const name = contains(search);
-      const patients = await User.distinct("_id", { role: "patient", $or: [{ name }, { email: name }] });
+      const patients = await User.distinct("_id", { role: "patient", ...inClinicOf(req.user), $or: [{ name }, { email: name }] });
       query.$or = [{ doctorName: name }, { bookedForName: name }, { patientId: { $in: patients } }];
     }
 
@@ -202,7 +210,7 @@ const getAppointments = async (req, res, next) => {
 
 const cancelAppointment = async (req, res, next) => {
   try {
-    const { appointment, summary } = await appointmentService.cancelByModerator(req.params.id, req.body.reason);
+    const { appointment, summary } = await appointmentService.cancelByModerator(req.params.id, req.user, req.body.reason);
     await record(req.user, "appointment_cancelled", `Cancelled ${summary}. Reason: ${req.body.reason}`, appointment._id);
     return sendSuccess(res, 200, "Appointment cancelled", { id: appointment._id, status: appointment.status });
   } catch (err) {
@@ -213,7 +221,7 @@ const cancelAppointment = async (req, res, next) => {
 const getBills = async (req, res, next) => {
   try {
     const { status, search, page } = req.query;
-    const query = {};
+    const query = inClinicOf(req.user);
     if (status) query.status = status;
     if (search) {
       const name = contains(search);
@@ -226,7 +234,7 @@ const getBills = async (req, res, next) => {
         page,
         select: "patientName doctorName totalAmount status paymentId paidAt billedAt createdAt",
       }),
-      Bill.aggregate([{ $group: { _id: "$status", amount: { $sum: "$totalAmount" }, count: { $sum: 1 } } }]),
+      Bill.aggregate([{ $match: clinicMatch(req.user) }, { $group: { _id: "$status", amount: { $sum: "$totalAmount" }, count: { $sum: 1 } } }]),
     ]);
     const totalFor = (key) => {
       const { amount = 0, count = 0 } = totals.find((row) => row._id === key) ?? {};
@@ -246,8 +254,8 @@ const getActivity = async (req, res, next) => {
   try {
     const { action, moderatorId, page } = req.query;
     const [data, moderators] = await Promise.all([
-      paginate(Activity, { ...(action && { action }), ...(moderatorId && { moderatorId }) }, { page }),
-      User.find({ role: "moderator" }).select("name").sort({ name: 1 }),
+      paginate(Activity, { ...inClinicOf(req.user), ...(action && { action }), ...(moderatorId && { moderatorId }) }, { page }),
+      User.find({ role: "moderator", ...inClinicOf(req.user) }).select("name").sort({ name: 1 }),
     ]);
     return sendSuccess(res, 200, "Activity fetched successfully", {
       ...data,
@@ -260,7 +268,7 @@ const getActivity = async (req, res, next) => {
 
 const getReports = async (req, res, next) => {
   try {
-    return sendSuccess(res, 200, "Report fetched successfully", await getReport(req.query.days));
+    return sendSuccess(res, 200, "Report fetched successfully", await getReport(req.query.days, clinicMatch(req.user)));
   } catch (err) {
     return next(err);
   }

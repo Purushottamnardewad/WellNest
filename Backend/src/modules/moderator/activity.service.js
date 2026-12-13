@@ -4,6 +4,7 @@ const Activity = require("./activity.model");
 const record = async (moderator, action, details, entityId) => {
   try {
     await Activity.create({
+      demoId: moderator.demoId,
       moderatorId: moderator.id,
       moderatorName: moderator.name,
       action,

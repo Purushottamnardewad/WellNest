@@ -65,7 +65,7 @@ const OverviewPage = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 xl:max-2xl:[&_[data-icon]]:hidden">
               <StatsCard title="Active patients" value={report.people.patients} icon={<Users className="h-5 w-5" />} />
               <StatsCard title="Active doctors" value={report.people.doctors} icon={<Stethoscope className="h-5 w-5" />} />
               <StatsCard title="Appointments" value={report.appointments.total} icon={<Calendar className="h-5 w-5" />} />

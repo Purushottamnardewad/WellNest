@@ -19,7 +19,7 @@ const authenticate = async (token) => {
     throw new jwt.JsonWebTokenError("Password changed since");
   }
 
-  return { id: user._id.toString(), role: user.role, name: user.name };
+  return { id: user._id.toString(), role: user.role, name: user.name, demoId: user.demoId?.toString() ?? null };
 };
 
 const verifyToken = async (req, res, next) => {

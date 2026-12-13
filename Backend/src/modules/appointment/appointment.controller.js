@@ -14,7 +14,7 @@ const getSlots = async (req, res, next) => {
     }
 
     const { doctorId, date } = query.data;
-    if (!(await findActiveDoctor(doctorId))) {
+    if (!(await findActiveDoctor(doctorId, req.user))) {
       return sendError(res, 404, "Doctor not found");
     }
 
@@ -27,7 +27,7 @@ const getSlots = async (req, res, next) => {
 
 const createAppointment = async (req, res, next) => {
   try {
-    const doctor = await findActiveDoctor(req.body.doctorId);
+    const doctor = await findActiveDoctor(req.body.doctorId, req.user);
     if (!doctor) {
       return sendError(res, 404, "Doctor not found");
     }

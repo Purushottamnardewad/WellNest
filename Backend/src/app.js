@@ -1,6 +1,8 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const swaggerUi = require("swagger-ui-express");
+const openapi = require("./docs/openapi");
 const corsOptions = require("./config/cors");
 const errorHandler = require("./middleware/errorHandler");
 const { apiLimiter } = require("./middleware/rateLimit");
@@ -16,6 +18,9 @@ app.use(cors(corsOptions));
 app.get("/health", (req, res) => {
   res.json({ success: true, message: "WellNest API is running" });
 });
+
+app.get("/api/docs.json", (req, res) => res.json(openapi));
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: "WellNest API" }));
 
 app.use("/api", apiLimiter);
 app.use(express.json({ limit: "100kb" }));
@@ -35,6 +40,7 @@ app.use("/api/reminders",     require("./modules/reminder/reminder.routes"));
 app.use("/api/profile",       require("./modules/profile/profile.routes"));
 app.use("/api/family",        require("./modules/family/family.routes"));
 app.use("/api/records",       require("./modules/records/records.routes"));
+app.use("/api/demo",          require("./modules/demo/demo.routes"));
 app.use("/api/reviews",       require("./modules/reviews/review.routes"));
 
 app.use((req, res) => {

@@ -22,7 +22,7 @@ export function StatsCard({ title, value, icon, variant = "default" }: StatsCard
         <p className="text-sm text-muted-foreground">{title}</p>
         <p className="text-xl font-bold text-foreground sm:text-2xl">{value}</p>
       </div>
-      <div aria-hidden className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
+      <div aria-hidden data-icon className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
         {icon}
       </div>
     </div>

@@ -4,6 +4,7 @@ const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 const paidBills = require("../billing/paidBills");
 const appointmentService = require("../appointment/appointment.service");
+const { inClinicOf } = require("../../utils/clinic");
 const { getRatings, getDoctorReviews } = require("../reviews/review.service");
 const {
   TIME_ZONE, clinicDay, addDays, startOfDay, dayRange, appointmentDayRange,
@@ -15,8 +16,9 @@ const initialsOf = (name) =>
 const getPatients = (doctorId) => appointmentService.getPatientsOf(doctorId);
 
 /** Doctors who can be booked, with what helps a patient choose. */
-const getDirectory = async () => {
+const getDirectory = async (viewer) => {
   const doctors = await User.find({
+    ...inClinicOf(viewer),
     role: "doctor",
     approvalStatus: "approved",
     isActive: { $ne: false },

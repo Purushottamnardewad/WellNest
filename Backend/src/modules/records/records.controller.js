@@ -9,6 +9,7 @@ const { objectId } = require("../../utils/validators");
 const { sendSuccess, sendError } = require("../../utils/response");
 
 const MAX_DOCUMENTS = 50; // for each account
+const MAX_DEMO_DOCUMENTS = 3;
 
 const refSchema = z.object({
   patientId: objectId("Patient").optional(),
@@ -116,8 +117,9 @@ const uploadDocument = async (req, res, next) => {
     }
 
     const { patientId, familyMemberId } = person;
-    if ((await MedicalDocument.countDocuments({ patientId })) >= MAX_DOCUMENTS) {
-      return sendError(res, 409, `This account already has ${MAX_DOCUMENTS} documents. Delete some first.`);
+    const limit = req.user.demoId ? MAX_DEMO_DOCUMENTS : MAX_DOCUMENTS;
+    if ((await MedicalDocument.countDocuments({ patientId })) >= limit) {
+      return sendError(res, 409, `This account already has ${limit} documents. Delete some first.`);
     }
 
     const document = await MedicalDocument.create({
