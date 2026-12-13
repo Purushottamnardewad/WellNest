@@ -23,6 +23,8 @@ const { io: connectSocket } = require("socket.io-client");
 const app = require("../src/app");
 const { initSocket } = require("../src/config/socket");
 const razorpay = require("../src/modules/payments/razorpay.client");
+const emailService = require("../src/modules/email/email.service");
+const { sendDueReminders } = require("../src/modules/appointment/appointment.reminders");
 const User = require("../src/modules/users/user.model");
 const Bill = require("../src/modules/billing/bill.model");
 const Appointment = require("../src/modules/appointment/appointment.model");
@@ -122,6 +124,12 @@ const create = async (path, as, body) => {
   return res.data;
 };
 
+// Emails land here instead of being sent
+const outbox = [];
+emailService.deliver = async (message) => outbox.push(message);
+const emailTo = (address, subject) =>
+  eventually(() => outbox.findLast((message) => message.to.email === address && subject.test(message.subject)));
+
 const eventually = async (check) => {
   for (let i = 0; i < 40; i += 1) {
     const value = await check();
@@ -168,6 +176,8 @@ describe("access by role", () => {
   // [method, path, roles allowed in]
   const routes = [
     ["GET", "/api/auth/me", [P, D, M]],
+    ["PUT", "/api/auth/password", [P, D, M]],
+    ["PUT", "/api/profile/availability", [D]],
     ["GET", "/api/appointments", [P]],
     ["POST", "/api/appointments", [P]],
     ["GET", "/api/appointments/slots", [P]],
@@ -264,7 +274,7 @@ describe("access by role", () => {
         }
       }
     }
-    const public_ = ["POST /api/auth/register", "POST /api/auth/login"];
+    const public_ = ["register", "login", "forgot-password", "reset-password"].map((path) => `POST /api/auth/${path}`);
     const covered = new Set(routes.map(([m, p]) => `${m} ${p.replace(id, ":id")}`));
     const sameRouter = `POST /api/${mounts.billing[1]}`; // same router as /api/billing
     const missing = found.filter((r) => !covered.has(r) && !public_.includes(r) && r !== sameRouter);
@@ -1396,5 +1406,180 @@ describe("moderator: reports and activity", () => {
     assert.equal(data.items[0].moderatorName, users.moderator.name);
     assert.match(data.items[0].details, /1 Jan 2031 to 2 Jan 2031\. Reason: Short staffed/);
     assert.equal((await call("GET", `/api/moderator/activity?moderatorId=${MISSING_ID}`, users.moderator)).data.total, 0);
+  });
+});
+
+describe("passwords", () => {
+  const forgot = (email) => call("POST", "/api/auth/forgot-password", null, { email });
+  const reset = (token, password) => call("POST", "/api/auth/reset-password", null, { token, password });
+  const login = (who, password) => call("POST", "/api/auth/login", null, { email: who.email, password });
+  const tokenFor = async (who) => {
+    outbox.length = 0;
+    await forgot(who.email);
+    return (await emailTo(who.email, /Reset/)).text.match(/reset-password#(\S+)/)[1];
+  };
+  // Tokens are dated in whole seconds
+  const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1100));
+
+  test("a reset link works once, and logs out every device", async () => {
+    await addUser("forgetful", { role: "patient" });
+    const token = await tokenFor(users.forgetful);
+    assert.equal(JSON.stringify(await User.findById(users.forgetful.id).select("+resetTokenHash")).includes(token), false, "only a hash is saved");
+
+    await nextSecond();
+    assert.equal((await reset(token, "short")).status, 422);
+    assert.equal((await reset(token, "a-new-password")).status, 200);
+    assert.equal((await reset(token, "another-password")).status, 400, "used twice");
+
+    assert.equal((await call("GET", "/api/auth/me", users.forgetful)).status, 401, "old login");
+    assert.equal((await login(users.forgetful, PASSWORD)).status, 401);
+    const { data } = await login(users.forgetful, "a-new-password");
+    assert.equal((await call("GET", "/api/auth/me", data.token)).status, 200);
+    await emailTo(users.forgetful.email, /was changed/);
+  });
+
+  test("old, replaced and made-up links don't work", async () => {
+    await addUser("slow", { role: "patient" });
+    const first = await tokenFor(users.slow);
+    const second = await tokenFor(users.slow);
+    assert.equal((await reset(first, "a-new-password")).status, 400, "replaced");
+    await User.updateOne({ _id: users.slow.id }, { resetTokenExpires: new Date(Date.now() - 1) });
+    assert.equal((await reset(second, "a-new-password")).status, 400, "expired");
+    assert.equal((await reset("x".repeat(43), "a-new-password")).status, 400);
+    assert.equal((await reset({ $ne: null }, "a-new-password")).status, 422);
+    assert.equal((await login(users.slow, PASSWORD)).status, 200);
+  });
+
+  test("nobody can find out who has an account", async () => {
+    outbox.length = 0;
+    const [known, unknown] = [await forgot(users.other.email), await forgot("nobody@test.local")];
+    assert.deepEqual([known.status, known.json], [unknown.status, unknown.json]);
+    await emailTo(users.other.email, /Reset/);
+    assert.equal(outbox.length, 1);
+  });
+
+  test("one inbox can't be flooded", async () => {
+    for (let i = 0; i < 5; i += 1) assert.equal((await forgot("flood@test.local")).status, 200);
+    assert.equal((await forgot("FLOOD@test.local")).status, 429);
+  });
+
+  test("changing it needs the current one", async () => {
+    await addUser("careful", { role: "doctor", approvalStatus: "approved" });
+    const change = (currentPassword) => call("PUT", "/api/auth/password", users.careful, { currentPassword, password: "a-new-password" });
+    assert.equal((await change("wrong")).status, 400);
+    await nextSecond();
+    assert.equal((await change(PASSWORD)).status, 200);
+    assert.equal((await call("GET", "/api/auth/me", users.careful)).status, 401);
+    assert.equal((await login(users.careful, "a-new-password")).status, 200);
+  });
+});
+
+describe("working hours", () => {
+  const setHours = (availability, as = users.weekday) => call("PUT", "/api/profile/availability", as, { availability });
+  const nextWeekday = (number) => {
+    let day = addDays(clinicDay(), 7);
+    while (new Date(`${day}T00:00:00Z`).getUTCDay() !== number) day = addDays(day, 1);
+    return day;
+  };
+  const slotsOf = async (day) =>
+    (await call("GET", `/api/appointments/slots?doctorId=${users.weekday.id}&date=${day}`, users.patient)).data;
+  const book = (date, time) => call("POST", "/api/appointments", users.patient, booking({ doctorId: users.weekday.id, date, time }));
+
+  test("only the doctor's own times are offered and booked", async () => {
+    await addUser("weekday", { role: "doctor", approvalStatus: "approved" });
+    const [sunday, monday] = [nextWeekday(0), nextWeekday(1)];
+    assert.equal((await slotsOf(sunday)).slots.length, SLOTS.length, "every time until hours are set");
+
+    assert.equal((await setHours([{ day: 1, from: "10:00 AM", to: "12:00 PM" }])).status, 200);
+    assert.deepEqual((await slotsOf(monday)).slots.map((slot) => slot.time), ["10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM"]);
+    assert.deepEqual(await slotsOf(sunday), { onLeave: false, dayOff: true, slots: [] });
+
+    assert.match((await book(sunday, "10:00 AM")).json.message, /doesn't work that day/);
+    assert.match((await book(monday, "09:00 AM")).json.message, /at that time/);
+    const made = await book(monday, "10:00 AM");
+    assert.equal(made.status, 201);
+    const move = await call("PATCH", `/api/appointments/${made.data._id}/reschedule`, users.patient, { date: sunday, time: "10:00 AM" });
+    assert.equal(move.status, 409);
+
+    const listed = (await call("GET", "/api/doctor/all", users.patient)).data.find((doctor) => doctor._id === users.weekday.id);
+    assert.deepEqual(listed.availability, [{ day: 1, from: "10:00 AM", to: "12:00 PM" }]);
+  });
+
+  test("refuses hours that make no sense", async () => {
+    const good = { day: 1, from: "09:00 AM", to: "10:00 AM" };
+    for (const bad of [[], [good, good], [{ ...good, day: 7 }], [{ ...good, from: "11:00 AM" }], [{ ...good, to: "10:07 AM" }], "always"]) {
+      assert.equal((await setHours(bad)).status, 422, JSON.stringify(bad));
+    }
+  });
+});
+
+describe("emails", () => {
+  test("a doctor hears whether they were approved", async () => {
+    for (const [status, subject] of [["approved", /is approved/], ["rejected", /Your WellNest registration/]]) {
+      await addUser(`hopeful${status}`, { role: "doctor" });
+      const doctor = users[`hopeful${status}`];
+      await call("PATCH", `/api/moderator/doctors/${doctor.id}/approval`, users.moderator, { status });
+      await emailTo(doctor.email, subject);
+    }
+  });
+
+  test("a patient hears when a visit is called off, but not why they booked it", async () => {
+    outbox.length = 0;
+    const { _id } = await create("/api/appointments", users.patient, booking({ reason: "Private matter" }));
+    await call("PATCH", `/api/appointments/${_id}/status`, users.doctor, { status: "rejected" });
+    const message = await emailTo(users.patient.email, /won't take place/);
+    assert.equal(/Private matter/.test(message.html + message.text), false);
+  });
+
+  test("names can't add their own HTML", async () => {
+    outbox.length = 0;
+    await emailService.send("passwordChanged", { name: "<img src=x>", email: "html@test.local" });
+    assert.equal(outbox[0].html.includes("<img"), false);
+    assert.equal(outbox[0].html.includes("&#60;img"), true);
+  });
+
+  test("visits in the next 24 hours get one reminder", async () => {
+    await addUser("reminded", { role: "patient" });
+    await addUser("quiet", { role: "patient", emailReminders: false });
+    await addUser("clinic", { role: "doctor", approvalStatus: "approved" });
+    const day = addDays(clinicDay(), 200);
+    const visit = (patient, time, fields) => addAppointment(users.clinic, patient, { date: day, time, ...fields });
+    const due = await visit(users.reminded, "10:00 AM", { reason: "Private matter" });
+    await visit(users.reminded, "05:00 PM");
+    await visit(users.reminded, "11:00 AM", { status: "pending" });
+    const quiet = await visit(users.quiet, "09:30 AM");
+
+    const sent = () => outbox.filter((message) => /Reminder/.test(message.subject));
+    const at = toInstant(addDays(day, -1), "11:30 AM");
+    outbox.length = 0;
+    await sendDueReminders(new Date(toInstant(addDays(day, -1), "09:00 AM").getTime()));
+    assert.equal(sent().length, 0, "too early");
+
+    await Promise.all([sendDueReminders(at), sendDueReminders(at)]);
+    await sendDueReminders(at);
+    assert.deepEqual(sent().map((message) => message.to.email), [users.reminded.email]);
+    assert.match(sent()[0].text, /10:00 AM/);
+    assert.equal(/Private/.test(sent()[0].text), false);
+    // Turning emails off still leaves the notification in the app
+    for (const { _id } of [due, quiet]) assert.equal(await Notification.countDocuments({ entityId: _id }), 1);
+  });
+
+  test("a reminder that couldn't be sent is tried again, and moving a visit starts over", async () => {
+    await addUser("unlucky", { role: "patient" });
+    const day = addDays(clinicDay(), 210);
+    const { _id } = await addAppointment(users.clinic, users.unlucky, { date: day, time: "10:00 AM" });
+    const at = toInstant(addDays(day, -1), "11:00 AM");
+    const remindedAt = async () => (await Appointment.findById(_id)).remindedAt;
+
+    const { deliver } = emailService;
+    emailService.deliver = async () => { throw new Error("Brevo is down"); };
+    await sendDueReminders(at);
+    emailService.deliver = deliver;
+    assert.equal(await remindedAt(), null);
+
+    await sendDueReminders(at);
+    assert.ok(await remindedAt());
+    await call("PATCH", `/api/appointments/${_id}/reschedule`, users.unlucky, { date: addDays(day, 1), time: "10:00 AM" });
+    assert.equal(await remindedAt(), null);
   });
 });
