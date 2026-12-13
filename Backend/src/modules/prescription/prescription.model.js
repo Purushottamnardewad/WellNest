@@ -17,6 +17,8 @@ const PrescriptionSchema = new mongoose.Schema(
   {
     patientId: { type: String, required: true },
     patientName: { type: String, required: true },
+    // Missing on prescriptions created before this field existed
+    doctorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
     doctorName: { type: String, required: true },
     medications: { type: [MedicationSchema], required: true },
     notes: { type: String, default: '' },

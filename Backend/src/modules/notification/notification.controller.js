@@ -3,8 +3,8 @@ const { sendSuccess, sendError } = require('../../utils/response');
 
 const getNotifications = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
     const result = await notificationService.getNotifications(req.user.id, page, limit);
     return sendSuccess(res, 200, "Notifications fetched successfully", result);

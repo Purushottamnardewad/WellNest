@@ -1,6 +1,7 @@
 const Appointment = require("./appointment.model");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
+const { findActiveDoctor } = require("../users/user.service");
 
 const timeToMinutes = (time = "") => {
   const value = time.trim();
@@ -27,38 +28,26 @@ const timeToMinutes = (time = "") => {
 
 const createAppointment = async (req, res, next) => {
   try {
+    const { doctorId, date, time, bookedForName } = req.body;
 
-    const {
-      doctorId,
-      doctorName,
-      specialty,
-      type,
-      date,
-      time,
-      relation,
-      bookedForName,
-      reason,
-    } = req.body;
+    const doctor = await findActiveDoctor(doctorId);
+    if (!doctor) {
+      return sendError(res, 404, "Doctor not found");
+    }
 
     const appointment = await Appointment.create({
+      ...req.body,
       patientId: req.user.id,
       bookedBy: req.user.id,
-      doctorId: doctorId,
-      doctor: doctorId,
-      doctorName,
-      specialty,
-      type,
-      date,
-      time,
-      relation,
-      bookedForName,
-      reason,
+      doctor: doctor._id,
+      doctorName: doctor.name,
+      specialty: doctor.specialty || req.body.specialty,
     });
 
     notificationService.notifyUser({
       userId: doctorId,
       title: "New Appointment",
-      message: `${req.user.name || bookedForName || 'A patient'} booked an appointment for ${new Date(date).toLocaleDateString()} at ${time}.`,
+      message: `${bookedForName || req.user.name} booked an appointment for ${new Date(date).toLocaleDateString()} at ${time}.`,
       type: "appointment",
       entityType: "appointment",
       entityId: appointment._id,
@@ -68,7 +57,6 @@ const createAppointment = async (req, res, next) => {
 
     return sendSuccess(res, 201, "Appointment booked successfully", appointment);
   } catch (error) {
-    console.error("CREATE APPOINTMENT ERROR:", error);
     next(error);
   }
 };
@@ -104,11 +92,6 @@ const updateAppointmentStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
-
-    if (!["approved", "rejected", "ongoing", "completed"].includes(status)) {
-      return sendError(res, 400, "Invalid status");
-    }
-
     const appointment = await Appointment.findById(id);
 
 
@@ -130,7 +113,7 @@ const updateAppointmentStatus = async (req, res, next) => {
       id,
       { $set: { status } },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: false,
       }
     );
@@ -205,7 +188,7 @@ const callNextPatient = async (req, res, next) => {
       await Appointment.findByIdAndUpdate(
         current._id,
         { $set: { status: "completed" } },
-        { new: true, runValidators: false }
+        { returnDocument: "after", runValidators: false }
       );
     }
 
@@ -217,7 +200,7 @@ const callNextPatient = async (req, res, next) => {
       await Appointment.findByIdAndUpdate(
         nextAppointment._id,
         { $set: { status: "ongoing" } },
-        { new: true, runValidators: false }
+        { returnDocument: "after", runValidators: false }
       );
     }
 
@@ -234,7 +217,16 @@ const getAppointmentById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const appointment = await Appointment.findById(id)
+    // Someone else's appointment looks the same as one that doesn't exist
+    const appointment = await Appointment.findOne({
+      _id: id,
+      $or: [
+        { patientId: req.user.id },
+        { bookedBy: req.user.id },
+        { doctorId: req.user.id },
+        { doctor: req.user.id },
+      ],
+    })
       .populate("patientId", "name email phone age gender")
       .populate("doctorId", "name");
 

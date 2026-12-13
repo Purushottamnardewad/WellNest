@@ -4,25 +4,32 @@ const { sendSuccess, sendError } = require('../../utils/response');
 const notificationService = require('../notification/notification.service');
 
 const reminderService = require('../reminder/reminder.service');
+const { findPatient } = require('../users/user.service');
+
+// Patients may only open their own prescriptions; doctors may open any.
+const findAccessiblePrescription = (id, user) => {
+  const filter = { _id: id };
+  if (user.role === 'patient') filter.patientId = user.id;
+  return Prescription.findOne(filter);
+};
 
 exports.createPrescription = async (req, res, next) => {
   try {
-    const {
-      patientId,
-      patientName,
-      doctorName,
-      medications,
-      notes,
-      createdAt,
-    } = req.body;
+    const { patientId, medications, notes } = req.body;
+
+    const patient = await findPatient(patientId);
+    if (!patient) {
+      return sendError(res, 404, 'Patient not found');
+    }
 
     const prescription = await Prescription.create({
-      patientId,
-      patientName,
-      doctorName,
+      patientId: patient._id.toString(),
+      patientName: patient.name,
+      doctorId: req.user.id,
+      doctorName: req.user.name,
       medications,
       notes,
-      createdAt,
+      createdAt: new Date().toISOString(),
     });
 
     const payload = {
@@ -61,8 +68,11 @@ exports.getPrescriptions = async (req, res, next) => {
     const { patientId } = req.query;
     const filter = {};
 
-    if (patientId) {
-      filter.patientId = patientId;
+    if (req.user.role === 'patient') {
+      // Ignore the query param: patients only ever see their own records
+      filter.patientId = req.user.id;
+    } else if (patientId) {
+      filter.patientId = String(patientId);
     }
 
     const prescriptions = await Prescription.find(filter).sort({ createdAt: -1 });
@@ -87,7 +97,7 @@ exports.downloadPrescription = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const prescription = await Prescription.findById(id);
+    const prescription = await findAccessiblePrescription(id, req.user);
 
     if (!prescription) {
       return sendError(res, 404, 'Prescription not found');
@@ -108,7 +118,7 @@ exports.viewPrescription = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const prescription = await Prescription.findById(id);
+    const prescription = await findAccessiblePrescription(id, req.user);
 
     if (!prescription) {
       return sendError(res, 404, 'Prescription not found');

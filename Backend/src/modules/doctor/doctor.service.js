@@ -4,7 +4,7 @@ const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 
 const getDoctorProfile = async (doctorId) => {
-  const profile = await User.findById(doctorId).select("-password -__v");
+  const profile = await User.findById(doctorId).select("-__v");
   if (!profile) return null;
   return profile;
 };

@@ -2,6 +2,10 @@ const { sendError } = require("../utils/response");
 
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
+  // Bad ids and malformed JSON are the caller's mistake, not a crash
+  if (err.name === "CastError") return sendError(res, 400, `Invalid ${err.path === "_id" ? "id" : err.path}`);
+  if (err.type === "entity.parse.failed") return sendError(res, 400, "Invalid JSON");
+
   console.error(err);
 
   if (err.name === "ValidationError") {

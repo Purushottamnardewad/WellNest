@@ -1,5 +1,5 @@
 const Bill = require("./bill.model");
-const User = require("../users/user.model");
+const { findPatient } = require("../users/user.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
 
@@ -18,60 +18,38 @@ const normalizeLegacyBillStatuses = async () => {
 
 const createBill = async (req, res, next) => {
 	try {
-		if (req.user.role !== "doctor") {
-			return sendError(res, 403, "Only doctors can create bills");
-		}
+		const { patientId, patientName, visitingCharges, items, notes } = req.body;
 
-		const {
-			patientId,
-			patientName,
-			doctorName,
-			visitingCharges = 0,
-			items = [],
-			notes = "",
-			totalAmount,
-		} = req.body;
-
-		if (!patientId) {
-			return sendError(res, 400, "patientId is required");
-		}
-
-		const patient = await User.findById(patientId).select("_id role name");
-		if (!patient || patient.role !== "patient") {
+		const patient = await findPatient(patientId);
+		if (!patient) {
 			return sendError(res, 404, "Patient not found");
 		}
 
-		const doctor = await User.findById(req.user.id).select("_id role name");
-		if (!doctor || doctor.role !== "doctor") {
-			return sendError(res, 404, "Doctor not found");
+		const totalAmount = items.reduce((sum, item) => sum + item.price, visitingCharges);
+		if (totalAmount < 1) {
+			return sendError(res, 422, "The bill total must be at least ₹1");
 		}
-
-		const computedItemsTotal = Array.isArray(items)
-			? items.reduce((sum, item) => sum + Number(item.price || 0), 0)
-			: 0;
-
-		const computedTotal = Number(totalAmount ?? Number(visitingCharges || 0) + computedItemsTotal);
 
 		const bill = await Bill.create({
 			patientId: patient._id,
-			doctorId: doctor._id,
+			doctorId: req.user.id,
 			patientName: patientName || patient.name,
-			doctorName: doctorName || doctor.name,
-			visitingCharges: Number(visitingCharges || 0),
+			doctorName: req.user.name,
+			visitingCharges,
 			items,
 			notes,
-			totalAmount: computedTotal,
+			totalAmount,
 			status: "unpaid",
 		});
 
 		notificationService.notifyUser({
 			userId: patient._id,
 			title: "New Bill Generated",
-			message: `Your consultation bill of ₹${computedTotal} is ready.`,
+			message: `Your consultation bill of ₹${totalAmount} is ready.`,
 			type: "billing",
 			entityType: "bill",
 			entityId: bill._id,
-			actionUrl: "/patient/billing",
+			actionUrl: "/patient/bills",
 			priority: "high"
 		});
 
@@ -103,30 +81,7 @@ const getBills = async (req, res, next) => {
 	}
 };
 
-const markBillAsPaid = async (req, res, next) => {
-	try {
-		const { id } = req.params;
-
-		const bill = await Bill.findOne({
-			_id: id,
-			patientId: req.user.id,
-		});
-
-		if (!bill) {
-			return sendError(res, 404, "Bill not found");
-		}
-
-		bill.status = "paid";
-		await bill.save();
-
-		return sendSuccess(res, 200, "Bill marked as paid", bill);
-	} catch (error) {
-		return next(error);
-	}
-};
-
 module.exports = {
 	createBill,
 	getBills,
-	markBillAsPaid,
 };
