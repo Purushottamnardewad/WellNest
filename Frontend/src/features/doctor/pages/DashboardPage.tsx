@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import StatCard from '@/components/shared/StatCard';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { StatsCard } from '@/components/shared/StatsCard';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';
 import { toast } from 'sonner';
-import { Search, Star } from 'lucide-react';
+import { Calendar, CheckCircle, IndianRupee, Search, Star, Users } from 'lucide-react';
+
+const ICONS: Record<string, typeof Calendar> = { Calendar, Users, CheckCircle, IndianRupee };
 
 const DashboardPage = () => {
   const navigate = useNavigate();
-
-  const SkeletonCard = () => (
-    <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
-  );
 
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
@@ -92,28 +92,13 @@ const DashboardPage = () => {
     fetchData();
   };
 
-  const getStatusIndicator = (status: string) => {
-    if (status === 'approved') return <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>;
-    if (status === 'pending') return <span className="inline-block w-2 h-2 bg-yellow-500 rounded-full"></span>;
-    if (status === 'rejected') return <span className="inline-block w-2 h-2 bg-red-500 rounded-full"></span>;
-    return <span className="inline-block w-2 h-2 bg-primary rounded-full"></span>;
-  };
-
   const currentPatientId = schedule.find((item: any) => item.status === "ongoing")?._id;
 
-  if (loading) {
-    return (
-      <div className="p-6 space-y-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   return (
     <>
-      <div className="p-6 space-y-6 bg-background text-foreground min-h-screen">
+      <div className="space-y-6">
 
         {/* STATS */}
         {stats.length === 0 ? (
@@ -121,10 +106,11 @@ const DashboardPage = () => {
             <p className="text-muted-foreground">We couldn't load today's numbers. Please refresh the page.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {stats.map((stat) => (
-              <StatCard key={stat.title} {...stat} iconName={stat.icon as any} />
-            ))}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            {stats.map((stat) => {
+              const Icon = ICONS[stat.icon];
+              return <StatsCard key={stat.title} title={stat.title} value={stat.value} icon={<Icon className="h-5 w-5" />} />;
+            })}
           </div>
         )}
 
@@ -145,7 +131,7 @@ const DashboardPage = () => {
                   key={item._id}
                   className={`flex items-center space-x-4 p-3 rounded-lg transition-all duration-200 ${
                     item._id === currentPatientId
-                      ? "bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 scale-[1.02] shadow-[0_0_0_1px_rgba(34,197,94,0.2),0_8px_24px_-12px_rgba(34,197,94,0.65)]"
+                      ? "border-l-4 border-primary bg-primary/10"
                       : "bg-muted"
                   }`}
                 >
@@ -159,18 +145,13 @@ const DashboardPage = () => {
                   <div className="flex-1">
                     <p className="font-medium">
                       {item.bookedForName || item.patientId?.name || item.patient?.name || "Self"}
-                      {item.status === "ongoing" && (
-                        <span className="text-xs bg-red-500 text-white px-2 py-1 rounded-full ml-2">
-                          Live
-                        </span>
-                      )}
                     </p>
                     <p className="text-sm text-muted-foreground">{item.type}</p>
                   </div>
 
                   <div className="text-right">
                     <p className="text-sm font-medium">{item.time}</p>
-                    {getStatusIndicator(item.status)}
+                    <StatusBadge status={item.status} />
                   </div>
 
                 </div>
@@ -194,12 +175,12 @@ const DashboardPage = () => {
               </div>
 
               <Button variant="outline" onClick={() => navigate('/doctor/records')} className="h-24 flex flex-col items-center justify-center">
-                <Search className="w-8 h-8 text-blue-500 mb-2"/>
+                <Search className="w-7 h-7 text-primary mb-2" aria-hidden />
                 <p>Find Patient</p>
               </Button>
 
               <Button variant="outline" onClick={() => navigate('/doctor/reviews')} className="h-24 flex flex-col items-center justify-center">
-                <Star className="w-8 h-8 text-purple-500 mb-2"/>
+                <Star className="w-7 h-7 text-primary mb-2" aria-hidden />
                 <p>View Reviews</p>
               </Button>
 

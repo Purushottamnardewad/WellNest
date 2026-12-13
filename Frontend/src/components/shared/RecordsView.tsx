@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Download, FileText, Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
 import { deleteDocument, downloadDocument, getRecords, uploadDocument } from '@/utils/api';
 import type { MedicalDocument, MedicalRecords } from '@/utils/api';
@@ -17,7 +19,7 @@ const formatSize = (bytes: number) =>
 const Section = ({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) => (
   <section>
     <div className="flex items-center justify-between gap-4 mb-3">
-      <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       {action}
     </div>
     {children}
@@ -35,6 +37,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
   const [records, setRecords] = useState<MedicalRecords | null>(null);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
+  const confirm = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(
@@ -82,7 +85,12 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
   };
 
   const handleDelete = async (document: MedicalDocument) => {
-    if (!confirm(`Delete "${document.name}"? This can't be undone.`)) return;
+    const sure = await confirm({
+      title: 'Delete this document?',
+      description: `"${document.name}" can't be brought back.`,
+      confirmLabel: 'Delete',
+    });
+    if (!sure) return;
     try {
       await deleteDocument(document.id);
       setRecords(await load());
@@ -94,11 +102,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
 
   if (error) return <p className="text-sm text-destructive" role="alert">{error}</p>;
   if (!records) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const { person, visits, prescriptions, documents } = records;
@@ -112,8 +116,8 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <aside className="space-y-4">
-        <div className="bg-muted rounded-lg p-6">
+      <div className="space-y-4">
+        <div className="bg-muted rounded-lg p-4 sm:p-6">
           <div className="text-center mb-4">
             <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-3 text-primary-foreground font-bold text-xl">
               {initialsOf(person.name)}
@@ -141,7 +145,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
             <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{person.allergies}</p>
           </div>
         )}
-      </aside>
+      </div>
 
       <div className="lg:col-span-2 space-y-8 min-w-0">
         <Section title="Visits">
@@ -215,9 +219,9 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
               {documents.map((document) => (
                 <li key={document.id} className="flex items-center gap-3 border border-border rounded-lg p-3">
                   {document.contentType === 'application/pdf' ? (
-                    <FileText className="w-6 h-6 shrink-0 text-red-500" />
+                    <FileText className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
                   ) : (
-                    <ImageIcon className="w-6 h-6 shrink-0 text-blue-500" />
+                    <ImageIcon className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{document.name}</p>

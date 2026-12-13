@@ -12,6 +12,7 @@ try {
 const app = require("./app");
 const connectDB = require("./config/db");
 const { initSocket } = require("./config/socket");
+const { startVisitReminders } = require("./modules/appointment/appointment.reminders");
 const reminderService = require("./modules/reminder/reminder.service");
 
 const PORT = process.env.PORT || 5002;
@@ -25,6 +26,7 @@ const start = async () => {
 
   initSocket(server);
   reminderService.startCron();
+  startVisitReminders();
 
   const shutdown = (signal) => {
     console.log(`${signal} — closing server`);

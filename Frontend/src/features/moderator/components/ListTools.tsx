@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 interface Option<T extends string> {
@@ -76,20 +77,7 @@ export function SearchBox({ placeholder, onSearch }: { placeholder: string; onSe
     return () => window.clearTimeout(timer);
   }, [text]);
 
-  return (
-    <div className="relative w-full sm:w-72">
-      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
-      <Input
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        maxLength={100}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="pl-9"
-      />
-    </div>
-  );
+  return <SearchInput label={placeholder} value={text} onChange={setText} />;
 }
 
 /** Shows the list, or why there isn't one. */
@@ -101,14 +89,8 @@ export function ListArea({ loading, error, isEmpty, empty, hasData, children }: 
   hasData: boolean;
   children: ReactNode;
 }) {
-  if (error) return <p role="alert" className="p-8 text-center text-sm text-red-700 dark:text-red-300">{error}</p>;
-  if (!hasData) {
-    return (
-      <div role="status" aria-label="Loading" className="flex justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (error) return <p role="alert" className="p-8 text-center text-sm text-destructive">{error}</p>;
+  if (!hasData) return <PageLoader />;
   if (isEmpty) return <p className="p-8 text-center text-sm text-muted-foreground">{empty}</p>;
   return <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>{children}</div>;
 }

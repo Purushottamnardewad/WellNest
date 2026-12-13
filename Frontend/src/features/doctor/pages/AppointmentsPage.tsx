@@ -1,31 +1,23 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect, useRef, useState } from 'react';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { updateAppointmentStatus, API_BASE } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay, countdown, formatDay } from '@/utils/clinicTime';
-import { Play, FileText, Loader2, CalendarX2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { FileText, Play } from 'lucide-react';
+import { initialsOf } from '@/utils/people';
 import { toast } from 'sonner';
 import { AppointmentDetailsModal } from '../components/AppointmentDetailsModal';
 
 const AppointmentsPage = () => {
   const [detailsModalId, setDetailsModalId] = useState<string | null>(null);
 
-  const SkeletonCard = () => (
-    <div className="animate-pulse bg-muted rounded-lg h-20 w-full"></div>
-  );
-
-  const EmptyState = () => (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-4">
-      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-3">
-        <CalendarX2 className="h-6 w-6 text-muted-foreground" />
-      </div>
-      <p className="text-base font-medium text-foreground">No appointments yet</p>
-      <p className="text-sm text-muted-foreground mt-1">New bookings will appear here</p>
-    </div>
-  );
-
+  const confirm = useConfirm();
+  const [search, setSearch] = useState('');
   const [appointments, setAppointments] = useState({
     upcoming: [],
     ongoing: [],
@@ -52,7 +44,7 @@ const AppointmentsPage = () => {
 
     const withPatient = (a: any) => {
       const name = a.bookedForName || a.patientId?.name || a.patient?.name || "Unknown Patient";
-      return { ...a, patient: { name, initials: name.charAt(0).toUpperCase() } };
+      return { ...a, patient: { name, initials: initialsOf(name) } };
     };
 
     // Each appointment lands in exactly one tab
@@ -174,246 +166,102 @@ const AppointmentsPage = () => {
     }
   };
 
-  const AppointmentCard = memo(({ appointment }: { appointment: any }) => {
-    const isTodayAppointment = appointmentDay(appointment) === clinicDay();
-    const displayTime = appointment.time || "--:--";
-    const formattedAppointmentDateTime = isTodayAppointment
-      ? displayTime
-      : `${formatDay(appointmentDay(appointment))}, ${displayTime}`;
+  const askToCancel = async (appointment: any) => {
+    const sure = await confirm({
+      title: `Cancel ${appointment.patient.name}'s appointment?`,
+      description: "They'll be told it isn't going ahead.",
+      confirmLabel: 'Cancel Appointment',
+    });
+    if (sure) handleStatusChange(appointment._id, 'cancelled');
+  };
 
-    const isLive = appointment.status === "ongoing";
-    const countdownLabel = ["pending", "approved"].includes(appointment.status)
-      ? countdown(appointment, new Date(timeTick))
-      : "";
+  const renderCard = (appointment: any) => {
+    const isTodayAppointment = appointmentDay(appointment) === clinicDay();
+    const when = isTodayAppointment
+      ? appointment.time
+      : `${formatDay(appointmentDay(appointment))}, ${appointment.time}`;
+    const startsIn = ['pending', 'approved'].includes(appointment.status) ? countdown(appointment, new Date(timeTick)) : '';
+    const change = (status: string) => ({
+      size: 'sm' as const,
+      disabled: loadingId === appointment._id,
+      onClick: () => handleStatusChange(appointment._id, status),
+    });
 
     return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ duration: 0.3 }}
-      className="border border-border bg-card rounded-lg p-4 hover:shadow-lg transition-all duration-200"
-    >
-      <div className="flex items-center justify-between">
-
-        {/* LEFT */}
-        <div className="flex items-center space-x-4">
-
-          <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
-            <span className="text-primary-foreground font-semibold">
-              {appointment?.patient?.initials || 'U'}
-            </span>
+      <li key={appointment._id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground sm:flex">
+            {appointment.patient.initials}
           </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-            <p className="font-semibold text-foreground">
-              {appointment?.patient?.name || 'Unknown Patient'}
-            </p>
-            {isLive && (
-              <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
-                Live
-              </span>
-            )}
-            </div>
+          <div className="min-w-0 space-y-1">
+            <h2 className="font-semibold">{appointment.patient.name}</h2>
             <p className="text-sm text-muted-foreground">
-              {appointment.type} • {formattedAppointmentDateTime}
+              <span className="capitalize">{appointment.type}</span>, {when}
+              {startsIn && `. ${startsIn}`}
             </p>
-            {countdownLabel && (
-              <p className="text-xs text-muted-foreground">{countdownLabel}</p>
-            )}
-            <span
-              className={`inline-flex mt-2 px-2 py-1 text-xs font-medium rounded-full ${
-                appointment.status === "pending"
-                  ? "bg-yellow-100 text-yellow-700"
-                  : appointment.status === "approved"
-                  ? "bg-green-100 text-green-700"
-                  : ["rejected", "cancelled"].includes(appointment.status)
-                  ? "bg-red-100 text-red-700"
-                  : appointment.status === "completed"
-                  ? "bg-gray-100 text-gray-700"
-                  : "bg-blue-100 text-blue-700"
-              }`}
-            >
-              {appointment.status}
-            </span>
+            <StatusBadge status={appointment.status} />
           </div>
-
         </div>
 
-        {/* RIGHT */}
-        <div className="flex space-x-2">
-
-          <motion.div whileTap={{ scale: 0.95 }}>
-            <Button variant="outline" size="sm" onClick={() => setDetailsModalId(appointment._id || appointment.id)}>
-              <FileText className="w-4 h-4 mr-2" />
-              Details
-            </Button>
-          </motion.div>
-
-          {appointment.status === "approved" && isTodayAppointment && (
-            <motion.div whileTap={{ scale: 0.95 }}>
-              <Button
-                size="sm"
-                disabled={loadingId === appointment._id}
-                onClick={() => handleStatusChange(appointment._id, "ongoing")}
-              >
-                <Play className="w-4 h-4 mr-2" />
-                Start
-              </Button>
-            </motion.div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setDetailsModalId(appointment._id)}>
+            <FileText className="mr-2 h-4 w-4" aria-hidden /> Details
+          </Button>
+          {appointment.status === 'approved' && isTodayAppointment && (
+            <Button {...change('ongoing')}><Play className="mr-2 h-4 w-4" aria-hidden /> Start</Button>
           )}
-
-          {appointment.status === "approved" && appointmentDay(appointment) >= clinicDay() && (
-            <motion.div whileTap={{ scale: 0.95 }}>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={loadingId === appointment._id}
-                onClick={() => {
-                  if (confirm(`Cancel ${appointment.patient.name}'s appointment?`)) {
-                    handleStatusChange(appointment._id, "cancelled");
-                  }
-                }}
-              >
-                Cancel
-              </Button>
-            </motion.div>
+          {appointment.status === 'approved' && appointmentDay(appointment) >= clinicDay() && (
+            <Button {...change('cancelled')} variant="outline" onClick={() => askToCancel(appointment)}>Cancel</Button>
           )}
-
-          {appointment.status === "ongoing" && (
-            <motion.div whileTap={{ scale: 0.95 }}>
-              <Button
-                size="sm"
-                disabled={loadingId === appointment._id}
-                onClick={() => handleStatusChange(appointment._id, "completed")}
-              >
-                Complete
-              </Button>
-            </motion.div>
-          )}
-
-          {appointment.status === "pending" && (
+          {appointment.status === 'ongoing' && <Button {...change('completed')}>Complete</Button>}
+          {appointment.status === 'pending' && appointmentDay(appointment) >= clinicDay() && (
             <>
-              <motion.div whileTap={{ scale: 0.95 }}>
-                <Button
-                  size="sm"
-                  className="bg-green-600 hover:bg-green-700"
-                  disabled={loadingId === (appointment._id || appointment.id)}
-                  onClick={() => handleStatusChange(appointment._id || appointment.id, "approved")}
-                >
-                  {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Approve"}
-                </Button>
-              </motion.div>
-              <motion.div whileTap={{ scale: 0.95 }}>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={loadingId === (appointment._id || appointment.id)}
-                  onClick={() => handleStatusChange(appointment._id || appointment.id, "rejected")}
-                >
-                  {loadingId === (appointment._id || appointment.id) ? "Updating..." : "Reject"}
-                </Button>
-              </motion.div>
+              <Button {...change('approved')}>Approve</Button>
+              <Button {...change('rejected')} variant="outline">Reject</Button>
             </>
           )}
-
         </div>
-
-      </div>
-    </motion.div>
-  );
-  });
-
-  if (loading) {
-    return (
-      <div className="p-6 space-y-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
+      </li>
     );
-  }
+  };
+
+  if (loading) return <PageLoader />;
+
+  const tabs = [
+    { value: 'upcoming', label: 'Upcoming', items: appointments.upcoming },
+    { value: 'ongoing', label: 'Today', items: appointments.ongoing },
+    { value: 'completed', label: 'Past', items: appointments.completed },
+  ].map((tab) => ({ ...tab, items: tab.items.filter((item: any) => matches(search, item.patient.name)) }));
 
   return (
     <>
-      <div className="p-6 bg-background text-foreground min-h-screen">
-
-        <Card className="bg-card text-card-foreground border-border">
-
-          <CardHeader>
-            <CardTitle>Manage Appointments</CardTitle>
-            {refreshing && (
-              <p className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
-                <Loader2 className="animate-spin w-4 h-4" />
-                Refreshing...
-              </p>
-            )}
-          </CardHeader>
-
-          <CardContent>
-
-            <Tabs defaultValue="upcoming">
-
-              <TabsList className="grid w-full grid-cols-3 bg-muted">
-
-                <TabsTrigger value="upcoming">
-                  Upcoming ({appointments.upcoming.length})
-                </TabsTrigger>
-
-                <TabsTrigger value="ongoing">
-                  Today ({appointments.ongoing.length})
-                </TabsTrigger>
-
-                <TabsTrigger value="completed">
-                  Past ({appointments.completed.length})
-                </TabsTrigger>
-
-              </TabsList>
-
-              <TabsContent value="upcoming" className="mt-4 space-y-4">
-                {appointments.upcoming.length === 0 ? (
-                  <EmptyState />
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+          <SearchInput label="Search by patient" value={search} onChange={setSearch} />
+          <p role="status" className="text-xs text-muted-foreground">{refreshing && 'Refreshing...'}</p>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="upcoming">
+            <TabsList className="grid w-full grid-cols-3">
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.value} value={tab.value}>{tab.label} ({tab.items.length})</TabsTrigger>
+              ))}
+            </TabsList>
+            {tabs.map((tab) => (
+              <TabsContent key={tab.value} value={tab.value} className="mt-4">
+                {tab.items.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-muted-foreground">
+                    {search ? `No patients match "${search}".` : 'No appointments here yet.'}
+                  </p>
                 ) : (
-                  appointments.upcoming.map((apt: any) => (
-                    <AppointmentCard key={apt._id} appointment={apt} />
-                  ))
+                  <ul className="space-y-3">{tab.items.map(renderCard)}</ul>
                 )}
               </TabsContent>
-
-              <TabsContent value="ongoing" className="mt-4 space-y-4">
-                {appointments.ongoing.length === 0 ? (
-                  <EmptyState />
-                ) : (
-                  appointments.ongoing.map((apt: any) => (
-                    <AppointmentCard key={apt._id} appointment={apt} />
-                  ))
-                )}
-              </TabsContent>
-
-              <TabsContent value="completed" className="mt-4 space-y-4">
-                {appointments.completed.length === 0 ? (
-                  <EmptyState />
-                ) : (
-                  appointments.completed.map((apt: any) => (
-                    <AppointmentCard key={apt._id} appointment={apt} />
-                  ))
-                )}
-              </TabsContent>
-
-            </Tabs>
-
-          </CardContent>
-
-        </Card>
-
-      </div>
-      <AppointmentDetailsModal 
-        isOpen={!!detailsModalId}
-        appointmentId={detailsModalId!}
-        onClose={() => setDetailsModalId(null)}
-      />
+            ))}
+          </Tabs>
+        </CardContent>
+      </Card>
+      <AppointmentDetailsModal appointmentId={detailsModalId} onClose={() => setDetailsModalId(null)} />
     </>
   );
 };

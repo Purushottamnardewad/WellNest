@@ -26,6 +26,7 @@ test("passes the path and query on, without the site's cookies", async () => {
   assert.equal(sent[0].url, "https://app.example.net/wellnest/doctor/queue?a=1");
   assert.equal(sent[0].headers.get("Cookie"), null);
   assert.equal(sent[0].headers.get("Accept"), "text/html");
+  assert.equal(sent[0].headers.get("x-wellnest-proxy"), "1");
 });
 
 test("sends www and the missing slash to the one address", async () => {

@@ -1,65 +1,64 @@
 import { NavLink } from 'react-router-dom';
 import { LogOut, Stethoscope } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useAuth } from '@/context/AuthContext';
-import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 import type { NavItem } from './navigation';
 
-const Sidebar = ({ portal, nav }: { portal: string; nav: NavItem[] }) => {
+const LINK = 'flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+interface SidebarProps {
+  portal: string;
+  nav: NavItem[];
+  /** Called after a link is followed, to close the menu on phones. */
+  onNavigate?: () => void;
+}
+
+/** What's inside the side menu, on every screen size. */
+const Sidebar = ({ portal, nav, onNavigate }: SidebarProps) => {
   const { logout } = useAuth();
 
   return (
-    <motion.div
-      initial={{ x: '-100%' }}
-      animate={{ x: 0 }}
-      transition={{ duration: 0.5, ease: "easeInOut" }}
-      className="w-64 bg-background border-r border-border flex flex-col flex-shrink-0"
-    >
-      {/* HEADER */}
-      <div className="p-6 border-b border-border flex items-center space-x-3">
-        <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-          <Stethoscope className="w-6 h-6 text-primary-foreground" />
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-border p-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Stethoscope className="h-6 w-6" aria-hidden />
         </div>
-
         <div>
-          <h1 className="text-xl font-bold text-foreground">WellNest</h1>
+          <p className="text-lg font-bold">WellNest</p>
           <p className="text-sm text-muted-foreground">{portal}</p>
         </div>
       </div>
 
-      {/* NAV */}
-      <nav className="mt-6 flex-1 px-4 space-y-2 overflow-y-auto min-h-0">
+      <nav aria-label="Main" className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
         {nav.map((item) => (
           <NavLink
-            key={item.label}
+            key={item.to}
             to={item.to}
-            end
+            onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              cn(
+                LINK,
                 isActive
-                  ? 'bg-muted text-primary font-semibold'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground font-medium'
-              }`
+                  ? 'bg-primary/10 font-semibold text-primary'
+                  : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+              )
             }
           >
-            <item.icon className="w-5 h-5" />
-            <span>{item.label}</span>
+            <item.icon className="h-5 w-5" aria-hidden />
+            {item.label}
           </NavLink>
         ))}
       </nav>
 
-      {/* FOOTER */}
-      <div className="p-4 border-t border-border">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-muted-foreground hover:bg-muted"
-          onClick={logout}
-        >
-          <LogOut className="w-5 h-5 mr-3" />
-          <span className="font-medium">Logout</span>
-        </Button>
+      <div className="space-y-2 border-t border-border p-3">
+        <div className="px-1 sm:hidden"><ThemeToggle /></div>
+        <button type="button" onClick={logout} className={cn(LINK, 'w-full font-medium text-muted-foreground hover:bg-muted hover:text-foreground')}>
+          <LogOut className="h-5 w-5" aria-hidden />
+          Logout
+        </button>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

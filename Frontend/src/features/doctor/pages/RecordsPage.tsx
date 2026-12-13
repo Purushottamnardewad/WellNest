@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Search } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { matches as matchesSearch, SearchInput } from '@/components/shared/SearchInput';
 import { RecordsView } from '@/components/shared/RecordsView';
 import { getPatients } from '@/utils/api';
 import { formatDay } from '@/utils/clinicTime';
@@ -19,33 +19,23 @@ const RecordsPage = () => {
     getPatients().then(setPatients).catch((err: Error) => setError(err.message));
   }, []);
 
-  const query = search.trim().toLowerCase();
   const matches = patients?.filter((patient) =>
-    [patient.name, patient.accountName, patient.email].some((text) => text?.toLowerCase().includes(query))
+    matchesSearch(search, patient.name, patient.accountName, patient.email, patient.phone)
   );
 
   return (
-    <div className="p-6 bg-background text-foreground min-h-screen">
+    <div>
       <Card className="bg-card text-card-foreground border-border">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <CardTitle>Patient Records</CardTitle>
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                aria-label="Search patients"
-                placeholder="Search patients..."
-                className="pl-10"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+            <CardTitle>My patients</CardTitle>
+            <SearchInput label="Search by name, email or phone" value={search} onChange={setSearch} />
           </div>
         </CardHeader>
 
         <CardContent>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-          {!patients && !error && <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />}
+          {!patients && !error && <PageLoader />}
           {patients?.length === 0 && (
             <p className="text-sm text-muted-foreground">Patients appear here once you approve their appointment.</p>
           )}
@@ -82,7 +72,7 @@ const RecordsPage = () => {
       </Card>
 
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto bg-card text-card-foreground">
+        <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle>Patient Records</DialogTitle>
             <DialogDescription>{selected && personLabel(selected)}</DialogDescription>

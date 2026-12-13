@@ -1,19 +1,18 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.tsx';
-import './index.css';
 import { BrowserRouter } from 'react-router-dom';
+import App from './App.tsx';
+import { Toasts } from './components/shared/Toasts.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
-import { Toaster } from 'sonner';
+import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <ThemeProvider>  
   <React.StrictMode>
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <App />
-      <Toaster richColors position="top-right" />
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <App />
+        <Toasts />
+      </BrowserRouter>
+    </ThemeProvider>
   </React.StrictMode>
-    </ThemeProvider>,
-
 );

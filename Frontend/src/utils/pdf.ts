@@ -1,11 +1,12 @@
-import jsPDF from "jspdf";
 import { toast } from "sonner";
 import { formatDate, formatDay } from "./clinicTime";
 import { formatMoneyForPdf } from "./money";
 
-// ✅ Generate professional invoice PDF
-export const generateInvoicePDF = (bill: any) => {
-  const doc = new jsPDF();
+// Big, so it's only downloaded when someone makes a PDF
+const newDocument = async () => new (await import("jspdf")).default();
+
+export const generateInvoicePDF = async (bill: any) => {
+  const doc = await newDocument();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   let yPosition = 20;
@@ -119,8 +120,8 @@ export const exportToCSV = (rows: Record<string, string | number>[], fileName: s
   URL.revokeObjectURL(url);
 };
 
-export const generateEarningsPDF = (earnings: any, doctorName: string) => {
-  const doc = new jsPDF();
+export const generateEarningsPDF = async (earnings: any, doctorName: string) => {
+  const doc = await newDocument();
   const right = doc.internal.pageSize.getWidth() - 20;
   let y = 20;
 

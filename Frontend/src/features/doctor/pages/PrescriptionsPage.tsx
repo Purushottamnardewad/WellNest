@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageLoader } from '@/components/shared/PageLoader';
+import { matches, SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -42,6 +44,7 @@ const PrescriptionsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
 
   const [selectedPatient, setSelectedPatient] = useState("");
   const [notes, setNotes] = useState("");
@@ -174,23 +177,23 @@ const PrescriptionsPage = () => {
     }
   };
 
+  const shown = prescriptions.filter((rx) =>
+    matches(search, rx.patientName, ...(rx.medications ?? []).map((medication: any) => medication.name))
+  );
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
     <>
-      <div className="p-6 bg-background text-foreground min-h-screen">
+      <div>
 
         <Card className="bg-card text-card-foreground border-border">
 
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div>
-              <CardTitle>E-Prescriptions</CardTitle>
+              <CardTitle>Prescriptions you wrote</CardTitle>
               <CardDescription>
                 Create and manage digital prescriptions with automated patient reminders.
               </CardDescription>
@@ -204,21 +207,21 @@ const PrescriptionsPage = () => {
                 </Button>
               </DialogTrigger>
 
-              <DialogContent className="sm:max-w-[700px] max-h-[90vh] bg-card text-card-foreground">
+              <DialogContent aria-describedby={undefined} className="max-w-2xl">
 
                 <DialogHeader>
                   <DialogTitle>Create E-Prescription</DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="flex flex-col max-h-[80vh]">
+                <form onSubmit={handleSubmit} className="space-y-4">
 
-                  <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  <div className="space-y-4">
 
                     {/* PATIENT */}
                     <div>
-                      <Label>Patient</Label>
+                      <p className="mb-1 text-sm font-medium">Patient</p>
                       <Select value={selectedPatient} onValueChange={setSelectedPatient}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Patient">
                           <SelectValue placeholder="Select a patient" />
                         </SelectTrigger>
                         <SelectContent>
@@ -233,12 +236,13 @@ const PrescriptionsPage = () => {
 
                     {/* MEDICATIONS */}
                     {medications.map((med, index) => (
-                      <div key={index} className="border border-border rounded-lg p-5 space-y-4 bg-muted/20">
+                      <div key={index} className="border border-border rounded-lg p-4 space-y-4">
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div>
-                            <Label>Medicine</Label>
+                            <Label htmlFor={`name-${index}`}>Medicine</Label>
                             <Input
+                              id={`name-${index}`}
                               placeholder="e.g., Paracetamol"
                               value={med.name}
                               onChange={(e) => handleMedicationChange(index, "name", e.target.value)}
@@ -246,8 +250,9 @@ const PrescriptionsPage = () => {
                           </div>
 
                           <div>
-                            <Label>Dosage</Label>
+                            <Label htmlFor={`dosage-${index}`}>Dosage</Label>
                             <Input
+                              id={`dosage-${index}`}
                               placeholder="e.g., 500mg"
                               value={med.dosage}
                               onChange={(e) => handleMedicationChange(index, "dosage", e.target.value)}
@@ -255,12 +260,12 @@ const PrescriptionsPage = () => {
                           </div>
 
                           <div>
-                            <Label>Duration</Label>
+                            <p className="mb-1 text-sm font-medium">Duration</p>
                             <Select
                               value={med.duration}
                               onValueChange={(value) => handleMedicationChange(index, "duration", value)}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Duration">
                                 <SelectValue placeholder="Select duration" />
                               </SelectTrigger>
                               <SelectContent>
@@ -275,12 +280,12 @@ const PrescriptionsPage = () => {
                         </div>
 
                         <div>
-                          <Label>Instructions</Label>
+                          <p className="mb-1 text-sm font-medium">Instructions</p>
                           <Select
                             value={med.instructions}
                             onValueChange={(value) => handleMedicationChange(index, "instructions", value)}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Instructions">
                               <SelectValue placeholder="Select instruction" />
                             </SelectTrigger>
                             <SelectContent>
@@ -306,7 +311,8 @@ const PrescriptionsPage = () => {
                             </div>
                             <input 
                               type="checkbox"
-                              className="w-4 h-4 cursor-pointer"
+                              aria-label="Remind the patient automatically"
+                              className="w-4 h-4 cursor-pointer accent-primary"
                               checked={med.remindersEnabled}
                               onChange={(e) => handleMedicationChange(index, "remindersEnabled", e.target.checked)}
                             />
@@ -315,12 +321,12 @@ const PrescriptionsPage = () => {
                           {med.remindersEnabled && (
                             <div className="space-y-3 bg-card p-4 rounded-lg border border-border">
                               <div>
-                                <Label>Frequency</Label>
+                                <p className="mb-1 text-sm font-medium">Frequency</p>
                                 <Select
                                   value={med.frequency}
                                   onValueChange={(value) => handleFrequencyChange(index, value)}
                                 >
-                                  <SelectTrigger>
+                                  <SelectTrigger aria-label="Frequency">
                                     <SelectValue placeholder="Select frequency" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -341,12 +347,14 @@ const PrescriptionsPage = () => {
                                       <div key={timeIdx} className="flex items-center bg-muted rounded-md px-2 py-1">
                                         <input
                                           type="time"
+                                          aria-label={`Reminder ${timeIdx + 1}`}
                                           value={time || ''}
                                           onChange={(e) => handleTimeChange(index, timeIdx, e.target.value)}
                                           className="bg-transparent border-none text-sm outline-none w-24 cursor-pointer"
                                         />
                                         <button
                                           type="button"
+                                          aria-label={`Remove reminder ${timeIdx + 1}`}
                                           onClick={() => removeTime(index, timeIdx)}
                                           className="text-muted-foreground hover:text-destructive ml-1"
                                         >
@@ -392,8 +400,9 @@ const PrescriptionsPage = () => {
 
                     {/* NOTES */}
                     <div>
-                      <Label>Additional Notes</Label>
+                      <Label htmlFor="rx-notes">Additional Notes</Label>
                       <Textarea
+                        id="rx-notes"
                         placeholder="Any other notes..."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -423,27 +432,35 @@ const PrescriptionsPage = () => {
 
           {/* LIST */}
           <CardContent className="space-y-4">
-            {prescriptions.map((rx) => {
+            {prescriptions.length > 0 && (
+              <SearchInput label="Search by patient or medicine" value={search} onChange={setSearch} />
+            )}
+            {shown.length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {prescriptions.length === 0 ? 'No prescriptions yet.' : 'No prescriptions match.'}
+              </p>
+            )}
+            {shown.map((rx) => {
               const firstMedication = rx.medications?.[0];
               const summary = firstMedication ? `${firstMedication.name} ${firstMedication.dosage}` : '';
               return (
                 <div key={rx.id} className="border border-border rounded-lg p-4 hover:bg-muted transition-colors">
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
 
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-semibold text-foreground">
-                        {rx.patientName || rx.patient?.name} - #{rx.id.slice(-6)}
+                        {rx.patientName}
                       </p>
 
                       <p className="text-sm text-muted-foreground">
                         {summary} {rx.medications?.length > 1 ? `(+${rx.medications.length - 1} more)` : ''}
                       </p>
 
-                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
+                      <p className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-2">
                         <span>Created: {formatDateTime(rx.createdAt)}</span>
                         {rx.medications?.some((m: any) => m.remindersEnabled) && (
-                          <span className="flex items-center gap-1 text-primary bg-primary/10 px-1.5 py-0.5 rounded text-[10px] font-medium">
+                          <span className="flex items-center gap-1 text-primary bg-primary/10 px-1.5 py-0.5 rounded text-xs font-medium">
                             <Clock className="w-3 h-3" /> Reminders Active
                           </span>
                         )}
@@ -454,6 +471,7 @@ const PrescriptionsPage = () => {
                       type="button"
                       variant="outline"
                       size="sm"
+                      aria-label={`Download prescription for ${rx.patientName}`}
                       onClick={() => handleDownload(rx.id)}
                     >
                       <Download className="w-4 h-4 mr-2" />

@@ -31,7 +31,7 @@ const ActivityPage = () => {
   const { data, error, loading } = useLoad(load);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <p className="flex-1 min-w-64 text-sm text-muted-foreground">
           What moderators have done. Entries can't be changed or removed from here.

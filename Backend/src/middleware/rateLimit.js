@@ -30,4 +30,18 @@ const authIpLimiter = limiter({
 });
 const registerLimiter = limiter({ windowMs: 60 * MINUTE, limit: 20 });
 
-module.exports = { apiLimiter, loginLimiter, authIpLimiter, registerLimiter };
+// Keeps someone else's inbox from being flooded with reset emails.
+const resetEmailLimiter = limiter({ windowMs: 60 * MINUTE, limit: 5, keyGenerator: (req) => req.body.email });
+const resetIpLimiter = limiter({ windowMs: 60 * MINUTE, limit: 30 });
+
+// A borrowed, logged-in device shouldn't be a way to guess the password.
+const changePasswordLimiter = limiter({
+  windowMs: 15 * MINUTE,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user.id,
+});
+
+module.exports = {
+  apiLimiter, loginLimiter, authIpLimiter, registerLimiter, resetEmailLimiter, resetIpLimiter, changePasswordLimiter,
+};

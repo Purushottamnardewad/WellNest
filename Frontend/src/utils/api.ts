@@ -18,6 +18,30 @@ export const request = async <T>(path: string, method = 'GET', body?: unknown): 
   return payload?.data;
 };
 
+/** Calls the API without a login. */
+export const publicRequest = async <T = void>(path: string, body: unknown): Promise<T> => {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Can't reach WellNest. Check your connection and try again.");
+  }
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(payload?.message || 'Something went wrong. Please try again.');
+  return payload?.data;
+};
+
+// ACCOUNT
+export const askForPasswordReset = (email: string) => publicRequest('/auth/forgot-password', { email });
+export const resetPassword = (token: string, password: string) =>
+  publicRequest('/auth/reset-password', { token, password });
+export const changePassword = (currentPassword: string, password: string) =>
+  request<void>('/auth/password', 'PUT', { currentPassword, password });
+
 // ✅ PRESCRIPTIONS (REAL API)
 export interface Prescription {
   id: string;
@@ -56,8 +80,18 @@ export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') 
 export const createPrescription = (data: object) => request<Prescription>('/prescriptions', 'POST', data);
 
 // ✅ BILLS (REAL API)
-export const getPatientBills = () =>
-  request<{ id: string; status: string; amount: number; patientName: string }[]>('/patient/bills');
+export interface PatientBill {
+  id: string;
+  status: string;
+  amount: number;
+  date: string;
+  patientName: string;
+  doctorName: string;
+  visitingCharges?: number;
+  items?: { name: string; price: number }[];
+}
+
+export const getPatientBills = () => request<PatientBill[]>('/patient/bills');
 
 export const getBills = async () => {
   const token = localStorage.getItem("wellnest.token");
@@ -101,11 +135,29 @@ export const createBill = async (billData: any) => {
 // APPOINTMENTS
 export interface DaySlots {
   onLeave: boolean;
+  dayOff: boolean;
   slots: { time: string; available: boolean }[];
 }
 
 export const getSlots = (doctorId: string, date: string) =>
   request<DaySlots>(`/appointments/slots?${new URLSearchParams({ doctorId, date })}`);
+
+export interface PatientAppointment {
+  _id: string;
+  doctorId: string;
+  bookedForName?: string;
+  doctorName: string;
+  specialty?: string;
+  type: string;
+  date: string;
+  time: string;
+  status: string;
+  reason?: string;
+  cancelReason?: string;
+  myRating?: number | null;
+}
+
+export const getMyAppointments = () => request<PatientAppointment[]>('/appointments');
 
 export const bookAppointment = (data: Record<string, unknown>) =>
   request<any>('/appointments', 'POST', data);
@@ -132,6 +184,8 @@ export interface Doctor {
   experienceYears?: number | null;
   consultationFee?: number | null;
   bio?: string | null;
+  /** Missing until the doctor sets their hours, which means every clinic time. */
+  availability?: WorkingDay[];
   rating: { average: number; total: number };
 }
 
@@ -141,6 +195,15 @@ export const getDoctors = () => request<Doctor[]>('/doctor/all');
 export const getPatients = () => request<PatientOfDoctor[]>('/doctor/patients');
 
 // PROFILE
+/** First and last appointment of a working day, 0 being Sunday. */
+export interface WorkingDay {
+  day: number;
+  from: string;
+  to: string;
+}
+
+export const updateAvailability = (availability: WorkingDay[]) =>
+  request<any>('/profile/availability', 'PUT', { availability });
 export const getProfile = () => request<any>('/profile');
 export const updateProfile = (details: object) => request<any>('/profile', 'PUT', details);
 

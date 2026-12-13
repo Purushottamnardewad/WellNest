@@ -3,17 +3,17 @@ const User = require("../users/user.model");
 const verifyToken = require("../../middleware/verifyToken");
 const requireRole = require("../../middleware/requireRole");
 const validate = require("../../middleware/validate");
-const { profileSchemas } = require("./profile.validation");
+const { profileSchemas, availabilitySchema } = require("./profile.validation");
 const { ageOn } = require("../../utils/clinicTime");
 const { sendSuccess } = require("../../utils/response");
 
 const router = express.Router();
 
 const FIELDS = {
-  patient: ["name", "email", "phone", "dateOfBirth", "gender", "bloodGroup", "allergies"],
+  patient: ["name", "email", "phone", "dateOfBirth", "gender", "bloodGroup", "allergies", "emailReminders"],
   doctor: [
     "name", "email", "phone", "specialty", "licenseNumber",
-    "qualifications", "experienceYears", "consultationFee", "bio",
+    "qualifications", "experienceYears", "consultationFee", "bio", "availability",
   ],
 };
 
@@ -47,5 +47,6 @@ router.use(verifyToken, requireRole(["patient", "doctor"]));
 
 router.get("/", getProfile);
 router.put("/", (req, res, next) => validate(profileSchemas[req.user.role])(req, res, next), updateProfile);
+router.put("/availability", requireRole("doctor"), validate(availabilitySchema), updateProfile);
 
 module.exports = router;

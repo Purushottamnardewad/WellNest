@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { StarRating } from "@/components/shared/StarRating";
+import { SELECT_CLASS } from "@/components/ui/nativeSelect";
 import { useAuth } from "@/context/AuthContext";
 import { bookAppointment, getDoctors, getFamily } from "@/utils/api";
 import type { Doctor, FamilyMember } from "@/utils/api";
-import { formatMoney } from "@/utils/money";
+import { DoctorSummary } from "./DoctorSummary";
 import { SlotPicker } from "./SlotPicker";
 
 export interface BookAppointmentFormProps {
@@ -15,6 +14,8 @@ export interface BookAppointmentFormProps {
   onSuccess: (newAppointmentData: any) => void;
   /** Family member to choose first. Without it, the account holder. */
   bookFor?: string;
+  /** Doctor to choose first. */
+  withDoctor?: string;
 }
 
 const MYSELF = "";
@@ -23,6 +24,7 @@ export default function BookAppointmentForm({
   onClose,
   onSuccess,
   bookFor,
+  withDoctor,
 }: BookAppointmentFormProps) {
 
   const { user } = useAuth();
@@ -30,7 +32,7 @@ export default function BookAppointmentForm({
   const [family, setFamily] = useState<FamilyMember[]>([]);
   const [memberId, setMemberId] = useState(bookFor ?? MYSELF);
   const [loading, setLoading] = useState(false);
-  const [doctorId, setDoctorId] = useState("");
+  const [doctorId, setDoctorId] = useState(withDoctor ?? "");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
@@ -74,25 +76,6 @@ export default function BookAppointmentForm({
 
   return (
     <div className="bg-card text-card-foreground">
-      {/* HEADER */}
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">
-            Book New Appointment
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Select a patient, doctor, date, and time
-          </p>
-        </div>
-
-        <button
-          onClick={onClose}
-          className="p-1 text-muted-foreground hover:text-foreground transition"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
       <form className="space-y-4" onSubmit={handleSubmit}>
 
         <div>
@@ -103,7 +86,7 @@ export default function BookAppointmentForm({
             id="booking-person"
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
-            className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+            className={SELECT_CLASS}
           >
             <option value={MYSELF}>{user?.name} (me)</option>
             {family.map((member) => (
@@ -118,16 +101,18 @@ export default function BookAppointmentForm({
         </div>
 
         {/* DOCTOR */}
+        <div>
+        <label htmlFor="booking-doctor" className="block text-sm font-medium text-foreground mb-2">Doctor</label>
         <select
           required
+          id="booking-doctor"
           name="doctor"
-          aria-label="Doctor"
           value={doctorId}
           onChange={(e) => {
             setDoctorId(e.target.value);
             setTime("");
           }}
-          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+          className={SELECT_CLASS}
         >
           <option value="">Choose a doctor...</option>
           {doctors.map((doc) => (
@@ -137,45 +122,24 @@ export default function BookAppointmentForm({
             </option>
           ))}
         </select>
+        </div>
 
         {doctor && (
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <StarRating rating={doctor.rating.average} />
-                <span className="text-muted-foreground">
-                  {doctor.rating.total > 0
-                    ? `${doctor.rating.average.toFixed(1)} (${doctor.rating.total})`
-                    : "No reviews yet"}
-                </span>
-              </span>
-              {doctor.consultationFee != null && (
-                <span className="font-medium text-foreground">Fee: {formatMoney(doctor.consultationFee)}</span>
-              )}
-            </div>
-            {(doctor.qualifications || doctor.experienceYears != null) && (
-              <p className="mt-2 text-muted-foreground">
-                {[
-                  doctor.qualifications,
-                  doctor.experienceYears != null && `${doctor.experienceYears} years of experience`,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </p>
-            )}
-            {doctor.bio && <p className="mt-2 text-foreground">{doctor.bio}</p>}
+          <div className="rounded-lg bg-muted p-4">
+            <DoctorSummary doctor={doctor} />
           </div>
         )}
 
         {/* TYPE */}
-        <div className="grid grid-cols-3 gap-3">
+        <div role="group" aria-label="Type of visit" className="grid grid-cols-3 gap-2 sm:gap-3">
           {["in-person", "video", "phone"].map((type) => (
             <button
               key={type}
               type="button"
+              aria-pressed={appointmentType === type}
               onClick={() => setAppointmentType(type)}
               className={cn(
-                "px-4 py-2.5 rounded-lg text-sm font-medium border capitalize transition",
+                "px-2 py-2.5 rounded-lg text-sm font-medium border capitalize transition sm:px-4",
                 appointmentType === type
                   ? "bg-primary/10 border-primary text-primary"
                   : "bg-background border-border text-foreground hover:bg-muted"
@@ -203,7 +167,7 @@ export default function BookAppointmentForm({
           rows={2}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Reason for visit (optional)"
-          className="w-full px-4 py-2.5 border border-border bg-background text-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+          className={cn(SELECT_CLASS, "h-auto")}
         />
 
         <button

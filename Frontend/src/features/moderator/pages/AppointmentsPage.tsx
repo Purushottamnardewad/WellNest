@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { addDays, appointmentDay, clinicDay, formatDay } from '@/utils/clinicTime';
 import { cancelAppointment, getAppointments } from '@/utils/moderatorApi';
 import type { ManagedAppointment } from '@/utils/moderatorApi';
+import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
 import { FilterSelect, FilterTabs, ListArea, Pager, SearchBox } from '../components/ListTools';
 import { ReasonDialog } from '../components/ReasonDialog';
@@ -68,13 +69,13 @@ const AppointmentsPage = () => {
       await reload();
       return true;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      toast.error(errorMessage(err));
       return false;
     }
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <FilterTabs label="Period" options={PERIODS} value={doctorId ? undefined : filters.period} onChange={choosePeriod} />
         <FilterSelect label="Status" options={STATUSES} value={filters.status} onChange={(status) => change({ status })} />

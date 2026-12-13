@@ -4,6 +4,7 @@ const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 const Activity = require("./activity.model");
 const appointmentService = require("../appointment/appointment.service");
+const email = require("../email/email.service");
 const { record } = require("./activity.service");
 const { getReport } = require("./report.service");
 const { paginate, toPage, contains, PAGE_SIZE } = require("../../utils/paginate");
@@ -57,6 +58,8 @@ const setDoctorApproval = async (req, res, next) => {
     await doctor.save();
 
     if (status === "rejected") disconnectUser(doctor._id);
+    // They can't log in to find out, so this is the only way they hear about it
+    email.sendLater(status === "approved" ? "doctorApproved" : "doctorRejected", doctor);
     await record(
       req.user,
       `doctor_${status}`,

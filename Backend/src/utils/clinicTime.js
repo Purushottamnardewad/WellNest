@@ -51,6 +51,16 @@ const toInstant = (day, time) => new Date(startOfDay(day).getTime() + toMinutes(
 
 const byTime = (a, b) => toMinutes(a.time) - toMinutes(b.time);
 
+/** 0 for Sunday to 6 for Saturday. */
+const weekday = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+
+/** The clinic times a doctor works on a day. No working hours means all of them. */
+const slotsOn = (availability, day) => {
+  if (!availability?.length) return SLOTS;
+  const hours = availability.find((entry) => entry.day === weekday(day));
+  return hours ? SLOTS.slice(SLOTS.indexOf(hours.from), SLOTS.indexOf(hours.to) + 1) : [];
+};
+
 /** Whole years between a YYYY-MM-DD birth date and today, or null. */
 const ageOn = (dateOfBirth, day = clinicDay()) => {
   if (!dateOfBirth) return null;
@@ -73,5 +83,5 @@ const formatDay = (day) =>
 
 module.exports = {
   TIME_ZONE, SLOTS, clinicDay, addDays, startOfDay, dayRange,
-  appointmentDayRange, appointmentDay, toInstant, byTime, formatDay, ageOn, durationInDays,
+  appointmentDayRange, appointmentDay, toInstant, byTime, formatDay, slotsOn, ageOn, durationInDays,
 };

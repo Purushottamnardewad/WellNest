@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StarRating } from '@/components/shared/StarRating';
 import { getReviews } from '@/utils/api';
@@ -15,17 +15,13 @@ const ReviewsPage = () => {
     getReviews().then(setReviews).catch((err: Error) => setError(err.message));
   }, []);
 
-  if (error) return <p className="p-6 text-sm text-destructive" role="alert">{error}</p>;
+  if (error) return <p className="text-sm text-destructive" role="alert">{error}</p>;
   if (!reviews) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
-    <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start bg-background text-foreground min-h-screen">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
       <Card className="bg-card text-card-foreground border-border">
         <CardHeader>
           <CardTitle>Rating Overview</CardTitle>

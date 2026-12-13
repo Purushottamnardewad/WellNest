@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ChangePasswordForm } from '@/components/shared/ChangePasswordForm';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { getProfile, updateProfile } from '@/utils/api';
+import { WorkingHoursForm } from '../components/WorkingHoursForm';
 
 const EDITABLE = ['name', 'phone', 'qualifications', 'experienceYears', 'consultationFee', 'bio'] as const;
 type Form = Record<(typeof EDITABLE)[number], string>;
@@ -54,13 +56,9 @@ const SettingsPage = () => {
     }
   };
 
-  if (error) return <p className="p-6 text-sm text-destructive" role="alert">{error}</p>;
+  if (error) return <p className="text-sm text-destructive" role="alert">{error}</p>;
   if (!form) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const field = (name: keyof Form) => ({
@@ -72,8 +70,9 @@ const SettingsPage = () => {
   });
 
   return (
-    <div className="p-6 bg-background text-foreground min-h-screen">
-      <Card className="max-w-3xl mx-auto bg-card text-card-foreground border-border">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <WorkingHoursForm saved={profile.availability} />
+      <Card>
         <CardHeader>
           <CardTitle>Profile Settings</CardTitle>
           <CardDescription>
@@ -82,17 +81,19 @@ const SettingsPage = () => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            <dl className="grid gap-4 sm:grid-cols-3 rounded-lg bg-muted p-4 text-sm">
+            <div className="space-y-4 rounded-lg bg-muted p-4 text-sm">
+            <dl className="grid gap-4 sm:grid-cols-3">
               {[['Email', profile.email], ['Specialty', profile.specialty], ['License number', profile.licenseNumber]].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-muted-foreground">{label}</dt>
                   <dd className="font-medium break-words">{value || 'Not provided'}</dd>
                 </div>
               ))}
-              <p className="sm:col-span-3 text-xs text-muted-foreground">
+            </dl>
+              <p className="text-xs text-muted-foreground">
                 These were checked when you joined. Ask a moderator if they need to change.
               </p>
-            </dl>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1">
@@ -127,6 +128,7 @@ const SettingsPage = () => {
           </form>
         </CardContent>
       </Card>
+      <ChangePasswordForm />
     </div>
   );
 };

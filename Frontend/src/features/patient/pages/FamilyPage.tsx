@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { EMPTY_PERSON, PersonFields, SELECT_CLASS, toPersonDetails } from '@/components/shared/PersonFields';
+import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { EMPTY_PERSON, PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
 import { getFamily, removeFamilyMember, saveFamilyMember } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
 import { initialsOf } from '@/utils/people';
@@ -55,6 +58,7 @@ const MemberForm = ({ member, onSaved }: MemberFormProps) => {
 
 export default function FamilyPage() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [family, setFamily] = useState<FamilyMember[] | null>(null);
   const [error, setError] = useState('');
   // null: closed, 'new': adding, otherwise the member being edited
@@ -72,7 +76,12 @@ export default function FamilyPage() {
   useEffect(load, [load]);
 
   const handleRemove = async (member: FamilyMember) => {
-    if (!confirm(`Remove ${member.name}? Their past visits and bills are kept.`)) return;
+    const sure = await confirm({
+      title: `Remove ${member.name}?`,
+      description: 'Their past visits and bills are kept.',
+      confirmLabel: 'Remove',
+    });
+    if (!sure) return;
     try {
       await removeFamilyMember(member.id);
       toast.success(`${member.name} removed`);
@@ -83,19 +92,16 @@ export default function FamilyPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Family Members</h1>
-          <p className="text-muted-foreground mt-1">Book visits and keep records for the people you care for</p>
-        </div>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">Book visits and keep records for the people you care for.</p>
         <Button onClick={() => setEditing('new')}>
           <Plus className="h-4 w-4 mr-2" /> Add Member
         </Button>
       </div>
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-      {!family && !error && <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto my-12" />}
+      {!family && !error && <PageLoader />}
 
       {family?.length === 0 && (
         <div className="bg-card border border-border rounded-xl p-10 text-center">
@@ -106,7 +112,7 @@ export default function FamilyPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {family?.map((member) => (
-          <article key={member.id} className="bg-card border border-border rounded-xl shadow-card p-6">
+          <article key={member.id} className="bg-card border border-border rounded-xl shadow-card p-4 sm:p-6">
             <div className="flex items-start gap-4">
               <div className="bg-primary rounded-xl w-14 h-14 shrink-0 flex items-center justify-center text-primary-foreground font-bold">
                 {initialsOf(member.name)}
@@ -128,7 +134,7 @@ export default function FamilyPage() {
                 </Button>
               </div>
             </div>
-            <div className="flex gap-3 mt-4 pt-4 border-t border-border">
+            <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-border">
               <Button variant="outline" className="flex-1" onClick={() => navigate(`/patient/records?member=${member.id}`)}>
                 View Records
               </Button>

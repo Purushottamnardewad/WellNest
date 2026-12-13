@@ -2,14 +2,16 @@ const { z } = require("zod");
 
 const email = z.string("Email is required").trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 
+const password = z
+  .string("Password is required")
+  .min(8, "Password must be at least 8 characters")
+  // bcrypt ignores everything after 72 bytes
+  .refine((value) => Buffer.byteLength(value) <= 72, "Password is too long");
+
 const account = {
   name: z.string("Name is required").trim().min(2, "Name must be at least 2 characters").max(80, "Name is too long"),
   email,
-  // bcrypt ignores everything after 72 bytes
-  password: z
-    .string("Password is required")
-    .min(8, "Password must be at least 8 characters")
-    .refine((value) => Buffer.byteLength(value) <= 72, "Password is too long"),
+  password,
 };
 
 // Moderators are deliberately missing: they are created with a script.
@@ -36,4 +38,16 @@ const loginSchema = z.object({
   password: z.string("Password is required").min(1, "Password is required").max(200, "Password is too long"),
 });
 
-module.exports = { registerSchema, loginSchema };
+const forgotPasswordSchema = z.object({ email });
+
+const resetPasswordSchema = z.object({
+  token: z.string("This link isn't valid").min(20, "This link isn't valid").max(200, "This link isn't valid"),
+  password,
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string("Enter your current password").min(1, "Enter your current password").max(200),
+  password,
+});
+
+module.exports = { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, changePasswordSchema };
