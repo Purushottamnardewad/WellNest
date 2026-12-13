@@ -1,10 +1,12 @@
 const mongoose = require("mongoose");
 const Appointment = require("./appointment.model");
 const Leave = require("../leave/leave.model");
+const User = require("../users/user.model");
+const email = require("../email/email.service");
 const notificationService = require("../notification/notification.service");
 const { findPerson, findPeople } = require("../users/person.service");
 const {
-  SLOTS, clinicDay, appointmentDayRange, appointmentDay, toInstant, byTime, formatDay,
+  clinicDay, appointmentDayRange, appointmentDay, toInstant, byTime, formatDay, slotsOn,
 } = require("../../utils/clinicTime");
 
 const HOLDS_SLOT = ["pending", "approved", "ongoing", "completed"];
@@ -27,9 +29,10 @@ const isOnLeave = (doctorId, day) =>
   // Leave dates are YYYY-MM-DD strings, so they compare in calendar order
   Leave.exists({ doctorId, status: "Approved", startDate: { $lte: day }, endDate: { $gte: day } });
 
-/** Every clinic slot for a doctor on a day, and whether it can be booked. */
+/** The times a doctor works on a day, and whether each can still be booked. */
 const getSlots = async (doctorId, day) => {
-  const [onLeave, taken] = await Promise.all([
+  const [doctor, onLeave, taken] = await Promise.all([
+    User.findById(doctorId).select("availability"),
     isOnLeave(doctorId, day),
     Appointment.find({
       doctorId,
@@ -39,11 +42,13 @@ const getSlots = async (doctorId, day) => {
   ]);
 
   const takenTimes = new Set(taken.map((appointment) => appointment.time));
+  const working = slotsOn(doctor?.availability, day);
   const now = new Date();
 
   return {
     onLeave: Boolean(onLeave),
-    slots: SLOTS.map((time) => ({
+    dayOff: working.length === 0,
+    slots: working.map((time) => ({
       time,
       available: !onLeave && !takenTimes.has(time) && toInstant(day, time) > now,
     })),
@@ -53,9 +58,12 @@ const getSlots = async (doctorId, day) => {
 const assertBookable = async (doctorId, day, time) => {
   if (toInstant(day, time) <= new Date()) throw fail(422, "That time has already passed");
 
-  const { onLeave, slots } = await getSlots(doctorId, day);
+  const { onLeave, dayOff, slots } = await getSlots(doctorId, day);
   if (onLeave) throw fail(409, "The doctor is on leave that day. Please choose another date.");
-  if (!slots.find((slot) => slot.time === time)?.available) throw slotTaken();
+  if (dayOff) throw fail(409, "The doctor doesn't work that day. Please choose another date.");
+  const slot = slots.find((option) => option.time === time);
+  if (!slot) throw fail(409, "The doctor doesn't see patients at that time. Please choose another.");
+  if (!slot.available) throw slotTaken();
 };
 
 const slotTaken = () => fail(409, "That time was just booked. Please choose another.");
@@ -139,6 +147,7 @@ const rescheduleByPatient = async (id, patient, { date, time }) => {
     time,
     status: "pending",
     holdsSlot: true,
+    remindedAt: null,
   });
 
   notifyDoctor(updated, "Appointment Rescheduled", `${updated.bookedForName || patient.name} moved their appointment from ${describe(appointment)} to ${describe(updated)}.`);
@@ -326,8 +335,11 @@ const notifyPatientOfStatus = (appointment) => {
   notifyPatient(appointment, ...PATIENT_NOTICES[appointment.status](appointment));
 };
 
-const notifyPatient = (appointment, title, message, priority) =>
-  notificationService.notifyUser({
+const notifyPatient = (appointment, title, message, priority) => {
+  // They might set off for the clinic before they next open the app
+  if (["cancelled", "rejected"].includes(appointment.status)) emailPatient(appointment, message);
+
+  return notificationService.notifyUser({
     userId: appointment.patientId?._id ?? appointment.patientId,
     title,
     message,
@@ -337,8 +349,18 @@ const notifyPatient = (appointment, title, message, priority) =>
     actionUrl: appointment.status === "ongoing" ? "/patient/queue" : "/patient/appointments",
     priority,
   });
+};
+
+const emailPatient = async (appointment, message) => {
+  try {
+    const patient = await User.findById(appointment.patientId?._id ?? appointment.patientId);
+    if (patient) await email.send("visitCancelled", patient, { message });
+  } catch (err) {
+    console.error("Could not email the patient:", err.message);
+  }
+};
 
 module.exports = {
   getSlots, book, cancelByPatient, cancelByModerator, rescheduleByPatient, changeStatusByDoctor,
-  getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf, saveVisitNotes,
+  getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf, saveVisitNotes, describe,
 };

@@ -21,7 +21,7 @@ const getDirectory = async () => {
     approvalStatus: "approved",
     isActive: { $ne: false },
   })
-    .select("name specialty qualifications experienceYears consultationFee bio")
+    .select("name specialty qualifications experienceYears consultationFee bio availability")
     .sort({ name: 1 })
     .lean();
 

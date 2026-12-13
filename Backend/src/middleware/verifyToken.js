@@ -8,11 +8,15 @@ const { sendError } = require("../utils/response");
  * takes effect immediately, not when its token expires.
  */
 const authenticate = async (token) => {
-  const { id } = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+  const { id, iat } = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
 
   const user = await User.findById(id);
   if (!user || user.accessProblem()) {
     throw new jwt.JsonWebTokenError("Account has no access");
+  }
+  // iat is in whole seconds
+  if (user.passwordChangedAt && iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw new jwt.JsonWebTokenError("Password changed since");
   }
 
   return { id: user._id.toString(), role: user.role, name: user.name };

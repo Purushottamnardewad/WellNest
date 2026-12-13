@@ -27,6 +27,8 @@ const AppointmentSchema = new mongoose.Schema(
     },
     // Set when the clinic cancels, and shown to the patient
     cancelReason: { type: String },
+    // When the patient was reminded. Cleared if the visit moves.
+    remindedAt: { type: Date },
     // False once rejected or cancelled, which frees the slot for someone else
     holdsSlot: { type: Boolean },
   },

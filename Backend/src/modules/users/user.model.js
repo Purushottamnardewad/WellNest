@@ -20,6 +20,11 @@ const UserSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    // Tokens handed out before this moment no longer work
+    passwordChangedAt: { type: Date },
+    // Only a hash: whoever reads the database can't reset anyone's password
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
     role: {
       type: String,
       enum: ["patient", "doctor", "moderator"],
@@ -46,6 +51,8 @@ const UserSchema = new mongoose.Schema(
     gender: { type: String, enum: ["male", "female", "other", null] },
     bloodGroup: { type: String },
     allergies: { type: String },
+    // Emails about upcoming visits. Account emails are always sent.
+    emailReminders: { type: Boolean, default: true },
 
     // Doctors. Specialty and license are what the moderator checked.
     specialty: { type: String, trim: true },
@@ -54,6 +61,12 @@ const UserSchema = new mongoose.Schema(
     experienceYears: { type: Number },
     consultationFee: { type: Number },
     bio: { type: String },
+    // First and last appointment of each working day, 0 being Sunday.
+    // Without it, every clinic time can be booked.
+    availability: {
+      type: [{ _id: false, day: Number, from: String, to: String }],
+      default: undefined,
+    },
   },
   { timestamps: true }
 );
