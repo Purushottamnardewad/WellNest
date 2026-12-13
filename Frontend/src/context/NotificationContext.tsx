@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { io, Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import {
   getNotifications,
@@ -9,8 +9,7 @@ import {
   markAllAsRead as apiMarkAllAsRead,
   deleteNotification as apiDeleteNotification,
 } from '@/utils/notificationApi';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002';
+import { createSocket } from '@/utils/socket';
 
 export interface Notification {
   _id: string;
@@ -64,11 +63,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     fetchData();
 
-    const socket = io(API_URL, { withCredentials: true });
+    const socket = createSocket();
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      socket.emit('join', user.id);
       // On reconnect, refetch to catch anything missed
       fetchData();
     });

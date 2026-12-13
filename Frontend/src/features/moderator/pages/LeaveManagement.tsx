@@ -4,32 +4,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getLeaveRequests, updateLeaveStatus, API_BASE } from '@/utils/api';
+import { getLeaveRequests, updateLeaveStatus } from '@/utils/api';
+import { createSocket } from '@/utils/socket';
 import { Loader2, Clock, CheckCircle, XCircle } from "lucide-react";
-import { io, Socket } from 'socket.io-client';
 
 const LeaveManagement = () => {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [socket, setSocket] = useState<Socket | null>(null);
   const [rejectDialog, setRejectDialog] = useState<{ open: boolean; leaveId: string | null }>({ open: false, leaveId: null });
   const [rejectionReason, setRejectionReason] = useState('');
 
   useEffect(() => {
-    const newSocket = io(API_BASE.replace('/api', ''));
-    setSocket(newSocket);
-
-    newSocket.on('connect', () => {
-      console.log("Socket connected for moderator");
-    });
+    const newSocket = createSocket();
 
     newSocket.on('leave:new', (newLeave) => {
-      console.log("New leave request received via socket:", newLeave);
       setRequests(prev => [newLeave, ...prev]);
     });
 
     newSocket.on('leave:update', (updatedLeave) => {
-      console.log("Leave status updated via socket:", updatedLeave);
       setRequests(prev => prev.map(req => req._id === updatedLeave._id ? updatedLeave : req));
     });
 
@@ -42,9 +34,7 @@ const LeaveManagement = () => {
     const fetchRequests = async () => {
       try {
         setLoading(true);
-        console.log("Fetching leave requests...");
         const data = await getLeaveRequests();
-        console.log("Leave requests fetched:", data);
         setRequests(data);
         setLoading(false);
       } catch (error) {
@@ -57,9 +47,7 @@ const LeaveManagement = () => {
 
   const handleApprove = async (leaveId: string) => {
     try {
-      console.log("Approving leave:", leaveId);
       const updatedLeave = await updateLeaveStatus(leaveId, { status: 'Approved' });
-      console.log("Leave approved:", updatedLeave);
       setRequests(prev => prev.map(req => req._id === leaveId ? updatedLeave : req));
     } catch (error) {
       console.error('Error approving leave:', error);
@@ -69,9 +57,7 @@ const LeaveManagement = () => {
   const handleReject = async () => {
     if (!rejectDialog.leaveId) return;
     try {
-      console.log("Rejecting leave:", rejectDialog.leaveId);
       const updatedLeave = await updateLeaveStatus(rejectDialog.leaveId, { status: 'Rejected', rejectionReason });
-      console.log("Leave rejected:", updatedLeave);
       setRequests(prev => prev.map(req => req._id === rejectDialog.leaveId ? updatedLeave : req));
       setRejectDialog({ open: false, leaveId: null });
       setRejectionReason('');

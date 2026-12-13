@@ -16,7 +16,10 @@ const RegisterPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('patient');
+  const [specialty, setSpecialty] = useState('');
+  const [licenseNumber, setLicenseNumber] = useState('');
   const [loading, setLoading] = useState(false);
+  const [awaitingApproval, setAwaitingApproval] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,13 +29,24 @@ const RegisterPage = () => {
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          role,
+          ...(role === 'doctor' ? { specialty, licenseNumber } : {}),
+        }),
       });
 
       const data = await res.json();
 
       if (!data.success) {
         alert(data.message || 'Registration failed');
+        return;
+      }
+
+      if (data.data?.approvalStatus === 'pending') {
+        setAwaitingApproval(true);
         return;
       }
 
@@ -44,6 +58,27 @@ const RegisterPage = () => {
       setLoading(false);
     }
   };
+
+  if (awaitingApproval) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4">
+        <Card className="w-full max-w-sm text-center">
+          <CardHeader>
+            <Stethoscope className="w-12 h-12 mx-auto text-teal-600 mb-2" />
+            <CardTitle className="text-2xl">Registration received</CardTitle>
+            <CardDescription>
+              A moderator will check your license details. You can sign in once your account is approved.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button className="w-full" onClick={() => navigate('/login')}>
+              Back to sign in
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4">
@@ -86,8 +121,10 @@ const RegisterPage = () => {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
                   required
                 />
+                <p className="text-xs text-gray-500">At least 8 characters</p>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="role">Role</Label>
@@ -98,10 +135,35 @@ const RegisterPage = () => {
                   <SelectContent>
                     <SelectItem value="patient">Patient</SelectItem>
                     <SelectItem value="doctor">Doctor</SelectItem>
-                    <SelectItem value="moderator">Moderator</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+              {role === 'doctor' && (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="specialty">Specialty</Label>
+                    <Input
+                      id="specialty"
+                      type="text"
+                      placeholder="e.g. Cardiology"
+                      value={specialty}
+                      onChange={(e) => setSpecialty(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="licenseNumber">Medical license number</Label>
+                    <Input
+                      id="licenseNumber"
+                      type="text"
+                      placeholder="e.g. MH-12345"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value)}
+                      required
+                    />
+                  </div>
+                </>
+              )}
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Creating account...' : 'Create Account'}
               </Button>

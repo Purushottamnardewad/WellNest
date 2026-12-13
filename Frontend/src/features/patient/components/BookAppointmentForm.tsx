@@ -32,10 +32,11 @@ export default function BookAppointmentForm({
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
 
   useEffect(() => {
-    fetch(`${API_BASE}/doctor/all`)
+    fetch(`${API_BASE}/doctor/all`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
       .then((res) => res.json())
       .then((data) => {
-        console.log("DOCTORS API:", data);
         if (data.success) {
           setDoctors(data.data);
         }
@@ -73,12 +74,10 @@ export default function BookAppointmentForm({
   const availableSlots = getAvailableSlots();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    console.log("FORM SUBMIT TRIGGERED");
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
 
-    console.log("START SUBMIT");
 
     const doctorId = formData.get("doctor")?.toString();
     const doctor = doctors.find((d) => d._id === doctorId);
@@ -87,15 +86,11 @@ export default function BookAppointmentForm({
     const time = formData.get("time")?.toString() || "";
 
     if (date < today) {
-      console.log("DATE VALIDATION BLOCKED (temporarily non-blocking):", {
-        date,
-        today,
-      });
       alert("Past dates are not allowed.");
+      return;
     }
 
     if (!doctorId) {
-      console.log("MISSING doctorId");
       alert("Please choose a doctor.");
       return;
     }
@@ -103,7 +98,6 @@ export default function BookAppointmentForm({
     const token = localStorage.getItem("token");
 
     if (!token) {
-      console.log("MISSING token");
       alert("Please log in again.");
       return;
     }
@@ -111,13 +105,6 @@ export default function BookAppointmentForm({
     setLoading(true);
 
     try {
-      console.log("BOOKING DATA:", {
-        doctorId,
-        doctorName,
-        date,
-        time,
-      });
-      console.log("BEFORE FETCH");
 
       const response = await fetch(`${API_BASE}/appointments`, {
         method: "POST",
@@ -138,10 +125,8 @@ export default function BookAppointmentForm({
         }),
       });
 
-      console.log("AFTER FETCH");
 
       const text = await response.text();
-      console.log("RAW RESPONSE:", text);
 
       let data;
       try {

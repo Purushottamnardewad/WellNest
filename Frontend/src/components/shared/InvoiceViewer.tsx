@@ -134,7 +134,7 @@ export default function InvoiceViewer({
         throw new Error("Unable to load Razorpay checkout");
       }
 
-      const order: RazorpayOrder = await createPaymentOrder(totalAmount, billIdentifier);
+      const order: RazorpayOrder = await createPaymentOrder(billIdentifier);
       const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined;
 
       if (!razorpayKey) {
