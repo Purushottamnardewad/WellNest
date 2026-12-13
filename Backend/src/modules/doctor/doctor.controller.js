@@ -1,6 +1,7 @@
 const User = require("../users/user.model");
-const { sendSuccess } = require("../../utils/response");
+const { sendSuccess, sendError } = require("../../utils/response");
 const doctorService = require("./doctor.service");
+const appointmentService = require("../appointment/appointment.service");
 
 const getAllDoctors = async (req, res, next) => {
   try {
@@ -15,9 +16,9 @@ const getAllDoctors = async (req, res, next) => {
   }
 };
 
-const getAllPatients = async (req, res, next) => {
+const getMyPatients = async (req, res, next) => {
   try {
-    const patients = await User.find({ role: "patient" }).select("_id name email");
+    const patients = await doctorService.getPatients(req.user.id);
     return sendSuccess(res, 200, "Patients fetched successfully", patients);
   } catch (err) {
     next(err);
@@ -72,10 +73,11 @@ const getDoctorReviews = async (req, res, next) => {
 const getPatientDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const patient = await User.findOne({ _id: id, role: "patient" }).select("-__v");
-    
+    const isMine = await appointmentService.hasPatient(req.user.id, id);
+    const patient = isMine && (await User.findOne({ _id: id, role: "patient" }).select("-__v"));
+
     if (!patient) {
-      return res.status(404).json({ success: false, message: "Patient not found" });
+      return sendError(res, 404, "Patient not found");
     }
     
     // In a real system, we'd fetch medical history and documents from their respective collections.
@@ -100,7 +102,7 @@ const getPatientDetails = async (req, res, next) => {
 
 module.exports = {
   getAllDoctors,
-  getAllPatients,
+  getMyPatients,
   getDoctorProfile,
   getDoctorStats,
   getDoctorQueue,

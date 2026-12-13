@@ -1,29 +1,7 @@
 const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 const { sendSuccess } = require("../../utils/response");
-
-const timeToMinutes = (time = "") => {
-	const value = time.trim();
-	const amPmMatch = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-
-	if (amPmMatch) {
-		let hours = Number(amPmMatch[1]);
-		const minutes = Number(amPmMatch[2]);
-		const period = amPmMatch[3].toUpperCase();
-
-		if (period === "PM" && hours < 12) hours += 12;
-		if (period === "AM" && hours === 12) hours = 0;
-
-		return hours * 60 + minutes;
-	}
-
-	const [hours, minutes] = value.split(":").map(Number);
-	if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
-		return hours * 60 + minutes;
-	}
-
-	return Number.MAX_SAFE_INTEGER;
-};
+const { getPatientQueues } = require("../appointment/appointment.service");
 
 const getPatientAppointments = async (req, res, next) => {
 	try {
@@ -47,31 +25,14 @@ const getPatientAppointments = async (req, res, next) => {
 
 const getQueuePosition = async (req, res, next) => {
 	try {
-		const userId = req.user.id;
-
-		const dayStart = new Date();
-		dayStart.setHours(0, 0, 0, 0);
-
-		const dayEnd = new Date();
-		dayEnd.setHours(23, 59, 59, 999);
-
-		const appointments = await Appointment.find({
-			date: { $gte: dayStart, $lte: dayEnd },
-			status: { $in: ["approved", "ongoing"] },
-		}).sort({ createdAt: 1 });
-
-		const sortedAppointments = appointments.sort(
-			(a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)
-		);
-
-		const index = sortedAppointments.findIndex(
-			(appointment) => String(appointment.patientId) === String(userId)
-		);
+		const queues = await getPatientQueues(req.user.id);
+		const [first] = queues;
 
 		return sendSuccess(res, 200, "Queue position fetched successfully", {
-			position: index >= 0 ? index + 1 : 0,
-			total: sortedAppointments.length,
-			isLive: index >= 0 ? sortedAppointments[index]?.status === "ongoing" : false,
+			position: first?.position ?? 0,
+			total: first?.total ?? 0,
+			isLive: first?.isLive ?? false,
+			queues,
 		});
 	} catch (error) {
 		return next(error);
@@ -80,17 +41,6 @@ const getQueuePosition = async (req, res, next) => {
 
 const getPatientBills = async (req, res, next) => {
 	try {
-		await Bill.updateMany(
-			{
-				$or: [
-					{ status: { $exists: false } },
-					{ status: null },
-					{ status: { $nin: ["unpaid", "paid"] } },
-				],
-			},
-			{ $set: { status: "unpaid" } }
-		);
-
 		const bills = await Bill.find({ patientId: req.user.id }).sort({ createdAt: -1 });
 
 		const formattedBills = bills.map((bill) => ({
@@ -100,6 +50,7 @@ const getPatientBills = async (req, res, next) => {
 			date: bill.billedAt || bill.createdAt,
 			patientName: bill.patientName,
 			doctorName: bill.doctorName,
+			visitingCharges: bill.visitingCharges || 0,
 			items: bill.items || [],
 		}));
 

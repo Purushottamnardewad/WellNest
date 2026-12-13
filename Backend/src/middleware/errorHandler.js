@@ -6,8 +6,6 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === "CastError") return sendError(res, 400, `Invalid ${err.path === "_id" ? "id" : err.path}`);
   if (err.type === "entity.parse.failed") return sendError(res, 400, "Invalid JSON");
 
-  console.error(err);
-
   if (err.name === "ValidationError") {
     const errors = {};
     for (const field in err.errors) {
@@ -29,6 +27,7 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === "TokenExpiredError")  return sendError(res, 401, "Token expired");
 
   const statusCode = err.statusCode || 500;
+  if (statusCode >= 500) console.error(err);
   const isProduction = process.env.NODE_ENV === "production";
   
   // Hide internal server errors in production

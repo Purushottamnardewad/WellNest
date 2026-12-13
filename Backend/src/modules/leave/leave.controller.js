@@ -2,6 +2,7 @@ const Leave = require("./leave.model");
 const User = require("../users/user.model");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
+const { formatDay } = require("../../utils/clinicTime");
 
 // Store reference to io for emitting events
 let io = null;
@@ -77,7 +78,7 @@ const updateLeaveStatus = async (req, res, next) => {
     notificationService.notifyUser({
       userId: leave.doctorId,
       title: `Leave Request ${status}`,
-      message: `Your leave request for ${leave.startDate} has been ${approved ? "approved" : "rejected"}.`,
+      message: `Your leave request for ${formatDay(leave.startDate)} has been ${approved ? "approved" : "rejected"}.`,
       type: "leave",
       entityType: "leave",
       entityId: leave._id,

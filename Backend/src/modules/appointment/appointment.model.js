@@ -11,12 +11,26 @@ const AppointmentSchema = new mongoose.Schema(
     doctorName: { type: String, required: true },
     specialty: { type: String },
     type: { type: String, enum: ["in-person", "video", "phone"], required: true },
+    // Midnight UTC of the calendar day; the time of day is in `time`
     date: { type: Date, required: true },
     time: { type: String, required: true },
     reason: { type: String },
-    status: { type: String, enum: ["pending", "approved", "ongoing", "completed", "rejected"], default: "pending" },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "ongoing", "completed", "rejected", "cancelled"],
+      default: "pending",
+    },
+    // False once rejected or cancelled, which frees the slot for someone else
+    holdsSlot: { type: Boolean },
   },
   { timestamps: true }
 );
+
+// Two people booking at the same moment: the database lets only one through.
+AppointmentSchema.index(
+  { doctorId: 1, date: 1, time: 1 },
+  { unique: true, partialFilterExpression: { holdsSlot: true }, name: "one_booking_per_slot" }
+);
+AppointmentSchema.index({ patientId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Appointment", AppointmentSchema);
