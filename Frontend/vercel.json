@@ -3,10 +3,17 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/wellnest/:path*",
+      "source": "/wellnest",
       "has": [{ "type": "host", "value": "well-nest-snowy.vercel.app" }],
       "missing": [{ "type": "header", "key": "x-wellnest-proxy" }],
-      "destination": "https://purushottamnardewad.com/wellnest/:path*",
+      "destination": "https://purushottamnardewad.com/wellnest/",
+      "permanent": false
+    },
+    {
+      "source": "/wellnest/(.*)",
+      "has": [{ "type": "host", "value": "well-nest-snowy.vercel.app" }],
+      "missing": [{ "type": "header", "key": "x-wellnest-proxy" }],
+      "destination": "https://purushottamnardewad.com/wellnest/$1",
       "permanent": false
     },
     { "source": "/", "destination": "/wellnest/", "permanent": false }
