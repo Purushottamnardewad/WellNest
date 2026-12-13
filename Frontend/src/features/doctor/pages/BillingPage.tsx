@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { createBill, getBills, API_BASE } from '@/utils/api';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
 import {
@@ -197,18 +198,21 @@ const BillingPage = () => {
     const payload = {
       patientId: selectedPatientId,
       patientName,
-      doctorName,
       visitingCharges,
-      items,
+      // Leave out rows the doctor never filled in
+      items: items.filter((item) => item.name.trim() || item.price),
       notes,
-      totalAmount,
-      status: 'unpaid',
     };
 
-    const created = await createBill(payload);
-    setBills((current) => [created, ...current]);
-    setIsDialogOpen(false);
-    resetForm();
+    try {
+      const created = await createBill(payload);
+      setBills((current) => [created, ...current]);
+      setIsDialogOpen(false);
+      resetForm();
+      toast.success('Bill created');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to create bill');
+    }
   };
 
   if (loading) {

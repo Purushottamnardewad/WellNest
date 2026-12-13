@@ -6,35 +6,34 @@ const notificationService = require("../notification/notification.service");
 
 const createOrder = async (req, res, next) => {
   try {
-    if (req.user.role !== "patient") {
-      return sendError(res, 403, "Only patients can create payment orders");
-    }
-
-    const { amount, billId } = req.body;
-
-    if (!amount || !billId) {
-      return sendError(res, 400, "amount and billId are required");
-    }
+    const { billId } = req.body;
 
     const bill = await Bill.findOne({ _id: billId, patientId: req.user.id });
     if (!bill) {
       return sendError(res, 404, "Bill not found");
     }
 
-    const amountInPaise = Math.round(Number(amount) * 100);
-    if (Number.isNaN(amountInPaise) || amountInPaise <= 0) {
-      return sendError(res, 400, "Invalid amount");
+    if (bill.status === "paid") {
+      return sendError(res, 409, "This bill is already paid");
     }
 
-    const order = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: `bill_${billId}`,
-      notes: {
-        billId: String(billId),
-        patientId: String(req.user.id),
-      },
-    });
+    let order;
+    try {
+      order = await razorpay.orders.create({
+        // Always the saved total: the browser must not decide what to pay
+        amount: Math.round(bill.totalAmount * 100),
+        currency: "INR",
+        receipt: `bill_${billId}`,
+        notes: {
+          billId: String(billId),
+          patientId: String(req.user.id),
+        },
+      });
+    } catch (err) {
+      // Razorpay errors carry their own 401/400, which would look like ours
+      console.error("Razorpay order failed:", err.error?.description || err.message);
+      return sendError(res, 502, "Payments are unavailable right now. Please try again later.");
+    }
 
     bill.razorpayOrderId = order.id;
     await bill.save();
@@ -47,20 +46,12 @@ const createOrder = async (req, res, next) => {
 
 const verifyPayment = async (req, res, next) => {
   try {
-    if (req.user.role !== "patient") {
-      return sendError(res, 403, "Only patients can verify payments");
-    }
-
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
       billId,
     } = req.body;
-
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !billId) {
-      return sendError(res, 400, "Missing payment verification fields");
-    }
 
     const bill = await Bill.findOne({
       _id: billId,
@@ -82,12 +73,17 @@ const verifyPayment = async (req, res, next) => {
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    const isValid =
-      expectedSignature.length === razorpay_signature.length &&
-      crypto.timingSafeEqual(Buffer.from(expectedSignature), Buffer.from(razorpay_signature));
+    const expected = Buffer.from(expectedSignature);
+    const received = Buffer.from(razorpay_signature);
+    const isValid = expected.length === received.length && crypto.timingSafeEqual(expected, received);
 
     if (!isValid) {
       return sendError(res, 400, "Invalid payment signature");
+    }
+
+    // A repeated request must not notify everyone twice
+    if (bill.status === "paid") {
+      return sendSuccess(res, 200, "Payment verified successfully", bill);
     }
 
     bill.status = "paid";
@@ -103,7 +99,7 @@ const verifyPayment = async (req, res, next) => {
       type: "payment",
       entityType: "bill",
       entityId: bill._id,
-      actionUrl: "/patient/billing",
+      actionUrl: "/patient/bills",
       priority: "high"
     });
 

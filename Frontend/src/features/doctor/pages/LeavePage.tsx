@@ -6,10 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getLeaveRequests, submitLeaveRequest, API_BASE } from '@/utils/api';
+import { getLeaveRequests, submitLeaveRequest } from '@/utils/api';
+import { createSocket } from '@/utils/socket';
 import { Loader2, Plus, Clock, CheckCircle, XCircle, Info } from "lucide-react";
 import { useAuth } from '@/context/AuthContext';
-import { io, Socket } from 'socket.io-client';
 
 const LeavePage = () => {
   const { user } = useAuth();
@@ -18,7 +18,6 @@ const LeavePage = () => {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
-  const [socket, setSocket] = useState<Socket | null>(null);
 
   // Form state
   const [startDate, setStartDate] = useState('');
@@ -28,15 +27,9 @@ const LeavePage = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const newSocket = io(API_BASE.replace('/api', ''));
-    setSocket(newSocket);
-
-    newSocket.on('connect', () => {
-      console.log("Socket connected for doctor");
-    });
+    const newSocket = createSocket();
 
     newSocket.on('leave:update', (updatedLeave) => {
-      console.log("Leave status updated via socket:", updatedLeave);
       setRequests(prev => prev.map(req => req._id === updatedLeave._id ? updatedLeave : req));
     });
 
@@ -46,16 +39,10 @@ const LeavePage = () => {
   }, []);
 
   useEffect(() => {
-    console.log("Requests state updated:", requests);
-  }, [requests]);
-
-  useEffect(() => {
     const fetchRequests = async () => {
       try {
         setLoading(true);
-        console.log("Fetching initial leave requests...");
         const data = await getLeaveRequests();
-        console.log("Leave requests fetched:", data);
         setRequests(data || []);
       } catch (error) {
         console.error("Error fetching leave requests:", error);
@@ -72,13 +59,7 @@ const LeavePage = () => {
     
     const doctorId = user?.id;
     const token = localStorage.getItem('token');
-    
-    console.log("=== LEAVE REQUEST DEBUG ===");
-    console.log("User from context:", user);
-    console.log("Doctor ID:", doctorId);
-    console.log("Token in localStorage:", token ? `${token.substring(0, 20)}...` : 'NOT FOUND');
-    console.log("User role:", user?.role);
-    
+
     if (!token) {
       console.error('Token not found in localStorage');
       setError('Authentication token not found. Please log in again.');
@@ -103,29 +84,20 @@ const LeavePage = () => {
     setIsSubmitting(true);
 
     const payload = {
-      doctorId,
-      doctorName: user?.name || 'Unknown',
       startDate,
       endDate,
       reason
     };
 
-    console.log("Submitting leave request:", payload);
-
     try {
       const leaveData = await submitLeaveRequest(payload);
-      console.log("Leave submitted successfully:", leaveData);
-      console.log("Leave data structure:", JSON.stringify(leaveData, null, 2));
 
       // Update UI immediately with the returned data
-      console.log("Updating requests state with new leave:", leaveData);
       setRequests(prev => {
         const updated = [leaveData, ...prev];
-        console.log("Updated requests list:", updated);
         return updated;
       });
 
-      console.log("Clearing form and closing dialog");
       setIsSubmitting(false);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);

@@ -250,14 +250,6 @@ function DashboardContent() {
 
         const payload = await response.json();
         const apiAppointments: DashboardAppointment[] = payload?.data ?? [];
-        console.log("Appointments from API:", apiAppointments);
-        console.log(
-          "Parsed appointment times:",
-          apiAppointments.map((appointment) => ({
-            time: appointment.time,
-            parsed: getAppointmentDateTimeFromAppointment(appointment),
-          }))
-        );
         setAppointments(apiAppointments);
       } catch (error) {
         console.error("Failed to fetch patient appointments", error);

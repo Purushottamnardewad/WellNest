@@ -19,6 +19,20 @@ export const getPrescriptions = async (patientId?: string) => {
   return body.data || [];
 };
 
+export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') => {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(`${API_BASE}/prescriptions/${mode}/${id}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error(`Failed to ${mode} prescription PDF`);
+
+  return res.blob();
+};
+
 export const createPrescription = async (data: any) => {
   const token = localStorage.getItem("token");
 
@@ -85,8 +99,8 @@ export const createBill = async (billData: any) => {
   });
 
   if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(errorBody || "Failed to create bill");
+    const errorBody = await res.json().catch(() => null);
+    throw new Error(errorBody?.message || "Failed to create bill");
   }
 
   const payload = await res.json();
@@ -182,12 +196,9 @@ export const getLeaveRequests = async () => {
   return body.data || [];
 };
 
-export const submitLeaveRequest = async (data: { doctorId: string; startDate: string; endDate: string; reason: string }) => {
+export const submitLeaveRequest = async (data: { startDate: string; endDate: string; reason: string }) => {
   const token = localStorage.getItem('token');
   
-  console.log("API: submitLeaveRequest called");
-  console.log("API: Token present:", !!token);
-  console.log("API: Endpoint:", `${API_BASE}/leave`);
   
   const res = await fetch(`${API_BASE}/leave`, {
     method: 'POST',
@@ -198,10 +209,8 @@ export const submitLeaveRequest = async (data: { doctorId: string; startDate: st
     body: JSON.stringify(data),
   });
   
-  console.log("API: Response status:", res.status);
   
   const body = await res.json();
-  console.log("API: Response body:", body);
   
   if (!res.ok) {
     throw new Error(body.message || `Failed to submit leave request (${res.status})`);
@@ -224,6 +233,44 @@ export const updateLeaveStatus = async (id: string, data: { status: string; reje
   if (!res.ok) {
     throw new Error(body.message || 'Failed to update leave status');
   }
+  return body.data;
+};
+
+// DOCTOR APPROVALS (moderator)
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface DoctorForApproval {
+  _id: string;
+  name: string;
+  email: string;
+  specialty?: string;
+  licenseNumber?: string;
+  approvalStatus: ApprovalStatus;
+  createdAt?: string;
+}
+
+export const getDoctorsForApproval = async (status: ApprovalStatus): Promise<DoctorForApproval[]> => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_BASE}/moderator/doctors?status=${status}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.message || 'Failed to load doctors');
+  return body.data || [];
+};
+
+export const setDoctorApproval = async (id: string, status: 'approved' | 'rejected') => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_BASE}/moderator/doctors/${id}/approval`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ status }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.message || 'Failed to update doctor');
   return body.data;
 };
 
@@ -396,7 +443,7 @@ export const getReviews = async () => {
 };
 
 // ✅ PAYMENTS (REAL API)
-export const createPaymentOrder = async (amount: number, billId: string) => {
+export const createPaymentOrder = async (billId: string) => {
   const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASE}/payments/create-order`, {
     method: "POST",
@@ -404,7 +451,7 @@ export const createPaymentOrder = async (amount: number, billId: string) => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ amount, billId }),
+    body: JSON.stringify({ billId }),
   });
   const body = await res.json();
   if (!res.ok || !body.success) {

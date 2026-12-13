@@ -4,7 +4,11 @@ const doctorService = require("./doctor.service");
 
 const getAllDoctors = async (req, res, next) => {
   try {
-    const doctors = await User.find({ role: "doctor" }).select("_id name email");
+    const doctors = await User.find({
+      role: "doctor",
+      approvalStatus: "approved",
+      isActive: { $ne: false },
+    }).select("_id name specialty");
     return sendSuccess(res, 200, "Doctors fetched successfully", doctors);
   } catch (err) {
     next(err);
@@ -68,7 +72,7 @@ const getDoctorReviews = async (req, res, next) => {
 const getPatientDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const patient = await User.findById(id).select("-password -__v");
+    const patient = await User.findOne({ _id: id, role: "patient" }).select("-__v");
     
     if (!patient) {
       return res.status(404).json({ success: false, message: "Patient not found" });

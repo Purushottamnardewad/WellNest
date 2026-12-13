@@ -118,7 +118,7 @@ const markAsRead = async (notificationId, userId) => {
   const notification = await Notification.findOneAndUpdate(
     { _id: notificationId, userId, isDeleted: false },
     { $set: { isRead: true, readAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   
   if (notification) {
@@ -140,7 +140,7 @@ const deleteNotification = async (notificationId, userId) => {
   const notification = await Notification.findOneAndUpdate(
     { _id: notificationId, userId },
     { $set: { isDeleted: true, deletedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   
   if (notification && !notification.isRead) {

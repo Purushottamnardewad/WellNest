@@ -3,6 +3,8 @@ const notificationService = require('../notification/notification.service');
 
 let cronTimer = null;
 
+const MAX_REMINDER_DAYS = 365;
+
 /**
  * Generate medication reminders for a newly created prescription.
  */
@@ -28,6 +30,8 @@ const generateRemindersForPrescription = async (prescription) => {
         else if (unit.startsWith('week')) durationDays = value * 7;
         else if (unit.startsWith('month')) durationDays = value * 30;
       }
+
+      durationDays = Math.min(durationDays, MAX_REMINDER_DAYS);
 
       // Generate a record for every reminder time for every day in duration
       for (let day = 0; day < durationDays; day++) {
@@ -59,7 +63,7 @@ const generateRemindersForPrescription = async (prescription) => {
       await MedicationReminder.insertMany(remindersToInsert);
     }
   } catch (error) {
-    // Handle error quietly or throw
+    console.error('[ReminderService] Could not create reminders:', error.message);
   }
 };
 
@@ -112,7 +116,7 @@ const startCron = () => {
       );
 
     } catch (error) {
-      // Quiet fail
+      console.error('[ReminderService] Reminder check failed:', error.message);
     }
   }, 60000);
 };
@@ -145,7 +149,11 @@ const getPatientReminders = async (patientId) => {
  */
 const updateReminderStatus = async (reminderId, patientId, status) => {
   const reminder = await MedicationReminder.findOne({ _id: reminderId, patientId });
-  if (!reminder) throw new Error('Reminder not found');
+  if (!reminder) {
+    const error = new Error('Reminder not found');
+    error.statusCode = 404;
+    throw error;
+  }
 
   reminder.status = status;
   if (status === 'Taken') {

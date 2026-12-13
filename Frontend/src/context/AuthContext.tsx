@@ -27,13 +27,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const token = localStorage.getItem("token");
     const stored = localStorage.getItem("user");
 
+    const clearSession = () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      setUser(null);
+    };
+
     if (token && stored) {
       try {
         setUser(JSON.parse(stored));
       } catch {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        clearSession();
       }
+
+      // The saved login may have expired or lost access since the last visit.
+      // Only a 401 ends the session; a network problem must not log anyone out.
+      fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => {
+          if (res.status === 401 && localStorage.getItem("token") === token) clearSession();
+        })
+        .catch(() => {});
     }
 
     setLoading(false);

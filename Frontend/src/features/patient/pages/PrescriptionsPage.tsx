@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pill, AlertTriangle, RefreshCw, Eye, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getPrescriptions, API_BASE } from '@/utils/api';
+import { getPrescriptions, getPrescriptionPdf } from '@/utils/api';
 import { generatePrescriptionPDF } from '@/utils/pdf';
 
 export default function PrescriptionsPage() {
@@ -25,10 +25,7 @@ export default function PrescriptionsPage() {
 
   const downloadPDF = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE}/prescriptions/download/${id}`);
-      if (!res.ok) throw new Error('Failed to download');
-
-      const blob = await res.blob();
+      const blob = await getPrescriptionPdf(id, 'download');
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -41,10 +38,7 @@ export default function PrescriptionsPage() {
 
   const viewPDF = async (prescription: any) => {
     try {
-      const res = await fetch(`${API_BASE}/prescriptions/view/${prescription.id}`);
-      if (!res.ok) throw new Error('Failed to view PDF');
-
-      const blob = await res.blob();
+      const blob = await getPrescriptionPdf(prescription.id, 'view');
       const url = window.URL.createObjectURL(blob);
       window.open(url, '_blank');
     } catch (err) {
