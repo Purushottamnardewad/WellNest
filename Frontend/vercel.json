@@ -1,6 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "dist",
-  "redirects": [{ "source": "/", "destination": "/wellnest/", "permanent": false }],
-  "rewrites": [{ "source": "/wellnest/((?!assets/).*)", "destination": "/wellnest/index.html" }]
+  "redirects": [
+    {
+      "source": "/wellnest/:path*",
+      "has": [{ "type": "host", "value": "well-nest-snowy.vercel.app" }],
+      "missing": [{ "type": "header", "key": "x-wellnest-proxy" }],
+      "destination": "https://purushottamnardewad.com/wellnest/:path*",
+      "permanent": false
+    },
+    { "source": "/", "destination": "/wellnest/", "permanent": false }
+  ],
+  "rewrites": [{ "source": "/wellnest/((?!assets/).*)", "destination": "/wellnest/index.html" }],
+  "headers": [
+    {
+      "source": "/wellnest/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
 }

@@ -24,6 +24,9 @@ export default {
     // cookies from the rest of the site are none of Vercel's business
     const headers = new Headers(request.headers);
     headers.delete("Cookie");
+    // Vercel sends everyone else from its own address to this one. Without this
+    // mark it would send these requests back here too, round and round
+    headers.set("x-wellnest-proxy", "1");
     return fetch(new URL(url.pathname + url.search, env.ORIGIN), {
       method: request.method,
       headers,
