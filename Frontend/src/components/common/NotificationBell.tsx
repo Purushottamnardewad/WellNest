@@ -2,8 +2,12 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Calendar, Pill, ReceiptIndianRupee, CreditCard, Clock, Palmtree, Star, BellRing, Check, Megaphone, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, isToday, isYesterday } from 'date-fns';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useNotifications } from '@/context/NotificationContext';
 import type { Notification } from '@/context/NotificationContext';
+import { cn } from '@/lib/utils';
 
 export function NotificationBell() {
   const navigate = useNavigate();
@@ -60,15 +64,15 @@ export function NotificationBell() {
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'appointment': return <Calendar className="w-4 h-4 text-blue-500" />;
-      case 'prescription': return <Pill className="w-4 h-4 text-purple-500" />;
-      case 'billing': return <ReceiptIndianRupee className="w-4 h-4 text-orange-500" />;
-      case 'payment': return <CreditCard className="w-4 h-4 text-green-500" />;
-      case 'leave': return <Palmtree className="w-4 h-4 text-yellow-500" />;
-      case 'reminder': return <Clock className="w-4 h-4 text-indigo-500" />;
-      case 'announcement': return <Megaphone className="w-4 h-4 text-primary" />;
-      case 'review': return <Star className="w-4 h-4 text-yellow-400" />;
-      default: return <BellRing className="w-4 h-4 text-gray-500" />;
+      case 'appointment': return <Calendar />;
+      case 'prescription': return <Pill />;
+      case 'billing': return <ReceiptIndianRupee />;
+      case 'payment': return <CreditCard />;
+      case 'leave': return <Palmtree />;
+      case 'reminder': return <Clock />;
+      case 'announcement': return <Megaphone />;
+      case 'review': return <Star />;
+      default: return <BellRing />;
     }
   };
 
@@ -94,47 +98,43 @@ export function NotificationBell() {
   const renderGroup = (title: string, list: Notification[]) => {
     if (list.length === 0) return null;
     return (
-      <div className="mb-4 last:mb-0">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+      <div className="mb-3 last:mb-0">
+        <h3 className="px-2 pb-1 pt-1 text-xs font-medium text-subtle-foreground">
           {title}
         </h3>
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {list.map(notif => (
             <div
               key={notif._id}
-              className={`p-3 rounded-lg flex items-start gap-3 transition-colors hover:bg-muted/50 ${
-                !notif.isRead ? 'bg-primary/5' : ''
-              }`}
+              className="flex items-start gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent"
             >
-              <div className={`p-2 rounded-full flex-shrink-0 ${!notif.isRead ? 'bg-background shadow-sm' : 'bg-muted'}`}>
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground/[0.06] text-muted-foreground [&_svg]:size-3.5">
                 {getIcon(notif.type)}
               </div>
-              <button type="button" onClick={() => handleNotificationClick(notif)} className="flex-1 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
-                <span className="flex justify-between items-start mb-0.5">
-                  <span className={`text-sm ${expandedId === notif._id ? 'break-words' : 'truncate'} ${!notif.isRead ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
+              <button type="button" onClick={() => handleNotificationClick(notif)} className="focus-ring min-w-0 flex-1 rounded-sm text-left">
+                <span className="flex items-center gap-2">
+                  <span className={cn('min-w-0 text-sm', expandedId === notif._id ? 'break-words' : 'truncate', !notif.isRead ? 'font-medium text-foreground' : 'text-muted-foreground')}>
                     {notif.title}
                   </span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
-                    {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true })}
-                  </span>
+                  {!notif.isRead && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+                  )}
                 </span>
-                <span className={`text-xs ${expandedId === notif._id ? 'block whitespace-pre-line break-words' : 'line-clamp-2'} ${!notif.isRead ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={cn('mt-0.5 text-xs', expandedId === notif._id ? 'block whitespace-pre-line break-words' : 'line-clamp-2', !notif.isRead ? 'text-foreground' : 'text-muted-foreground')}>
                   {notif.message}
                 </span>
+                <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
+                  {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true })}
+                </span>
               </button>
-              <div className="flex flex-col gap-2 items-end justify-start ml-2 h-full pt-1">
-                {!notif.isRead && (
-                  <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                )}
-                <button 
-                  type="button"
-                  aria-label={`Delete notification: ${notif.title}`}
-                  onClick={(e) => handleDelete(e, notif._id)}
-                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label={`Delete notification: ${notif.title}`}
+                onClick={(e) => handleDelete(e, notif._id)}
+                className="focus-ring inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-background hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
             </div>
           ))}
         </div>
@@ -143,42 +143,44 @@ export function NotificationBell() {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative -mr-3 sm:mr-0" ref={dropdownRef}>
       <button
         type="button"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 text-muted-foreground hover:bg-muted rounded-lg relative transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'relative')}
       >
-        <Bell className="w-5 h-5" />
+        <Bell />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full animate-pulse border border-background shadow-sm" />
+          <span className="absolute right-2.5 top-2.5 size-2 rounded-full sm:right-2 sm:top-2 bg-destructive ring-2 ring-background" />
         )}
       </button>
 
       {isOpen && (
-        <div className="fixed inset-x-4 top-16 z-50 flex max-h-[80dvh] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
-          <div className="p-4 border-b border-border flex justify-between items-center bg-muted/20">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
+        <div className="fixed inset-x-4 top-16 z-50 flex max-h-[80dvh] flex-col origin-top-right overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-md duration-150 ease-out-expo animate-in fade-in-0 zoom-in-95 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+          <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b py-1.5 pl-4 pr-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
               Notifications
               {unreadCount > 0 && (
-                <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full font-medium">
+                <Badge variant="soft" className="tabular-nums">
                   {unreadCount} new
-                </span>
+                </Badge>
               )}
             </h2>
             {unreadCount > 0 && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={handleMarkAllRead}
-                className="text-xs text-primary hover:text-primary/80 font-medium flex items-center gap-1 transition-colors"
+                className="gap-1.5 px-2 text-xs sm:px-2 [&_svg]:size-3.5"
               >
-                <Check className="w-3 h-3" /> Mark all read
-              </button>
+                <Check /> Mark all read
+              </Button>
             )}
           </div>
 
-          <div className="overflow-y-auto p-4 custom-scrollbar">
+          <div className="overflow-y-auto p-2">
             {notifications.length > 0 ? (
               <>
                 {renderGroup('Today', today)}
@@ -186,11 +188,11 @@ export function NotificationBell() {
                 {renderGroup('Earlier', earlier)}
               </>
             ) : (
-              <div className="text-center py-8 text-muted-foreground flex flex-col items-center">
-                <BellRing className="w-8 h-8 text-muted-foreground/30 mb-3" />
-                <p className="text-sm font-medium">No notifications yet</p>
-                <p className="text-xs mt-1 text-muted-foreground">We'll let you know when something arrives</p>
-              </div>
+              <EmptyState
+                icon={<BellRing />}
+                title="No notifications yet"
+                description="We'll let you know when something arrives"
+              />
             )}
           </div>
         </div>

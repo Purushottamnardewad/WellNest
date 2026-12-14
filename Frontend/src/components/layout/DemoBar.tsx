@@ -1,4 +1,6 @@
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import { DEMO_ROLES } from '@/utils/demo';
@@ -16,27 +18,24 @@ export function DemoBar() {
   };
 
   return (
-    <section aria-label="Demo" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-info/10 px-4 py-2 text-sm sm:px-6">
-      <span><strong className="font-semibold">Demo.</strong><span className="hidden md:inline"> Only you can see it, and it's deleted after 24 hours.</span></span>
-      <div role="group" aria-label="View the demo as" className="flex gap-1">
+    <section aria-label="Demo" className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/60 px-4 py-1.5 text-sm sm:px-6 lg:px-8">
+      <span className="text-muted-foreground"><strong className="font-semibold text-foreground">Demo.</strong><span className="hidden md:inline"> Only you can see it, and it's deleted after 24 hours.</span></span>
+      <div role="group" aria-label="View the demo as" className={cn(SEGMENTED_TRACK, 'bg-background/60')}>
         {DEMO_ROLES.map(({ role, label }) => (
           <button
             key={role}
             type="button"
             aria-pressed={user.role === role}
             onClick={() => change(role)}
-            className={cn(
-              'rounded-md px-2 py-1 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              user.role === role ? 'bg-card shadow-sm' : 'underline-offset-4 hover:underline'
-            )}
+            className={cn(SEGMENTED_ITEM, 'h-8 px-2 sm:h-7 sm:px-2.5')}
           >
             {label}
           </button>
         ))}
       </div>
-      <button type="button" onClick={logout} className="ml-auto rounded font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Button type="button" variant="ghost" size="sm" onClick={logout} className="-mr-2 ml-auto px-2 sm:px-2">
         Leave
-      </button>
+      </Button>
     </section>
   );
 }
