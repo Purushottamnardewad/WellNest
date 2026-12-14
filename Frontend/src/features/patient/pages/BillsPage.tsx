@@ -68,11 +68,11 @@ export default function BillsPage() {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" aria-label={`Invoice from ${bill.doctorName}, ${formatDate(bill.date)}`} onClick={() => setSelected(bill)}>
-                  <FileText className="mr-2 h-4 w-4" aria-hidden /> Invoice
+                  <FileText aria-hidden /> Invoice
                 </Button>
                 {bill.status !== 'paid' && (
                   <Button size="sm" disabled={payingId !== null} onClick={() => handlePay(bill)}>
-                    <CreditCard className="mr-2 h-4 w-4" aria-hidden /> {payingId === bill.id ? 'Paying...' : 'Pay'}
+                    <CreditCard aria-hidden /> {payingId === bill.id ? 'Paying...' : 'Pay'}
                   </Button>
                 )}
               </div>

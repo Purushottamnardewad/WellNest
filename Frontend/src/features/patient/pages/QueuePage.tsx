@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getMyQueues } from '@/utils/api';
 import type { QueuePlace } from '@/utils/api';
@@ -42,15 +43,10 @@ export default function QueuePage() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">Your place in line for today's confirmed appointments.</p>
-        <button
-          type="button"
-          onClick={load}
-          disabled={refreshing}
-          className="flex items-center gap-2 px-4 py-2 text-primary bg-primary/10 rounded-lg text-sm font-medium hover:bg-primary/20 transition"
-        >
-          <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+        <Button type="button" variant="outline" size="sm" onClick={load} disabled={refreshing}>
+          <RefreshCw className={cn(refreshing && 'animate-spin')} />
           Refresh
-        </button>
+        </Button>
       </div>
 
       {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}

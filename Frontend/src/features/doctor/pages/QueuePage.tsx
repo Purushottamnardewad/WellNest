@@ -52,14 +52,14 @@ const QueuePage = () => {
 
   return (
     <div>
-      <Card className="bg-card text-card-foreground border-border">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>Today's Patient Queue</CardTitle>
           <Button onClick={handleCallNext} disabled={calling || (!current && !next)}>
             {calling ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <PhoneCall className="w-4 h-4 mr-2" />
+              <PhoneCall />
             )}
             {current && !next ? 'Complete Last Patient' : 'Call Next Patient'}
           </Button>

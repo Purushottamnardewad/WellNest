@@ -96,27 +96,27 @@ const SettingsPage = () => {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="name">Full name</Label>
                 <Input {...field('name')} minLength={2} maxLength={80} required />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="phone">Phone</Label>
                 <Input {...field('phone')} type="tel" placeholder="+91 98765 43210" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="qualifications">Qualifications</Label>
                 <Input {...field('qualifications')} maxLength={200} placeholder="MBBS, MD" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="experienceYears">Years of experience</Label>
                 <Input {...field('experienceYears')} type="number" min={0} max={70} step={1} />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="consultationFee">Consultation fee (₹)</Label>
                 <Input {...field('consultationFee')} type="number" min={0} step="0.01" />
               </div>
-              <div className="space-y-1 sm:col-span-2">
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="bio">About you</Label>
                 <Textarea {...field('bio')} maxLength={600} />
               </div>

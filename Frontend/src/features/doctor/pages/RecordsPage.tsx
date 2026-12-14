@@ -25,7 +25,7 @@ const RecordsPage = () => {
 
   return (
     <div>
-      <Card className="bg-card text-card-foreground border-border">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <CardTitle>My patients</CardTitle>

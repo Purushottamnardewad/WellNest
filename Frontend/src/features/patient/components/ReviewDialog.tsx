@@ -41,7 +41,7 @@ export function ReviewDialog({ appointment, onClose, onDone }: ReviewDialogProps
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <StarPicker value={rating} onChange={setRating} />
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Label htmlFor="review-comment">Comment (optional)</Label>
             <Textarea id="review-comment" value={comment} maxLength={500} onChange={(e) => setComment(e.target.value)} />
           </div>

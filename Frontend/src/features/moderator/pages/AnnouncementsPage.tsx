@@ -90,11 +90,11 @@ const AnnouncementsPage = () => {
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="title">Title</Label>
               <Input id="title" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="message">Message</Label>
               <Textarea id="message" required rows={5} maxLength={1000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
             </div>
@@ -103,7 +103,7 @@ const AnnouncementsPage = () => {
                 Sent to: {audienceLabel(form.audience)}. This can't be changed once it's posted.
               </p>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">Send to</span>
                 <FilterSelect label="Send to" options={AUDIENCES} value={form.audience} onChange={(audience) => setForm({ ...form, audience })} />
               </div>
@@ -123,7 +123,7 @@ const AnnouncementsPage = () => {
           <CardTitle className="text-lg">Posted</CardTitle>
         </CardHeader>
         <ListArea loading={loading} error={error} hasData={Boolean(data)} isEmpty={data?.total === 0} empty="Nothing posted yet.">
-          <ul className="px-6 pb-2">
+          <ul className="px-4 pb-2 sm:px-5">
             {data?.items.map((announcement) => (
               <li key={announcement._id} className="flex flex-wrap items-start justify-between gap-4 border-t border-border py-4">
                 <div className="min-w-0 flex-1">

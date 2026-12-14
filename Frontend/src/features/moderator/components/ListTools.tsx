@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
+import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 
 interface Option<T extends string> {
@@ -19,17 +21,14 @@ export function FilterTabs<T extends string>({ label, options, value, onChange }
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+    <div role="group" aria-label={label} className={cn(SEGMENTED_TRACK, 'flex-wrap')}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={cn(
-            'px-3 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          )}
+          className={SEGMENTED_ITEM}
         >
           {option.label}
         </button>
@@ -45,16 +44,16 @@ export function FilterSelect<T extends string>({ label, options, value, onChange
   onChange: (value: T) => void;
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      className="w-auto"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>{option.label}</option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 
@@ -112,10 +111,10 @@ export function Pager({ page, pages, total, onChange }: {
       <span className="text-muted-foreground">Page {page} of {pages} ({total} in total)</span>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+          <ChevronLeft /> Previous
         </Button>
         <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-          Next <ChevronRight className="ml-1 h-4 w-4" />
+          Next <ChevronRight />
         </Button>
       </div>
     </nav>

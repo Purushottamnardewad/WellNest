@@ -33,7 +33,7 @@ export function ReasonDialog({ title, description, submitLabel, onSubmit, onClos
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <p id="reason-description" className="text-sm text-muted-foreground">{description}</p>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="reason">Reason</Label>
             <Textarea id="reason" required maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>

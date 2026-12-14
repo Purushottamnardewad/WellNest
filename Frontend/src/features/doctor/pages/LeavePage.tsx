@@ -42,16 +42,16 @@ const LeaveForm = ({ onDone }: { onDone: () => void }) => {
     <form onSubmit={handleSubmit} className="space-y-4">
       <FormError>{error}</FormError>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="startDate">First day</Label>
           <Input id="startDate" type="date" required min={clinicDay()} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="endDate">Last day</Label>
           <Input id="endDate" type="date" required min={form.startDate || clinicDay()} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label htmlFor="reason">Reason</Label>
         <Textarea id="reason" required maxLength={500} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
       </div>
@@ -84,12 +84,12 @@ const LeavePage = () => {
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <CardTitle>My requests</CardTitle>
           <CardDescription>Once approved, patients can't book those days.</CardDescription>
         </div>
-        <Button onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4" aria-hidden /> New Request</Button>
+        <Button onClick={() => setOpen(true)}><Plus aria-hidden /> New Request</Button>
       </CardHeader>
       <CardContent>
         {data.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No leave requests yet.</p>}

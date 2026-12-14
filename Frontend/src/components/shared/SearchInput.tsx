@@ -10,7 +10,7 @@ export function SearchInput({ label, value, onChange, className }: {
 }) {
   return (
     <div className={cn('relative w-full sm:w-72', className)}>
-      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
+      <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input
         type="search"
         aria-label={label}

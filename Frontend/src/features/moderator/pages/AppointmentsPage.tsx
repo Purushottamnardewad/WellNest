@@ -90,7 +90,7 @@ const AppointmentsPage = () => {
             Dr. {doctorName}'s appointments{from && to && `, ${from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`}`}
           </span>
           <Button variant="ghost" size="sm" onClick={() => choosePeriod(filters.period)}>
-            <X className="mr-1 h-4 w-4" /> Clear
+            <X /> Clear
           </Button>
         </p>
       )}

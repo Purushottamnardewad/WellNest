@@ -6,7 +6,7 @@ import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { NativeSelect } from '@/components/ui/native-select';
 import { publicRequest } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
 
@@ -64,33 +64,33 @@ const RegisterPage = () => {
     <AuthCard title="Create an account" description="Book visits and keep your health records in one place">
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError>{error}</FormError>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="role">I am a</Label>
-          <select {...field('role')} className={SELECT_CLASS}>
+          <NativeSelect {...field('role')}>
             <option value="patient">Patient</option>
             <option value="doctor">Doctor</option>
-          </select>
+          </NativeSelect>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="name">Full name</Label>
           <Input {...field('name')} autoComplete="name" minLength={2} maxLength={80} required />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input {...field('email')} type="email" autoComplete="email" required />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
           <Input {...field('password')} type="password" autoComplete="new-password" aria-describedby="password-help" minLength={8} required />
           <p id="password-help" className="text-xs text-muted-foreground">At least 8 characters</p>
         </div>
         {isDoctor && (
           <>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="specialty">Specialty</Label>
               <Input {...field('specialty')} placeholder="Cardiology" required />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="licenseNumber">Medical license number</Label>
               <Input {...field('licenseNumber')} placeholder="MH-12345" required />
             </div>

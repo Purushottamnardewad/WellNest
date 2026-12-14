@@ -102,7 +102,7 @@ export default function AppointmentsPage() {
             setIsBookOpen(true);
           }}
         >
-          <Plus className="mr-2 h-4 w-4" aria-hidden /> Book Appointment
+          <Plus aria-hidden /> Book Appointment
         </Button>
       </div>
 

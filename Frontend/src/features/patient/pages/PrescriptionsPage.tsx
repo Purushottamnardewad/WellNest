@@ -80,10 +80,10 @@ export default function PrescriptionsPage() {
               {prescription.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{prescription.notes}</p>}
               <div className="mt-auto flex gap-3 pt-5">
                 <Button variant="outline" className="flex-1" onClick={() => view(prescription.id)}>
-                  <Eye className="mr-2 h-4 w-4" aria-hidden /> View
+                  <Eye aria-hidden /> View
                 </Button>
                 <Button className="flex-1" onClick={() => download(prescription.id)}>
-                  <Download className="mr-2 h-4 w-4" aria-hidden /> Download
+                  <Download aria-hidden /> Download
                 </Button>
               </div>
             </Card>
