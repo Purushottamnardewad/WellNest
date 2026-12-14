@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { CheckCircle, ReceiptIndianRupee } from 'lucide-react';
 import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate } from '@/utils/clinicTime';
@@ -31,24 +32,23 @@ const BillingPage = () => {
           <StatsCard
             title={`Paid, ${bills(data.totals.paid.count)}`}
             value={formatMoney(data.totals.paid.amount)}
-            icon={<CheckCircle className="h-5 w-5" />}
+            icon={<CheckCircle />}
             variant="success"
           />
           <StatsCard
             title={`Unpaid, ${bills(data.totals.unpaid.count)}`}
             value={formatMoney(data.totals.unpaid.amount)}
-            icon={<ReceiptIndianRupee className="h-5 w-5" />}
+            icon={<ReceiptIndianRupee />}
             variant="warning"
           />
         </StatsGrid>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <Toolbar actions={<SearchBox placeholder="Name or full payment ID" onSearch={(search) => change({ search })} />}>
         <FilterTabs label="Status" options={STATUSES} value={filters.status} onChange={(status) => change({ status })} />
-        <SearchBox placeholder="Name or full payment ID" onSearch={(search) => change({ search })} />
-      </div>
+      </Toolbar>
 
-      <Card>
+      <Card className="overflow-hidden">
         <ListArea loading={loading} error={error} hasData={Boolean(data)} isEmpty={data?.total === 0} empty="No bills match.">
           <Table>
             <TableHeader>
@@ -64,15 +64,15 @@ const BillingPage = () => {
             <TableBody>
               {data?.items.map((bill) => (
                 <TableRow key={bill._id}>
-                  <TableCell className="whitespace-nowrap">{formatDate(bill.createdAt)}</TableCell>
-                  <TableCell className="font-medium">{bill.patientName}</TableCell>
-                  <TableCell>{bill.doctorName}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatMoney(bill.totalAmount)}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(bill.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">{bill.patientName}</TableCell>
+                  <TableCell className="whitespace-nowrap">{bill.doctorName}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">{formatMoney(bill.totalAmount)}</TableCell>
                   <TableCell>
                     <StatusBadge status={bill.status} />
-                    {bill.paidAt && <p className="mt-1 text-xs text-muted-foreground">{formatDate(bill.paidAt)}</p>}
+                    {bill.paidAt && <p className="mt-1 text-xs tabular-nums text-muted-foreground">{formatDate(bill.paidAt)}</p>}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{bill.paymentId || '-'}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{bill.paymentId || '-'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

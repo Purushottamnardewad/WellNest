@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleAlert, Inbox } from 'lucide-react';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
@@ -88,9 +90,13 @@ export function ListArea({ loading, error, isEmpty, empty, hasData, children }: 
   hasData: boolean;
   children: ReactNode;
 }) {
-  if (error) return <p role="alert" className="p-8 text-center text-sm text-destructive">{error}</p>;
+  if (error) return (
+    <div className="p-4 sm:p-5">
+      <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>
+    </div>
+  );
   if (!hasData) return <PageLoader />;
-  if (isEmpty) return <p className="p-8 text-center text-sm text-muted-foreground">{empty}</p>;
+  if (isEmpty) return <EmptyState icon={<Inbox />} title={empty} />;
   return <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>{children}</div>;
 }
 
@@ -107,8 +113,8 @@ export function Pager({ page, pages, total, onChange }: {
 
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-4 border-t border-border px-4 py-3 text-sm">
-      <span className="text-muted-foreground">Page {page} of {pages} ({total} in total)</span>
+    <nav aria-label="Pages" className="flex items-center justify-between gap-4 border-t px-4 py-2.5">
+      <span className="text-xs tabular-nums text-muted-foreground">Page {page} of {pages} ({total} in total)</span>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           <ChevronLeft /> Previous

@@ -1,4 +1,6 @@
 import { useCallback } from 'react';
+import { Toolbar } from '@/components/shared/Toolbar';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTime } from '@/utils/clinicTime';
@@ -32,20 +34,25 @@ const ActivityPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <p className="flex-1 min-w-64 text-sm text-muted-foreground">
+      <Toolbar
+        actions={
+          <>
+            <FilterSelect label="Action" options={ACTION_OPTIONS} value={filters.action} onChange={(action) => change({ action })} />
+            <FilterSelect
+              label="Moderator"
+              options={[{ value: '', label: 'Any moderator' }, ...(data?.moderators ?? []).map(({ id, name }) => ({ value: id, label: name }))]}
+              value={filters.moderatorId}
+              onChange={(moderatorId) => change({ moderatorId })}
+            />
+          </>
+        }
+      >
+        <p className="min-w-0 flex-1 basis-80 text-sm text-muted-foreground">
           What moderators have done. Entries can't be changed or removed from here.
         </p>
-        <FilterSelect label="Action" options={ACTION_OPTIONS} value={filters.action} onChange={(action) => change({ action })} />
-        <FilterSelect
-          label="Moderator"
-          options={[{ value: '', label: 'Any moderator' }, ...(data?.moderators ?? []).map(({ id, name }) => ({ value: id, label: name }))]}
-          value={filters.moderatorId}
-          onChange={(moderatorId) => change({ moderatorId })}
-        />
-      </div>
+      </Toolbar>
 
-      <Card>
+      <Card className="overflow-hidden">
         <ListArea loading={loading} error={error} hasData={Boolean(data)} isEmpty={data?.total === 0} empty="No activity yet.">
           <Table>
             <TableHeader>
@@ -59,10 +66,10 @@ const ActivityPage = () => {
             <TableBody>
               {data?.items.map((entry) => (
                 <TableRow key={entry._id}>
-                  <TableCell className="whitespace-nowrap">{formatDateTime(entry.createdAt)}</TableCell>
-                  <TableCell className="whitespace-nowrap">{entry.moderatorName}</TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">{ACTIONS[entry.action] ?? entry.action}</TableCell>
-                  <TableCell className="text-muted-foreground break-words">{entry.details}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDateTime(entry.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">{entry.moderatorName}</TableCell>
+                  <TableCell><Badge variant="soft">{ACTIONS[entry.action] ?? entry.action}</Badge></TableCell>
+                  <TableCell className="break-words text-muted-foreground">{entry.details}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
