@@ -3,7 +3,7 @@ import { CheckCircle, Clock, CreditCard, FileText, ReceiptIndianRupee } from 'lu
 import { toast } from 'sonner';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -46,11 +46,11 @@ export default function BillsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <StatsGrid className="grid-cols-2 sm:grid-cols-3">
         <StatsCard title="To pay" value={formatMoney(sum(unpaid))} icon={<ReceiptIndianRupee className="h-5 w-5" />} />
         <StatsCard title="Unpaid bills" value={unpaid.length} icon={<Clock className="h-5 w-5" />} />
         <StatsCard title="Paid so far" value={formatMoney(sum(paid))} icon={<CheckCircle className="h-5 w-5" />} />
-      </div>
+      </StatsGrid>
 
       <Card>
         <h2 className="border-b border-border p-4 text-lg font-semibold sm:px-6">Your bills</h2>

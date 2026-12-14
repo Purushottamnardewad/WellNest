@@ -8,21 +8,32 @@ interface StatsCardProps {
   variant?: "default" | "primary" | "success" | "warning";
 }
 
-const variantStyles = {
-  default: "bg-card",
-  primary: "bg-primary/5 border-primary/20",
-  success: "bg-success/5 border-success/20",
-  warning: "bg-warning/5 border-warning/20",
+const DOT = {
+  default: "",
+  primary: "bg-primary",
+  success: "bg-success",
+  warning: "bg-rating",
 };
 
+/** One strip of numbers. `className` sets the columns. */
+export function StatsGrid({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("grid gap-px overflow-hidden rounded-lg border bg-card", className)}>{children}</div>;
+}
+
+/** One number in a StatsGrid. Its ring draws the line to the next one, so a short last row leaves no gap. */
 export function StatsCard({ title, value, icon, variant = "default" }: StatsCardProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 rounded-xl border border-border p-4 shadow-card sm:p-5", variantStyles[variant])}>
+    <div className="flex items-start justify-between gap-3 p-4 ring-1 ring-border sm:p-5">
       <div className="min-w-0">
-        <p className="text-sm text-muted-foreground">{title}</p>
-        <p className="text-xl font-bold text-foreground sm:text-2xl">{value}</p>
+        <p className="text-sm text-muted-foreground">
+          {variant !== "default" && (
+            <span className={cn("mr-2 inline-block size-1.5 rounded-full align-middle", DOT[variant])} aria-hidden />
+          )}
+          {title}
+        </p>
+        <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
       </div>
-      <div aria-hidden data-icon className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
+      <div aria-hidden className="hidden h-5 shrink-0 items-center text-subtle-foreground sm:flex [&_svg]:size-4">
         {icon}
       </div>
     </div>

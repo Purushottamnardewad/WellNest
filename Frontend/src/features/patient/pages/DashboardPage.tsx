@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { StatsCard } from "@/components/shared/StatsCard";
+import { StatsCard, StatsGrid } from "@/components/shared/StatsCard";
 import { AppointmentCard } from "../components/AppointmentCard";
 import { QueueStatus } from "../components/QueueStatus";
 import { ReminderItem } from "../components/ReminderItem";
@@ -201,7 +201,7 @@ export default function DashboardPage() {
         </p>
 
         {/* Stats Cards Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatsGrid className="grid-cols-2 lg:grid-cols-4">
           <StatsCard
             title="Unpaid Bills"
             value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
@@ -226,7 +226,7 @@ export default function DashboardPage() {
             icon={<Clock className="h-5 w-5" />}
             variant="primary"
           />
-        </div>
+        </StatsGrid>
 
         {/* Appointments and Queue Status */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

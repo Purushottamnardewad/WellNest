@@ -7,7 +7,7 @@ export type BadgeTone = "neutral" | "success" | "warning" | "info" | "danger"
 const DOT: Record<BadgeTone, string> = {
   neutral: "bg-subtle-foreground",
   success: "bg-success",
-  warning: "bg-warning",
+  warning: "bg-rating", // the text colour looks brown at this size
   info: "bg-info",
   danger: "bg-destructive",
 }

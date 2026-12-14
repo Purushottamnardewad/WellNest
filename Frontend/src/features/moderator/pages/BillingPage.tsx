@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { CheckCircle, ReceiptIndianRupee } from 'lucide-react';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -27,7 +27,7 @@ const BillingPage = () => {
   return (
     <div className="space-y-6">
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <StatsGrid className="grid-cols-2">
           <StatsCard
             title={`Paid, ${bills(data.totals.paid.count)}`}
             value={formatMoney(data.totals.paid.amount)}
@@ -40,7 +40,7 @@ const BillingPage = () => {
             icon={<ReceiptIndianRupee className="h-5 w-5" />}
             variant="warning"
           />
-        </div>
+        </StatsGrid>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
