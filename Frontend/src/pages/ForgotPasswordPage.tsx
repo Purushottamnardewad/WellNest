@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TEXT_LINK } from '@/components/ui/link';
+import { cn } from '@/lib/utils';
 import { askForPasswordReset } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
 
@@ -29,6 +32,7 @@ const ForgotPasswordPage = () => {
 
   return (
     <AuthCard
+      icon={sent && <Mail />}
       title={sent ? 'Check your email' : 'Forgot your password?'}
       description={
         sent
@@ -37,9 +41,9 @@ const ForgotPasswordPage = () => {
       }
     >
       {sent ? (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Nothing there? Check your spam folder, or{' '}
-          <button type="button" onClick={() => setSent(false)} className="font-medium text-primary underline underline-offset-4">try again</button>.
+          <button type="button" onClick={() => setSent(false)} className={TEXT_LINK}>try again</button>.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -51,8 +55,8 @@ const ForgotPasswordPage = () => {
           <Button type="submit" className="w-full" disabled={sending}>{sending ? 'Sending...' : 'Send Link'}</Button>
         </form>
       )}
-      <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="font-medium text-primary underline underline-offset-4">Back to login</Link>
+      <p className={cn('mt-5 text-sm', !sent && 'text-center')}>
+        <Link to="/login" className={TEXT_LINK}>Back to login</Link>
       </p>
     </AuthCard>
   );

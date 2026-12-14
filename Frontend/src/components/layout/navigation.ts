@@ -11,41 +11,43 @@ export interface NavItem {
   label: string;
   /** Page heading, when it differs from the menu label. */
   title?: string;
+  /** Small label above the first link of a group. */
+  group?: string;
 }
 
 export const doctorNav: NavItem[] = [
   { to: '/doctor/dashboard', icon: Home, label: 'Dashboard' },
-  { to: '/doctor/appointments', icon: Calendar, label: 'Appointments' },
-  { to: '/doctor/queue', icon: Clock, label: 'Queue', title: 'Patient Queue' },
-  { to: '/doctor/prescriptions', icon: FileText, label: 'Prescriptions', title: 'E-Prescriptions' },
-  { to: '/doctor/records', icon: Users, label: 'Records', title: 'Patient Records' },
-  { to: '/doctor/billing', icon: ReceiptIndianRupee, label: 'Billing' },
-  { to: '/doctor/earnings', icon: IndianRupee, label: 'Earnings' },
-  { to: '/doctor/leave', icon: CalendarX, label: 'Leave', title: 'Leave Requests' },
-  { to: '/doctor/reviews', icon: Star, label: 'Reviews' },
-  { to: '/doctor/settings', icon: Settings, label: 'Settings' },
+  { to: '/doctor/queue', icon: Clock, label: 'Queue', title: 'Patient Queue', group: 'Today' },
+  { to: '/doctor/appointments', icon: Calendar, label: 'Appointments', group: 'Today' },
+  { to: '/doctor/prescriptions', icon: FileText, label: 'Prescriptions', title: 'E-Prescriptions', group: 'Clinical' },
+  { to: '/doctor/records', icon: Users, label: 'Records', title: 'Patient Records', group: 'Clinical' },
+  { to: '/doctor/billing', icon: ReceiptIndianRupee, label: 'Billing', group: 'Practice' },
+  { to: '/doctor/earnings', icon: IndianRupee, label: 'Earnings', group: 'Practice' },
+  { to: '/doctor/leave', icon: CalendarX, label: 'Leave', title: 'Leave Requests', group: 'Practice' },
+  { to: '/doctor/reviews', icon: Star, label: 'Reviews', group: 'Practice' },
+  { to: '/doctor/settings', icon: Settings, label: 'Settings', group: 'Practice' },
 ];
 
 export const moderatorNav: NavItem[] = [
   { to: '/moderator/overview', icon: LayoutDashboard, label: 'Overview' },
-  { to: '/moderator/approvals', icon: ShieldCheck, label: 'Doctor Approvals' },
-  { to: '/moderator/users', icon: Users, label: 'Users' },
-  { to: '/moderator/appointments', icon: Calendar, label: 'Appointments' },
-  { to: '/moderator/leave', icon: CalendarX, label: 'Leave Requests' },
-  { to: '/moderator/billing', icon: ReceiptIndianRupee, label: 'Billing' },
-  { to: '/moderator/announcements', icon: Megaphone, label: 'Announcements' },
-  { to: '/moderator/activity', icon: History, label: 'Activity Log' },
+  { to: '/moderator/approvals', icon: ShieldCheck, label: 'Doctor Approvals', group: 'Review' },
+  { to: '/moderator/leave', icon: CalendarX, label: 'Leave Requests', group: 'Review' },
+  { to: '/moderator/users', icon: Users, label: 'Users', group: 'Manage' },
+  { to: '/moderator/appointments', icon: Calendar, label: 'Appointments', group: 'Manage' },
+  { to: '/moderator/billing', icon: ReceiptIndianRupee, label: 'Billing', group: 'Manage' },
+  { to: '/moderator/announcements', icon: Megaphone, label: 'Announcements', group: 'Clinic' },
+  { to: '/moderator/activity', icon: History, label: 'Activity Log', group: 'Clinic' },
 ];
 
 export const patientNav: NavItem[] = [
   { to: '/patient/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/patient/doctors', icon: Stethoscope, label: 'Find a Doctor' },
-  { to: '/patient/appointments', icon: Calendar, label: 'Appointments' },
-  { to: '/patient/prescriptions', icon: Pill, label: 'Prescriptions' },
-  { to: '/patient/records', icon: FolderHeart, label: 'Records', title: 'Medical Records' },
-  { to: '/patient/bills', icon: ReceiptIndianRupee, label: 'Bills', title: 'Bills and Payments' },
-  { to: '/patient/queue', icon: Clock, label: 'Queue', title: 'Queue Status' },
-  { to: '/patient/reminders', icon: Bell, label: 'Reminders' },
-  { to: '/patient/family', icon: Users, label: 'Family', title: 'Family Members' },
-  { to: '/patient/profile', icon: UserRound, label: 'Profile', title: 'My Profile' },
+  { to: '/patient/doctors', icon: Stethoscope, label: 'Find a Doctor', group: 'Care' },
+  { to: '/patient/appointments', icon: Calendar, label: 'Appointments', group: 'Care' },
+  { to: '/patient/queue', icon: Clock, label: 'Queue', title: 'Queue Status', group: 'Care' },
+  { to: '/patient/prescriptions', icon: Pill, label: 'Prescriptions', group: 'Health' },
+  { to: '/patient/records', icon: FolderHeart, label: 'Records', title: 'Medical Records', group: 'Health' },
+  { to: '/patient/reminders', icon: Bell, label: 'Reminders', group: 'Health' },
+  { to: '/patient/bills', icon: ReceiptIndianRupee, label: 'Bills', title: 'Bills and Payments', group: 'Account' },
+  { to: '/patient/family', icon: Users, label: 'Family', title: 'Family Members', group: 'Account' },
+  { to: '/patient/profile', icon: UserRound, label: 'Profile', title: 'My Profile', group: 'Account' },
 ];

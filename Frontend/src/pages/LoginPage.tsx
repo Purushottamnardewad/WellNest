@@ -6,6 +6,7 @@ import { DemoButtons } from '@/components/auth/DemoButtons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TEXT_LINK } from '@/components/ui/link';
 import { useAuth } from '@/context/AuthContext';
 import { errorMessage } from '@/utils/errorMessage';
 
@@ -40,14 +41,14 @@ const LoginPage = () => {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            <Link to="/forgot-password" className="text-sm text-primary hover:underline">Forgot password?</Link>
+            <Link to="/forgot-password" className="focus-ring rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground">Forgot password?</Link>
           </div>
           <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Logging in...' : 'Log In'}</Button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted-foreground">
-        New here? <Link to="/register" className="font-medium text-primary underline underline-offset-4">Create an account</Link>
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        New here? <Link to="/register" className={TEXT_LINK}>Create an account</Link>
       </p>
       <DemoButtons />
     </AuthCard>

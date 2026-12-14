@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TEXT_LINK } from '@/components/ui/link';
 import { NativeSelect } from '@/components/ui/native-select';
 import { publicRequest } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
@@ -52,6 +54,8 @@ const RegisterPage = () => {
   if (awaitingApproval) {
     return (
       <AuthCard
+        icon={<Check />}
+        tone="success"
         title="Registration received"
         description="A moderator will check your license details. We'll email you when your account is approved."
       >
@@ -85,7 +89,7 @@ const RegisterPage = () => {
           <p id="password-help" className="text-xs text-muted-foreground">At least 8 characters</p>
         </div>
         {isDoctor && (
-          <>
+          <div className="space-y-4 border-t pt-4 duration-200 animate-in fade-in-0">
             <div className="space-y-1.5">
               <Label htmlFor="specialty">Specialty</Label>
               <Input {...field('specialty')} placeholder="Cardiology" required />
@@ -94,12 +98,12 @@ const RegisterPage = () => {
               <Label htmlFor="licenseNumber">Medical license number</Label>
               <Input {...field('licenseNumber')} placeholder="MH-12345" required />
             </div>
-          </>
+          </div>
         )}
         <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Creating account...' : 'Create Account'}</Button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted-foreground">
-        Already have an account? <Link to="/login" className="font-medium text-primary underline underline-offset-4">Log in</Link>
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        Already have an account? <Link to="/login" className={TEXT_LINK}>Log in</Link>
       </p>
     </AuthCard>
   );
