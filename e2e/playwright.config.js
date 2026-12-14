@@ -19,6 +19,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1280, height: 900 } } },
+    // Only the page checks: the API allows 10 new demos an hour, and the other tests start one each
+    { name: "desktop-dark", grep: /every page/, use: { viewport: { width: 1280, height: 900 }, colorScheme: "dark" } },
     { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 375, height: 760 } } },
   ],
   // Servers and a database of their own, so nothing real is touched
