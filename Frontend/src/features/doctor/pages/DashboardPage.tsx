@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -106,12 +106,12 @@ const DashboardPage = () => {
             <p className="text-muted-foreground">We couldn't load today's numbers. Please refresh the page.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <StatsGrid className="grid-cols-2 xl:grid-cols-4">
             {stats.map((stat) => {
               const Icon = ICONS[stat.icon];
               return <StatsCard key={stat.title} title={stat.title} value={stat.value} icon={<Icon className="h-5 w-5" />} />;
             })}
-          </div>
+          </StatsGrid>
         )}
 
         {/* MAIN CONTENT */}

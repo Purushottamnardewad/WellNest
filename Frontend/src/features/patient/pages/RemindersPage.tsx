@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Check, CheckCircle2, Pill, Trash2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -90,11 +90,11 @@ export default function RemindersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <StatsGrid className="grid-cols-2 sm:grid-cols-3">
         <StatsCard title="Medicines today" value={todays.length} icon={<Pill className="h-5 w-5" />} />
         <StatsCard title="Taken or skipped" value={`${taken} of ${todays.length}`} icon={<CheckCircle2 className="h-5 w-5" />} />
         <StatsCard title="Unread notifications" value={unreadCount} icon={<Bell className="h-5 w-5" />} />
-      </div>
+      </StatsGrid>
 
       <Tabs defaultValue="medicines">
         <TabsList className="grid w-full grid-cols-2 sm:w-96">

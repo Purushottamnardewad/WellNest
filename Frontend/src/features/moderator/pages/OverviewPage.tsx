@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, CalendarX, ChevronRight, IndianRupee, ReceiptIndianRupee, ShieldCheck, Stethoscope, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StarRating } from '@/components/shared/StarRating';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { statusLabel } from '@/components/shared/StatusBadge';
 import { formatDate, formatDay } from '@/utils/clinicTime';
 import { getReport } from '@/utils/moderatorApi';
@@ -65,13 +65,13 @@ const OverviewPage = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 xl:max-2xl:[&_[data-icon]]:hidden">
+            <StatsGrid className="grid-cols-2 xl:grid-cols-5">
               <StatsCard title="Active patients" value={report.people.patients} icon={<Users className="h-5 w-5" />} />
               <StatsCard title="Active doctors" value={report.people.doctors} icon={<Stethoscope className="h-5 w-5" />} />
               <StatsCard title="Appointments" value={report.appointments.total} icon={<Calendar className="h-5 w-5" />} />
               <StatsCard title="Payments" value={formatMoney(report.revenue.total)} icon={<IndianRupee className="h-5 w-5" />} />
               <StatsCard title="Unpaid, all time" value={formatMoney(report.unpaid.amount)} icon={<ReceiptIndianRupee className="h-5 w-5" />} />
-            </div>
+            </StatsGrid>
 
             <div className="grid gap-6 lg:grid-cols-2">
               <DailyChart

@@ -1,4 +1,5 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
 import { useTheme } from '@/context/ThemeContext';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +13,7 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1 shadow-sm">
+    <div className={SEGMENTED_TRACK}>
       {THEMES.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -21,9 +22,9 @@ export function ThemeToggle() {
           title={label}
           aria-pressed={theme === value}
           onClick={() => setTheme(value)}
-          className={cn('p-2 rounded-md transition', theme === value ? 'bg-muted text-foreground' : 'hover:bg-muted')}
+          className={cn(SEGMENTED_ITEM, 'size-9 px-0 sm:size-7')}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="size-4" aria-hidden />
         </button>
       ))}
     </div>

@@ -3,7 +3,7 @@ import { AlertTriangle, Download, Eye, Pill, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { getPrescriptionPdf, getPrescriptions, saveFile } from '@/utils/api';
@@ -46,11 +46,11 @@ export default function PrescriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <StatsGrid className="grid-cols-2 sm:grid-cols-3">
         <StatsCard title="Active" value={prescriptions.filter(isActive).length} icon={<Pill className="h-5 w-5" />} />
         <StatsCard title="Ending in 3 days" value={prescriptions.filter(endsSoon).length} icon={<AlertTriangle className="h-5 w-5" />} />
         <StatsCard title="Total" value={prescriptions.length} icon={<RefreshCw className="h-5 w-5" />} />
-      </div>
+      </StatsGrid>
 
       {prescriptions.length > 0 && (
         <SearchInput label="Search by medicine or doctor" value={search} onChange={setSearch} />
