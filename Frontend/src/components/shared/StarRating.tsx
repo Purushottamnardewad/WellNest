@@ -1,10 +1,17 @@
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function StarRating({ rating, className }: { rating: number; className?: string }) {
+interface StarRatingProps {
+  rating: number;
+  className?: string;
+  /** One star instead of five, for when the number is written next to it. */
+  compact?: boolean;
+}
+
+export function StarRating({ rating, className, compact }: StarRatingProps) {
   return (
     <span role="img" aria-label={`${rating} out of 5 stars`} className={cn('inline-flex gap-0.5', className)}>
-      {[1, 2, 3, 4, 5].map((star) => (
+      {(compact ? [1] : [1, 2, 3, 4, 5]).map((star) => (
         <Star
           key={star}
           aria-hidden

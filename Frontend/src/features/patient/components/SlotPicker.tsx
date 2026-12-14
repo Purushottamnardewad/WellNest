@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
+import { Callout } from '@/components/shared/Callout';
 import { getSlots } from '@/utils/api';
 import type { DaySlots } from '@/utils/api';
 import { Input } from '@/components/ui/input';
@@ -59,7 +61,7 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
         {!doctorId || !date ? (
           <p className="text-sm text-muted-foreground">Choose a doctor and date to see free times.</p>
         ) : error ? (
-          <p className="text-sm text-destructive" role="alert">{error}</p>
+          <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>
         ) : !day ? (
           <p className="text-sm text-muted-foreground">Loading times...</p>
         ) : noneFree ? (

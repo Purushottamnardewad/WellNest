@@ -1,4 +1,4 @@
-import { Bell, Clock, Check } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ReminderItemProps {
@@ -15,43 +15,28 @@ export function ReminderItem({
   completed = false,
 }: ReminderItemProps) {
   return (
-    <div
-      className={cn(
-        "flex items-start gap-3 p-3 rounded-lg transition-all",
-        "bg-card hover:bg-muted/50"
-      )}
-    >
+    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
       <div
         className={cn(
-          "w-9 h-9 rounded-lg flex items-center justify-center",
-          completed
-            ? "bg-success/10 text-success"
-            : "bg-primary/10 text-primary"
+          "flex size-8 shrink-0 items-center justify-center rounded-md",
+          completed ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
         )}
       >
         {completed ? (
-          <Check className="h-4 w-4" />
+          <Check className="size-4" aria-hidden />
         ) : (
-          <Bell className="h-4 w-4" />
+          <Bell className="size-4" aria-hidden />
         )}
       </div>
 
-      <div className="flex-1">
-        <p
-          className={cn(
-            "font-medium text-sm text-foreground",
-            completed && "line-through text-muted-foreground"
-          )}
-        >
+      <div className="min-w-0 flex-1">
+        <p className={cn("break-words text-sm font-medium", completed && "text-muted-foreground line-through")}>
           {title}
         </p>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Clock className="h-3 w-3" />
-        {time}
-      </span>
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{time}</span>
     </div>
   );
 }

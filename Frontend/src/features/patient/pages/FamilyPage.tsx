@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CircleAlert, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import { Avatar } from '@/components/shared/Avatar';
+import { Callout } from '@/components/shared/Callout';
 import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { EMPTY_PERSON, PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
 import { getFamily, removeFamilyMember, saveFamilyMember } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
-import { initialsOf } from '@/utils/people';
 
 const RELATIONS = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Other'];
 
@@ -39,7 +43,7 @@ const MemberForm = ({ member, onSaved }: MemberFormProps) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <PersonFields value={details} onChange={setDetails}>
         <div className="space-y-1.5">
           <Label htmlFor="relation">Relation to you</Label>
@@ -92,55 +96,71 @@ export default function FamilyPage() {
   };
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      <Toolbar
+        actions={
+          <Button className="w-full sm:w-auto" onClick={() => setEditing('new')}>
+            <Plus /> Add Member
+          </Button>
+        }
+      >
         <p className="text-sm text-muted-foreground">Book visits and keep records for the people you care for.</p>
-        <Button onClick={() => setEditing('new')}>
-          <Plus /> Add Member
-        </Button>
-      </div>
+      </Toolbar>
 
-      {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+      {error && <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>}
       {!family && !error && <PageLoader />}
 
       {family?.length === 0 && (
-        <div className="bg-card border border-border rounded-xl p-10 text-center">
-          <p className="font-medium text-foreground">No family members yet</p>
-          <p className="text-sm text-muted-foreground mt-1">Add someone to book appointments for them from your account.</p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={<Users />}
+            title="No family members yet"
+            description="Add someone to book appointments for them from your account."
+          />
+        </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {family?.map((member) => (
-          <article key={member.id} className="bg-card border border-border rounded-xl shadow-card p-4 sm:p-6">
-            <div className="flex items-start gap-4">
-              <div className="bg-primary rounded-xl w-14 h-14 shrink-0 flex items-center justify-center text-primary-foreground font-bold">
-                {initialsOf(member.name)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-lg font-bold text-foreground truncate">{member.name}</h2>
+          <article key={member.id} className="flex flex-col rounded-lg border bg-card p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <Avatar name={member.name} size="lg" />
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-md font-semibold">{member.name}</h2>
                 <p className="text-sm text-muted-foreground">
-                  {[member.relation, member.age !== null && `${member.age} years`, member.bloodGroup].filter(Boolean).join(' • ')}
+                  {[member.relation, member.age !== null && `${member.age} years`, member.bloodGroup].filter(Boolean).map((part, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && <span aria-hidden> · </span>}
+                      {part}
+                    </Fragment>
+                  ))}
                 </p>
-                {member.phone && <p className="text-sm text-muted-foreground">{member.phone}</p>}
-                {member.allergies && <p className="text-sm text-foreground mt-2">Allergies: {member.allergies}</p>}
+                {member.phone && <p className="text-sm tabular-nums text-muted-foreground">{member.phone}</p>}
+                {member.allergies && (
+                  <p className="mt-2 flex gap-1.5 text-sm">
+                    <AlertTriangle className="mt-[3px] size-3.5 shrink-0 text-warning" aria-hidden />
+                    <span className="min-w-0 break-words">Allergies: {member.allergies}</span>
+                  </p>
+                )}
               </div>
-              <div className="flex">
-                <Button variant="ghost" size="sm" aria-label={`Edit ${member.name}`} onClick={() => setEditing(member)}>
-                  <Pencil className="h-4 w-4" />
+              <div className="-mr-2 -mt-1.5 flex">
+                <Button variant="ghost" size="icon" className="sm:size-8" aria-label={`Edit ${member.name}`} onClick={() => setEditing(member)}>
+                  <Pencil />
                 </Button>
-                <Button variant="ghost" size="sm" aria-label={`Remove ${member.name}`} onClick={() => handleRemove(member)}>
-                  <Trash2 className="h-4 w-4" />
+                <Button variant="ghost" size="icon" className="hover:text-destructive sm:size-8" aria-label={`Remove ${member.name}`} onClick={() => handleRemove(member)}>
+                  <Trash2 />
                 </Button>
               </div>
             </div>
-            <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-border">
-              <Button variant="outline" className="flex-1" onClick={() => navigate(`/patient/records?member=${member.id}`)}>
-                View Records
-              </Button>
-              <Button className="flex-1" onClick={() => navigate('/patient/appointments', { state: { bookFor: member.id } })}>
-                Book Appointment
-              </Button>
+            <div className="mt-auto pt-4">
+              <div className="flex flex-wrap gap-2 border-t pt-4">
+                <Button variant="ghost" className="flex-1" onClick={() => navigate(`/patient/records?member=${member.id}`)}>
+                  View Records
+                </Button>
+                <Button variant="outline" className="flex-1" onClick={() => navigate('/patient/appointments', { state: { bookFor: member.id } })}>
+                  Book Appointment
+                </Button>
+              </div>
             </div>
           </article>
         ))}

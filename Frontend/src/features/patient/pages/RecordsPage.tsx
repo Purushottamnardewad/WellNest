@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RecordsView } from '@/components/shared/RecordsView';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useAuth } from '@/context/AuthContext';
 import { getFamily } from '@/utils/api';
@@ -19,16 +20,15 @@ export default function RecordsPage() {
   if (!user) return null;
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <p className="text-sm text-muted-foreground">Visits, prescriptions and documents in one place.</p>
-        {family.length > 0 && (
-          <label className="w-full text-sm font-medium text-foreground sm:w-auto">
+    <div className="space-y-6">
+      <Toolbar
+        actions={family.length > 0 && (
+          <label className="flex w-full items-center gap-2.5 whitespace-nowrap text-sm font-medium sm:w-auto">
             Records for
             <NativeSelect
               value={memberId ?? ''}
               onChange={(e) => setParams(e.target.value ? { member: e.target.value } : {}, { replace: true })}
-              className="mt-1.5 min-w-[220px]"
+              className="sm:w-56"
             >
               <option value="">{user.name} (me)</option>
               {family.map((member) => (
@@ -37,7 +37,9 @@ export default function RecordsPage() {
             </NativeSelect>
           </label>
         )}
-      </div>
+      >
+        <p className="text-sm text-muted-foreground">Visits, prescriptions and documents in one place.</p>
+      </Toolbar>
       <RecordsView person={{ patientId: user.id, familyMemberId: memberId }} />
     </div>
   );
