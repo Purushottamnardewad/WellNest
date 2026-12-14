@@ -7,7 +7,7 @@ import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { NativeSelect } from '@/components/ui/native-select';
 import { EMPTY_PERSON, PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
 import { getFamily, removeFamilyMember, saveFamilyMember } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
@@ -41,12 +41,12 @@ const MemberForm = ({ member, onSaved }: MemberFormProps) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <PersonFields value={details} onChange={setDetails}>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="relation">Relation to you</Label>
-          <select id="relation" name="relation" required value={relation} onChange={(e) => setRelation(e.target.value)} className={SELECT_CLASS}>
+          <NativeSelect id="relation" name="relation" required value={relation} onChange={(e) => setRelation(e.target.value)}>
             <option value="">Choose...</option>
             {RELATIONS.map((option) => <option key={option}>{option}</option>)}
-          </select>
+          </NativeSelect>
         </div>
       </PersonFields>
       <div className="flex justify-end">
@@ -96,7 +96,7 @@ export default function FamilyPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">Book visits and keep records for the people you care for.</p>
         <Button onClick={() => setEditing('new')}>
-          <Plus className="h-4 w-4 mr-2" /> Add Member
+          <Plus /> Add Member
         </Button>
       </div>
 

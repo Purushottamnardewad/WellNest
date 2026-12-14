@@ -4,8 +4,7 @@ import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
-import { cn } from '@/lib/utils';
+import { NativeSelect } from '@/components/ui/native-select';
 import { getDoctors } from '@/utils/api';
 import { initialsOf } from '@/utils/people';
 import { useLoad } from '@/utils/useLoad';
@@ -31,10 +30,10 @@ export default function DoctorsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap gap-3">
         <SearchInput label="Search by name or specialty" value={search} onChange={setSearch} />
-        <select aria-label="Specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} className={cn(SELECT_CLASS, 'sm:w-56')}>
+        <NativeSelect aria-label="Specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} className="sm:w-56">
           <option value="">All specialties</option>
           {specialties.map((option) => <option key={option}>{option}</option>)}
-        </select>
+        </NativeSelect>
       </div>
 
       <p role="status" className="text-sm text-muted-foreground">

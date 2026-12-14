@@ -118,7 +118,7 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* SCHEDULE */}
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader>
               <CardTitle>Today's Schedule</CardTitle>
             </CardHeader>
@@ -160,7 +160,7 @@ const DashboardPage = () => {
           </Card>
 
           {/* QUICK ACTIONS */}
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader>
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
@@ -174,13 +174,13 @@ const DashboardPage = () => {
                 </Button>
               </div>
 
-              <Button variant="outline" onClick={() => navigate('/doctor/records')} className="h-24 flex flex-col items-center justify-center">
-                <Search className="w-7 h-7 text-primary mb-2" aria-hidden />
+              <Button variant="outline" onClick={() => navigate('/doctor/records')} className="h-24 flex-col sm:h-24 [&_svg]:size-7">
+                <Search className="text-primary" aria-hidden />
                 <p>Find Patient</p>
               </Button>
 
-              <Button variant="outline" onClick={() => navigate('/doctor/reviews')} className="h-24 flex flex-col items-center justify-center">
-                <Star className="w-7 h-7 text-primary mb-2" aria-hidden />
+              <Button variant="outline" onClick={() => navigate('/doctor/reviews')} className="h-24 flex-col sm:h-24 [&_svg]:size-7">
+                <Star className="text-primary" aria-hidden />
                 <p>View Reviews</p>
               </Button>
 

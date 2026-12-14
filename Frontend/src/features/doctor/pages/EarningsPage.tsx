@@ -47,7 +47,7 @@ const EarningsPage = () => {
         {/* STATS */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Today's Earnings</CardTitle>
               <TrendingUp className="w-5 h-5 text-primary" />
@@ -62,7 +62,7 @@ const EarningsPage = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Monthly Earnings</CardTitle>
               <Calendar className="w-5 h-5 text-primary" />
@@ -75,7 +75,7 @@ const EarningsPage = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Total Earnings</CardTitle>
               <IndianRupee className="w-5 h-5 text-primary" />
@@ -94,7 +94,7 @@ const EarningsPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* CHART */}
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader>
               <CardTitle>Earnings Trend</CardTitle>
               <CardDescription>Last 7 days</CardDescription>
@@ -119,7 +119,7 @@ const EarningsPage = () => {
           </Card>
 
           {/* EXPORT */}
-          <Card className="bg-card text-card-foreground border-border">
+          <Card>
             <CardHeader>
               <CardTitle>Download Reports</CardTitle>
               <CardDescription>Export your earnings data.</CardDescription>

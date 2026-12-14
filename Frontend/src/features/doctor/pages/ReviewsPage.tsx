@@ -22,7 +22,7 @@ const ReviewsPage = () => {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-      <Card className="bg-card text-card-foreground border-border">
+      <Card>
         <CardHeader>
           <CardTitle>Rating Overview</CardTitle>
         </CardHeader>
@@ -49,7 +49,7 @@ const ReviewsPage = () => {
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2 bg-card text-card-foreground border-border">
+      <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Recent Reviews</CardTitle>
         </CardHeader>

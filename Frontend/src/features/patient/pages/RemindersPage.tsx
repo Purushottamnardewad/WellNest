@@ -43,8 +43,8 @@ const MedicineDay = ({ day, reminders, onMark }: {
             </div>
             {reminder.status === 'Due' ? (
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => onMark(reminder, 'Taken')}><CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden /> Taken</Button>
-                <Button size="sm" variant="outline" onClick={() => onMark(reminder, 'Skipped')}><XCircle className="mr-1.5 h-4 w-4" aria-hidden /> Skip</Button>
+                <Button size="sm" onClick={() => onMark(reminder, 'Taken')}><CheckCircle2 aria-hidden /> Taken</Button>
+                <Button size="sm" variant="outline" onClick={() => onMark(reminder, 'Skipped')}><XCircle aria-hidden /> Skip</Button>
               </div>
             ) : (
               <StatusBadge status={reminder.status.toLowerCase()} label={reminder.status} />
@@ -110,7 +110,7 @@ export default function RemindersPage() {
         <TabsContent value="notifications" className="mt-6 space-y-3">
           {unreadCount > 0 && (
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={markAllAsRead}><Check className="mr-2 h-4 w-4" aria-hidden /> Mark All Read</Button>
+              <Button variant="outline" size="sm" onClick={markAllAsRead}><Check aria-hidden /> Mark All Read</Button>
             </div>
           )}
           {messages.length === 0 && <Empty>You're all caught up.</Empty>}

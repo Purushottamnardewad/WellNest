@@ -23,6 +23,7 @@ import { formatDateTime } from '@/utils/clinicTime';
 import { formatMoney } from '@/utils/money';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
 import {
   Dialog,
@@ -212,13 +213,12 @@ const BillingPage = () => {
 
             <div className="grid gap-6 py-2">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="patientName">Patient Name</Label>
-                  <select
+                  <NativeSelect
                     id="patientName"
                     value={selectedKey}
                     onChange={(event) => setSelectedKey(event.target.value)}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select patient</option>
                     {patientOptions.map((patient) => (
@@ -226,7 +226,7 @@ const BillingPage = () => {
                         {personLabel(patient)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {patientOptions.length === 0 && (
                     <p className="text-xs text-muted-foreground">
                       Patients appear here once you approve their appointment.
@@ -234,7 +234,7 @@ const BillingPage = () => {
                   )}
                 </div>
 
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="doctorName">Doctor Name</Label>
                   <Input
                     id="doctorName"
@@ -246,7 +246,7 @@ const BillingPage = () => {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="visitingCharges">Visiting Charges</Label>
                   <Input
                     id="visitingCharges"
@@ -257,7 +257,7 @@ const BillingPage = () => {
                   />
                 </div>
 
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="notes">Additional Notes</Label>
                   <Textarea
                     id="notes"
@@ -287,7 +287,7 @@ const BillingPage = () => {
                       key={item.id}
                       className="grid gap-4 rounded-md border border-border bg-background p-4 sm:grid-cols-[1.8fr_1fr_auto]"
                     >
-                      <div className="grid gap-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`itemName-${item.id}`}>Item Name</Label>
                         <Input
                           id={`itemName-${item.id}`}
@@ -297,7 +297,7 @@ const BillingPage = () => {
                         />
                       </div>
 
-                      <div className="grid gap-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`itemPrice-${item.id}`}>Price</Label>
                         <Input
                           id={`itemPrice-${item.id}`}
@@ -369,7 +369,7 @@ const BillingPage = () => {
           </DialogContent>
         </Dialog>
 
-        <Card className="bg-card text-card-foreground border-border">
+        <Card>
           <CardHeader>
             <CardTitle>Invoices</CardTitle>
           </CardHeader>

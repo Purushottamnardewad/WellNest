@@ -47,7 +47,7 @@ const ResetPasswordPage = () => {
     <AuthCard title="Choose a new password" description="You'll be logged out on every device.">
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError>{error}</FormError>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="password">New password</Label>
           <Input
             id="password" type="password" autoComplete="new-password" aria-describedby="password-help"

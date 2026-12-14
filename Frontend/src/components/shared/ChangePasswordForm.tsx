@@ -44,11 +44,11 @@ export function ChangePasswordForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <FormError>{error}</FormError>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="current-password">Current password</Label>
               <Input id="current-password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="new-password">New password</Label>
               <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={next} onChange={(e) => setNext(e.target.value)} />
             </div>

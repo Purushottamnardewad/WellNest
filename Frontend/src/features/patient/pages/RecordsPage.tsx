@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RecordsView } from '@/components/shared/RecordsView';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useAuth } from '@/context/AuthContext';
 import { getFamily } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
@@ -25,16 +25,16 @@ export default function RecordsPage() {
         {family.length > 0 && (
           <label className="w-full text-sm font-medium text-foreground sm:w-auto">
             Records for
-            <select
+            <NativeSelect
               value={memberId ?? ''}
               onChange={(e) => setParams(e.target.value ? { member: e.target.value } : {}, { replace: true })}
-              className={`${SELECT_CLASS} mt-1 min-w-[220px]`}
+              className="mt-1.5 min-w-[220px]"
             >
               <option value="">{user.name} (me)</option>
               {family.map((member) => (
                 <option key={member.id} value={member.id}>{member.name} ({member.relation})</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
       </div>

@@ -33,11 +33,11 @@ const LoginPage = () => {
     <AuthCard title="Log in" description="Welcome back to WellNest">
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError>{error}</FormError>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
             <Link to="/forgot-password" className="text-sm text-primary hover:underline">Forgot password?</Link>

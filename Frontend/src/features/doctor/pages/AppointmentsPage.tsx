@@ -205,10 +205,10 @@ const AppointmentsPage = () => {
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setDetailsModalId(appointment._id)}>
-            <FileText className="mr-2 h-4 w-4" aria-hidden /> Details
+            <FileText aria-hidden /> Details
           </Button>
           {appointment.status === 'approved' && isTodayAppointment && (
-            <Button {...change('ongoing')}><Play className="mr-2 h-4 w-4" aria-hidden /> Start</Button>
+            <Button {...change('ongoing')}><Play aria-hidden /> Start</Button>
           )}
           {appointment.status === 'approved' && appointmentDay(appointment) >= clinicDay() && (
             <Button {...change('cancelled')} variant="outline" onClick={() => askToCancel(appointment)}>Cancel</Button>
@@ -236,7 +236,7 @@ const AppointmentsPage = () => {
   return (
     <>
       <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <SearchInput label="Search by patient" value={search} onChange={setSearch} />
           <p role="status" className="text-xs text-muted-foreground">{refreshing && 'Refreshing...'}</p>
         </CardHeader>

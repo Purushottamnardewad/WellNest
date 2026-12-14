@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { ChangePasswordForm } from '@/components/shared/ChangePasswordForm';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
 import type { PersonDetails } from '@/components/shared/PersonFields';
 import { useAuth } from '@/context/AuthContext';
@@ -52,10 +53,9 @@ export default function ProfilePage() {
         <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-4 space-y-6 sm:p-6">
           <PersonFields value={details} onChange={setDetails} />
           <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               name="emailReminders"
-              className="mt-0.5 h-4 w-4 accent-primary"
+              className="mt-0.5"
               checked={emailReminders}
               onChange={(e) => setEmailReminders(e.target.checked)}
             />

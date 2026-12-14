@@ -44,7 +44,7 @@ const ForgotPasswordPage = () => {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <FormError>{error}</FormError>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
             <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>

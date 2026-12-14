@@ -206,7 +206,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
                 onChange={handleUpload}
               />
               <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => fileInput.current?.click()}>
-                {uploading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
                 {uploading ? 'Uploading...' : 'Upload'}
               </Button>
             </>
