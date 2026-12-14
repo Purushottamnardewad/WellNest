@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { TEXT_LINK } from "@/components/ui/link";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SEGMENTED_ITEM, SEGMENTED_TRACK } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
@@ -96,36 +97,36 @@ export default function BookAppointmentForm({
               </option>
             ))}
           </NativeSelect>
-          <Link to="/patient/family" className="inline-block text-xs text-primary hover:underline">
+          <Link to="/patient/family" className={cn(TEXT_LINK, 'inline-block text-xs')}>
             Add a family member
           </Link>
         </div>
 
         {/* DOCTOR */}
         <div className="space-y-1.5">
-        <Label htmlFor="booking-doctor">Doctor</Label>
-        <NativeSelect
-          required
-          id="booking-doctor"
-          name="doctor"
-          value={doctorId}
-          onChange={(e) => {
-            setDoctorId(e.target.value);
-            setTime("");
-          }}
-        >
-          <option value="">Choose a doctor...</option>
-          {doctors.map((doc) => (
-            <option key={doc._id} value={doc._id}>
-              {doc.name}
-              {doc.specialty ? ` (${doc.specialty})` : ""}
-            </option>
-          ))}
-        </NativeSelect>
+          <Label htmlFor="booking-doctor">Doctor</Label>
+          <NativeSelect
+            required
+            id="booking-doctor"
+            name="doctor"
+            value={doctorId}
+            onChange={(e) => {
+              setDoctorId(e.target.value);
+              setTime("");
+            }}
+          >
+            <option value="">Choose a doctor...</option>
+            {doctors.map((doc) => (
+              <option key={doc._id} value={doc._id}>
+                {doc.name}
+                {doc.specialty ? ` (${doc.specialty})` : ""}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
 
         {doctor && (
-          <div className="rounded-lg bg-muted p-4">
+          <div className="rounded-md border bg-muted/50 p-4">
             <DoctorSummary doctor={doctor} />
           </div>
         )}

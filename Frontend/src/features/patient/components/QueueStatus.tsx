@@ -1,50 +1,42 @@
-import { Users, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { FactList } from "@/components/shared/FactList";
+import { QueueRing } from "@/components/shared/QueueRing";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import type { QueuePlace } from "@/utils/api";
 
 /** The patient's next queue today, or a note that there isn't one. */
 export function QueueStatus({ queue }: { queue?: QueuePlace }) {
   if (!queue) {
     return (
-      <div className="p-5 rounded-xl bg-card border border-border shadow-card text-sm text-muted-foreground">
-        You're not in a queue today. You join automatically on the day of a confirmed appointment.
-      </div>
+      <Card>
+        <EmptyState
+          icon={<Clock />}
+          title="You're not in a queue today."
+          description="You join automatically on the day of a confirmed appointment."
+        />
+      </Card>
     );
   }
 
   return (
-    <div className="p-5 rounded-xl bg-card border border-border shadow-card">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-foreground">{queue.doctorName}</h3>
-        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-info/10 text-info">
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{queue.doctorName}</h3>
+          {queue.specialty && <p className="text-sm text-muted-foreground">{queue.specialty}</p>}
+        </div>
+        <Badge variant="soft" tone={queue.isLive ? "success" : "info"}>
           {queue.isLive ? "Your turn" : "Waiting"}
-        </span>
+        </Badge>
       </div>
 
-      <div className="text-center py-4">
-        <div className="w-24 h-24 mx-auto rounded-full bg-primary flex items-center justify-center mb-4">
-          <span className="text-3xl font-bold text-primary-foreground">
-            {queue.isLive ? "Now" : `#${queue.position}`}
-          </span>
-        </div>
-        {queue.specialty && <p className="text-sm text-muted-foreground">{queue.specialty}</p>}
+      <div className="flex justify-center py-6">
+        <QueueRing position={queue.position} total={queue.total} isLive={queue.isLive} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-border">
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1.5 text-muted-foreground mb-1">
-            <Users className="h-4 w-4" />
-            <span className="text-xs">In queue</span>
-          </div>
-          <p className="font-semibold text-foreground">{queue.total}</p>
-        </div>
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1.5 text-muted-foreground mb-1">
-            <Clock className="h-4 w-4" />
-            <span className="text-xs">Booked for</span>
-          </div>
-          <p className="font-semibold text-foreground">{queue.time}</p>
-        </div>
-      </div>
-    </div>
+      <FactList className="border-t pt-4 tabular-nums" facts={[["In queue", queue.total], ["Booked for", queue.time]]} />
+    </Card>
   );
 }
