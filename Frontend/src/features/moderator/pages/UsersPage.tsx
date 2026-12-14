@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -60,7 +61,7 @@ const UsersPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
+      <Toolbar actions={<SearchBox placeholder="Search by name or email" onSearch={(search) => change({ search })} />}>
         <FilterTabs label="Role" options={ROLES} value={filters.role} onChange={(role) => change({ role, status: '' })} />
         <FilterSelect
           label="Status"
@@ -68,12 +69,9 @@ const UsersPage = () => {
           value={filters.status}
           onChange={(status) => change({ status })}
         />
-        <div className="sm:ml-auto w-full sm:w-auto">
-          <SearchBox placeholder="Search by name or email" onSearch={(search) => change({ search })} />
-        </div>
-      </div>
+      </Toolbar>
 
-      <Card>
+      <Card className="overflow-hidden">
         <ListArea loading={loading} error={error} hasData={Boolean(data)} isEmpty={data?.total === 0} empty="No accounts match.">
           <Table>
             <TableHeader>
@@ -94,8 +92,8 @@ const UsersPage = () => {
                       {[user.email, user.specialty].filter(Boolean).join(', ')}
                     </p>
                   </TableCell>
-                  <TableCell>{user.phone ?? 'Not provided'}</TableCell>
-                  <TableCell>{formatDate(user.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{user.phone ?? 'Not provided'}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(user.createdAt)}</TableCell>
                   <TableCell><StatusBadge status={user.status} /></TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="outline" disabled={savingId !== null} onClick={() => toggle(user)}>

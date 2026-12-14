@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { X } from 'lucide-react';
+import { Callout } from '@/components/shared/Callout';
 import { StatusBadge, statusLabel } from '@/components/shared/StatusBadge';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -76,26 +78,23 @@ const AppointmentsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
+      <Toolbar actions={<SearchBox placeholder="Search by patient or doctor" onSearch={(search) => change({ search })} />}>
         <FilterTabs label="Period" options={PERIODS} value={doctorId ? undefined : filters.period} onChange={choosePeriod} />
         <FilterSelect label="Status" options={STATUSES} value={filters.status} onChange={(status) => change({ status })} />
-        <div className="sm:ml-auto w-full sm:w-auto">
-          <SearchBox placeholder="Search by patient or doctor" onSearch={(search) => change({ search })} />
-        </div>
-      </div>
+      </Toolbar>
 
       {doctorId && (
-        <p className="flex items-center gap-2 rounded-lg bg-info/10 px-4 py-2 text-sm">
-          <span className="flex-1">
+        <Callout tone="info" className="items-center py-1.5 pr-1.5 [&>div]:flex [&>div]:items-center [&>div]:gap-2">
+          <span className="min-w-0 flex-1">
             Dr. {doctorName}'s appointments{from && to && `, ${from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`}`}
           </span>
           <Button variant="ghost" size="sm" onClick={() => choosePeriod(filters.period)}>
             <X /> Clear
           </Button>
-        </p>
+        </Callout>
       )}
 
-      <Card>
+      <Card className="overflow-hidden">
         <ListArea loading={loading} error={error} hasData={Boolean(data)} isEmpty={data?.total === 0} empty="No appointments match.">
           <Table>
             <TableHeader>
@@ -111,7 +110,7 @@ const AppointmentsPage = () => {
             <TableBody>
               {data?.items.map((appointment) => (
                 <TableRow key={appointment.id}>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap tabular-nums">
                     <p className="font-medium">{formatDay(appointmentDay(appointment))}</p>
                     <p className="text-xs text-muted-foreground">{appointment.time}</p>
                   </TableCell>
@@ -127,11 +126,11 @@ const AppointmentsPage = () => {
                     <p>{appointment.doctorName}</p>
                     <p className="text-xs text-muted-foreground">{appointment.specialty}</p>
                   </TableCell>
-                  <TableCell>{VISIT_TYPES[appointment.type] ?? appointment.type}</TableCell>
+                  <TableCell className="text-muted-foreground">{VISIT_TYPES[appointment.type] ?? appointment.type}</TableCell>
                   <TableCell>
                     <StatusBadge status={appointment.status} />
                     {appointment.cancelReason && (
-                      <p className="mt-1 max-w-48 text-xs text-muted-foreground break-words">{appointment.cancelReason}</p>
+                      <p className="mt-1 max-w-48 break-words text-xs text-muted-foreground">{appointment.cancelReason}</p>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
