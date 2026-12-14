@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { Avatar } from '@/components/shared/Avatar';
 import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
 import { StatusBadge } from '@/components/shared/StatusBadge';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { updateAppointmentStatus, API_BASE } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay, countdown, formatDay } from '@/utils/clinicTime';
-import { FileText, Play } from 'lucide-react';
+import { Calendar, FileText, Play } from 'lucide-react';
 import { initialsOf } from '@/utils/people';
 import { toast } from 'sonner';
 import { AppointmentDetailsModal } from '../components/AppointmentDetailsModal';
@@ -188,23 +190,23 @@ const AppointmentsPage = () => {
     });
 
     return (
-      <li key={appointment._id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground sm:flex">
-            {appointment.patient.initials}
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h2 className="font-semibold">{appointment.patient.name}</h2>
-            <p className="text-sm text-muted-foreground">
+      <li key={appointment._id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={appointment.patient.name} className="hidden sm:inline-flex" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h2 className="text-sm font-semibold">{appointment.patient.name}</h2>
+              <StatusBadge status={appointment.status} />
+            </div>
+            <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
               <span className="capitalize">{appointment.type}</span>, {when}
               {startsIn && `. ${startsIn}`}
             </p>
-            <StatusBadge status={appointment.status} />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setDetailsModalId(appointment._id)}>
+        <div className="-ml-3 flex flex-wrap gap-2 sm:ml-0">
+          <Button variant="ghost" size="sm" onClick={() => setDetailsModalId(appointment._id)}>
             <FileText aria-hidden /> Details
           </Button>
           {appointment.status === 'approved' && isTodayAppointment && (
@@ -235,31 +237,29 @@ const AppointmentsPage = () => {
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-          <SearchInput label="Search by patient" value={search} onChange={setSearch} />
-          <p role="status" className="text-xs text-muted-foreground">{refreshing && 'Refreshing...'}</p>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="upcoming">
-            <TabsList className="grid w-full grid-cols-3">
+      <Card className="overflow-hidden">
+        <Tabs defaultValue="upcoming">
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <SearchInput label="Search by patient" value={search} onChange={setSearch} />
+              <p role="status" className="text-xs text-subtle-foreground">{refreshing && 'Refreshing...'}</p>
+            </div>
+            <TabsList className="grid w-full grid-cols-3 sm:w-[26rem]">
               {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value}>{tab.label} ({tab.items.length})</TabsTrigger>
+                <TabsTrigger key={tab.value} value={tab.value} className="px-1 tabular-nums">{tab.label} ({tab.items.length})</TabsTrigger>
               ))}
             </TabsList>
-            {tabs.map((tab) => (
-              <TabsContent key={tab.value} value={tab.value} className="mt-4">
-                {tab.items.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted-foreground">
-                    {search ? `No patients match "${search}".` : 'No appointments here yet.'}
-                  </p>
-                ) : (
-                  <ul className="space-y-3">{tab.items.map(renderCard)}</ul>
-                )}
-              </TabsContent>
-            ))}
-          </Tabs>
-        </CardContent>
+          </div>
+          {tabs.map((tab) => (
+            <TabsContent key={tab.value} value={tab.value} className="mt-0 rounded-none border-t focus-visible:ring-inset focus-visible:ring-offset-0">
+              {tab.items.length === 0 ? (
+                <EmptyState icon={<Calendar />} title={search ? `No patients match "${search}".` : 'No appointments here yet.'} />
+              ) : (
+                <ul className="divide-y">{tab.items.map(renderCard)}</ul>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
       </Card>
       <AppointmentDetailsModal appointmentId={detailsModalId} onClose={() => setDetailsModalId(null)} />
     </>

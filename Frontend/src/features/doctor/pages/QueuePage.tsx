@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getPatientQueue, callNextPatient } from '@/utils/api';
 import type { QueueEntry } from '@/utils/api';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { cn } from '@/lib/utils';
-import { Loader2, PhoneCall } from 'lucide-react';
+import { CircleAlert, Loader2, PhoneCall, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 const REFRESH_MS = 15000;
@@ -51,79 +54,61 @@ const QueuePage = () => {
   }
 
   return (
-    <div>
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle>Today's Patient Queue</CardTitle>
-          <Button onClick={handleCallNext} disabled={calling || (!current && !next)}>
-            {calling ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <PhoneCall />
-            )}
-            {current && !next ? 'Complete Last Patient' : 'Call Next Patient'}
-          </Button>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-
-          {queue?.length === 0 && (
-            <div className="py-8 text-center border-2 border-dashed border-border rounded-lg">
-              <p className="text-muted-foreground font-medium">No patients in the queue.</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Approved appointments for today appear here in time order.
-              </p>
-            </div>
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+        <CardTitle>Today's Patient Queue</CardTitle>
+        <Button onClick={handleCallNext} disabled={calling || (!current && !next)}>
+          {calling ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <PhoneCall />
           )}
+          {current && !next ? 'Complete Last Patient' : 'Call Next Patient'}
+        </Button>
+      </CardHeader>
 
-          {queue?.map((item) => {
+      {error && <Callout tone="danger" role="alert" icon={<CircleAlert />} className="mx-4 mb-4 sm:mx-5 sm:mb-5">{error}</Callout>}
+
+      {queue?.length === 0 && (
+        <EmptyState
+          icon={<Users />}
+          title="No patients in the queue."
+          description="Approved appointments for today appear here in time order."
+          className="border-t"
+        />
+      )}
+
+      {queue !== null && queue.length > 0 && (
+        <ul className="divide-y border-t">
+          {queue.map((item) => {
             const isCurrent = item === current;
             const isNext = item === next;
 
             return (
-              <div
-                key={item.id}
-                className={cn(
-                  'flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border-l-4 bg-muted',
-                  isCurrent ? 'border-primary' : isNext ? 'border-warning' : 'border-border'
-                )}
-              >
-                <div className="flex items-center space-x-4">
-                  <div
-                    className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm',
-                      isCurrent ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground'
-                    )}
-                  >
-                    {item.position}
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{item.patient.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {item.time} • {item.type}
-                    </p>
-                  </div>
-                </div>
-
+              <li key={item.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span
                   className={cn(
-                    'px-3 py-1 rounded-full text-sm font-medium',
-                    isCurrent
-                      ? 'bg-success/10 text-success'
-                      : isNext
-                        ? 'bg-warning/10 text-warning'
-                        : 'bg-background text-foreground'
+                    'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums',
+                    isCurrent ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                   )}
                 >
-                  {isCurrent ? 'With you now' : isNext ? 'Next' : 'Waiting'}
+                  {item.position}
                 </span>
-              </div>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-medium">{item.patient.name}</p>
+                  <p className="text-sm tabular-nums text-muted-foreground">
+                    {item.time}<span aria-hidden> · </span><span className="capitalize">{item.type}</span>
+                  </p>
+                </div>
+                <Badge tone={isCurrent ? 'success' : isNext ? 'warning' : 'neutral'}>
+                  {isCurrent ? 'With you now' : isNext ? 'Next' : 'Waiting'}
+                </Badge>
+              </li>
             );
           })}
-        </CardContent>
-      </Card>
-    </div>
+        </ul>
+      )}
+    </Card>
   );
 };
 

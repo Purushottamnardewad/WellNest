@@ -30,7 +30,7 @@ export function VisitNotesForm({ appointmentId, initial }: VisitNotesFormProps) 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-muted/30 rounded-lg p-4 space-y-4">
+    <form onSubmit={handleSubmit} className="mt-0.5 space-y-4">
       <p className="text-xs text-muted-foreground">Saved to the patient's records, where they can read it.</p>
       <div className="space-y-1.5">
         <Label htmlFor="diagnosis">Diagnosis</Label>
@@ -41,7 +41,7 @@ export function VisitNotesForm({ appointmentId, initial }: VisitNotesFormProps) 
         <Textarea id="visitNotes" value={visitNotes} maxLength={3000} rows={4} onChange={(e) => setVisitNotes(e.target.value)} />
       </div>
       <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving...' : 'Save Notes'}</Button>
+        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Notes'}</Button>
       </div>
     </form>
   );
