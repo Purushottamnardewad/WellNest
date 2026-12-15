@@ -74,7 +74,7 @@ const OverviewPage = () => {
               <StatsCard title="Unpaid, all time" value={formatMoney(report.unpaid.amount)} icon={<ReceiptIndianRupee />} />
             </StatsGrid>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <DailyChart
                 title="Appointments per day"
                 valueLabel="appointments"
@@ -91,7 +91,7 @@ const OverviewPage = () => {
               />
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3 items-start">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
               <Card>
                 <CardHeader><CardTitle>Appointments by status</CardTitle></CardHeader>
                 <CardContent>

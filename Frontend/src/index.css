@@ -121,6 +121,7 @@
   body {
     @apply text-foreground antialiased;
     text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
   }
 
   #root {
