@@ -44,16 +44,7 @@ when two requests arrive at the same moment.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    B[Browser] -->|/wellnest| W[Cloudflare Worker]
-    W --> V[React app on Vercel]
-    B -->|REST and Socket.IO| A[Express API on Render]
-    A --> M[(MongoDB Atlas)]
-    A --> R[Razorpay]
-    A --> E[Brevo email]
-    W -.->|keeps it awake by day| A
-```
+![Architecture: the browser loads the React app through a Cloudflare Worker, then calls the Express API, which uses MongoDB Atlas, Razorpay and Brevo](docs/images/architecture.png)
 
 One booking, from click to queue:
 
