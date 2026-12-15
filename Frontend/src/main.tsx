@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import { Toasts } from './components/shared/Toasts.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
+import '@fontsource-variable/inter';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

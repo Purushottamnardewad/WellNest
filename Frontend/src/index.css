@@ -2,115 +2,148 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================= */
-/* LIGHT MODE (DEFAULT) */
-/* ============================= */
+/* Colours are HSL channels, so Tailwind can add opacity: bg-primary/10 */
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
+  color-scheme: light;
 
+  /* Surfaces */
+  --background: 150 12% 98%; /* page, sidebar, header */
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%; /* dialogs, menus, toasts */
+  --muted: 150 9% 95.5%; /* wells */
+  --accent: 150 9% 93.5%; /* hover and selected fills */
+  --secondary: 150 9% 95.5%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
+  /* Lines */
+  --border: 150 8% 90%;
+  --input: 150 6% 82%;
+  --ring: 152 60% 25%;
 
-  --primary: 142 72% 27%;
+  /* Text */
+  --foreground: 160 14% 9%;
+  --card-foreground: 160 14% 9%;
+  --popover-foreground: 160 14% 9%;
+  --secondary-foreground: 160 14% 9%;
+  --accent-foreground: 160 14% 9%;
+  --muted-foreground: 156 6% 35%;
+  --subtle-foreground: 156 5% 41%; /* captions, placeholders, quiet icons */
+
+  /* Brand and status */
+  --primary: 152 60% 25%;
   --primary-foreground: 0 0% 100%;
-
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222.2 84% 4.9%;
-
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 19% 38%;
-
-  --accent: 210 40% 94%;
-  --accent-foreground: 222.2 84% 4.9%;
-
-  --destructive: 0 72% 42%;
+  --destructive: 0 68% 42%;
   --destructive-foreground: 0 0% 100%;
+  --success: 152 60% 24%;
+  --warning: 30 92% 28%;
+  --info: 221 78% 44%;
+  --rating: 38 92% 50%; /* stars, never text */
+  --chart-1: 152 60% 25%;
 
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 142 72% 27%;
+  --radius: 0.625rem;
 
-  --success: 142 72% 26%;
-  --warning: 30 95% 29%;
-  --info: 221 83% 45%;
-
-  --radius: 0.5rem;
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 20 / 0.05);
+  --shadow-sm: 0 1px 2px 0 rgb(16 24 20 / 0.06), 0 2px 4px -1px rgb(16 24 20 / 0.04);
+  --shadow-md: 0 0 0 1px rgb(16 24 20 / 0.03), 0 4px 10px -2px rgb(16 24 20 / 0.08), 0 12px 28px -6px rgb(16 24 20 / 0.1);
+  --shadow-lg: 0 0 0 1px rgb(16 24 20 / 0.04), 0 10px 24px -6px rgb(16 24 20 / 0.12), 0 32px 64px -16px rgb(16 24 20 / 0.18);
 }
 
-/* ============================= */
-/* DARK MODE */
-/* ============================= */
 .dark {
-  --background: 222.2 47% 11%;
-  --foreground: 210 40% 98%;
+  color-scheme: dark;
 
-  --card: 222.2 47% 15%;
-  --card-foreground: 210 40% 98%;
+  --background: 160 8% 6.5%;
+  --card: 160 7% 9.5%;
+  --popover: 160 6% 12%;
+  --muted: 160 6% 13.5%;
+  --accent: 160 6% 16.5%;
+  --secondary: 160 6% 13.5%;
 
-  --popover: 222.2 47% 15%;
-  --popover-foreground: 210 40% 98%;
+  --border: 160 6% 17%;
+  --input: 160 5% 24%;
+  --ring: 150 50% 52%;
 
-  --primary: 142 69% 50%;
-  --primary-foreground: 144 80% 6%;
+  --foreground: 150 10% 95%;
+  --card-foreground: 150 10% 95%;
+  --popover-foreground: 150 10% 95%;
+  --secondary-foreground: 150 10% 95%;
+  --accent-foreground: 150 10% 95%;
+  --muted-foreground: 150 6% 68%;
+  --subtle-foreground: 150 5% 58%;
 
-  --secondary: 217 33% 20%;
-  --secondary-foreground: 210 40% 98%;
+  --primary: 150 50% 52%;
+  --primary-foreground: 150 60% 6%;
+  --destructive: 0 84% 71%;
+  --destructive-foreground: 0 70% 10%;
+  --success: 150 52% 58%;
+  --warning: 40 88% 58%;
+  --info: 213 90% 70%;
+  --rating: 43 96% 56%;
+  --chart-1: 150 50% 52%;
 
-  --muted: 217 33% 20%;
-  --muted-foreground: 215 24% 72%;
-
-  --accent: 217 33% 20%;
-  --accent-foreground: 210 40% 98%;
-
-  --destructive: 0 90% 74%;
-  --destructive-foreground: 0 80% 10%;
-
-  --border: 217 33% 25%;
-  --input: 217 33% 25%;
-  --ring: 142 69% 50%;
-
-  --success: 142 69% 58%;
-  --warning: 43 96% 56%;
-  --info: 213 94% 68%;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.04), 0 8px 20px -4px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.05), 0 24px 56px -12px rgb(0 0 0 / 0.7);
 }
 
-/* ============================= */
-/* BASE STYLES */
-/* ============================= */
-* {
-  @apply border-border;
+/* Stronger lines and secondary text for people who ask for more contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --border: 150 8% 62%;
+    --input: 150 6% 42%;
+    --muted-foreground: 156 8% 22%;
+    --subtle-foreground: 156 7% 26%;
+  }
+
+  .dark {
+    --border: 160 6% 42%;
+    --input: 160 5% 58%;
+    --muted-foreground: 150 8% 84%;
+    --subtle-foreground: 150 7% 80%;
+  }
 }
 
-html,
-body {
-  background-color: #0f172a;
+@layer base {
+  * {
+    @apply border-border;
+    scrollbar-width: thin;
+  }
+
+  html {
+    scrollbar-color: hsl(var(--input)) transparent;
+  }
+
+  html,
+  body,
+  #root {
+    @apply bg-background;
+  }
+
+  body {
+    @apply text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
-
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-
-  transition: background-color 0.3s ease, color 0.3s ease;
+@layer utilities {
+  /* For everything you can click or tab to, except text fields */
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
 }
 
-/* Smooth theme transition */
-html {
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
-}
-html, body, #root {
-  background-color: hsl(var(--background));
+/* Outside the layers, where Tailwind would drop it: the class is only used inside lucide */
+:where(.lucide) {
+  stroke-width: 1.75;
 }
 
 /* Less movement for people who ask for it */

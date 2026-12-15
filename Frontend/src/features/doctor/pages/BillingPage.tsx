@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { ReceiptIndianRupee } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -13,9 +9,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { SectionHeader } from '@/components/shared/SectionHeader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { createBill, getBills, getPatients, getProfile } from '@/utils/api';
 import { personKey, personLabel } from '@/utils/people';
 import type { PatientOfDoctor } from '@/utils/people';
@@ -23,6 +22,7 @@ import { formatDateTime } from '@/utils/clinicTime';
 import { formatMoney } from '@/utils/money';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
 import InvoiceViewer from '@/components/shared/InvoiceViewer';
 import {
   Dialog,
@@ -198,11 +198,14 @@ const BillingPage = () => {
 
   return (
     <>
-      <div>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-8">
+        <Toolbar
+          actions={
+            <Button className="w-full sm:w-auto" onClick={() => setIsDialogOpen(true)}>New Bill</Button>
+          }
+        >
           <SearchInput label="Search by patient" value={search} onChange={setSearch} />
-          <Button onClick={() => setIsDialogOpen(true)}>New Bill</Button>
-        </div>
+        </Toolbar>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent aria-describedby={undefined} className="max-w-3xl">
@@ -210,15 +213,14 @@ const BillingPage = () => {
               <DialogTitle>Create New Bill</DialogTitle>
             </DialogHeader>
 
-            <div className="grid gap-6 py-2">
+            <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="patientName">Patient Name</Label>
-                  <select
+                  <NativeSelect
                     id="patientName"
                     value={selectedKey}
                     onChange={(event) => setSelectedKey(event.target.value)}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select patient</option>
                     {patientOptions.map((patient) => (
@@ -226,7 +228,7 @@ const BillingPage = () => {
                         {personLabel(patient)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {patientOptions.length === 0 && (
                     <p className="text-xs text-muted-foreground">
                       Patients appear here once you approve their appointment.
@@ -234,7 +236,7 @@ const BillingPage = () => {
                   )}
                 </div>
 
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="doctorName">Doctor Name</Label>
                   <Input
                     id="doctorName"
@@ -243,10 +245,8 @@ const BillingPage = () => {
                     placeholder="Doctor name"
                   />
                 </div>
-              </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="visitingCharges">Visiting Charges</Label>
                   <Input
                     id="visitingCharges"
@@ -257,7 +257,7 @@ const BillingPage = () => {
                   />
                 </div>
 
-                <div className="grid gap-2">
+                <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="notes">Additional Notes</Label>
                   <Textarea
                     id="notes"
@@ -268,26 +268,26 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="border-t pt-5">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Medicines / Injections</p>
                     <p className="text-xs text-muted-foreground">
                       Add items and prices for the bill.
                     </p>
                   </div>
-                  <Button variant="outline" type="button" onClick={handleAddItem}>
+                  <Button variant="outline" size="sm" type="button" onClick={handleAddItem}>
                     Add Item
                   </Button>
                 </div>
 
-                <div className="space-y-4">
+                <div className="mt-4 space-y-4">
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="grid gap-4 rounded-md border border-border bg-background p-4 sm:grid-cols-[1.8fr_1fr_auto]"
+                      className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-3 border-t pt-4 first:border-t-0 first:pt-0 sm:grid-cols-[1.8fr_1fr_auto] sm:border-t-0 sm:pt-0"
                     >
-                      <div className="grid gap-2">
+                      <div className="col-span-2 space-y-1.5 sm:col-span-1">
                         <Label htmlFor={`itemName-${item.id}`}>Item Name</Label>
                         <Input
                           id={`itemName-${item.id}`}
@@ -297,7 +297,7 @@ const BillingPage = () => {
                         />
                       </div>
 
-                      <div className="grid gap-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`itemPrice-${item.id}`}>Price</Label>
                         <Input
                           id={`itemPrice-${item.id}`}
@@ -305,14 +305,15 @@ const BillingPage = () => {
                           value={item.price}
                           onChange={(event) => handleItemChange(item.id, 'price', event.target.value)}
                           placeholder="0"
+                          className="tabular-nums"
                         />
                       </div>
 
                       <div className="flex items-end justify-end">
                         <Button
-                          variant="destructive"
-                          size="sm"
+                          variant="ghost"
                           type="button"
+                          className="hover:text-destructive"
                           onClick={() => handleRemoveItem(item.id)}
                         >
                           Remove
@@ -323,15 +324,13 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-medium">Total Amount</p>
-                    <p className="text-2xl font-semibold">{formatMoney(totalAmount)}</p>
-                </div>
+              <div className="flex items-baseline justify-between gap-3 border-t pt-4">
+                <p className="text-sm font-medium">Total Amount</p>
+                <p className="text-lg font-semibold tabular-nums">{formatMoney(totalAmount)}</p>
               </div>
             </div>
 
-            <DialogFooter className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <DialogFooter>
               <Button
                 variant="outline"
                 type="button"
@@ -357,7 +356,7 @@ const BillingPage = () => {
 
             {selectedBill ? <InvoiceViewer bill={selectedBill} /> : null}
 
-            <DialogFooter className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <DialogFooter>
               <Button
                 variant="outline"
                 type="button"
@@ -369,20 +368,17 @@ const BillingPage = () => {
           </DialogContent>
         </Dialog>
 
-        <Card className="bg-card text-card-foreground border-border">
-          <CardHeader>
-            <CardTitle>Invoices</CardTitle>
-          </CardHeader>
-
-          <CardContent>
+        <section>
+          <SectionHeader title="Invoices" />
+          <Card className="overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Patient</TableHead>
                   <TableHead>Date / Time</TableHead>
-                  <TableHead>Amount</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Action</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -392,16 +388,16 @@ const BillingPage = () => {
                   const displayPatient = bill.patientName ?? bill.patient?.name ?? 'Unknown';
 
                   return (
-                    <TableRow key={bill.id || bill._id} className="hover:bg-muted">
+                    <TableRow key={bill.id || bill._id}>
                       <TableCell className="font-medium">{displayPatient}</TableCell>
-                      <TableCell>{formatDateTime(bill.billedAt)}</TableCell>
-                      <TableCell>{formatMoney(displayAmount)}</TableCell>
+                      <TableCell className="tabular-nums text-muted-foreground">{formatDateTime(bill.billedAt)}</TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">{formatMoney(displayAmount)}</TableCell>
                       <TableCell>
                         <StatusBadge status={(bill.status || '').toLowerCase()} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="py-1.5 pr-1.5 text-right">
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           type="button"
                           onClick={() => {
@@ -418,10 +414,10 @@ const BillingPage = () => {
               </TableBody>
             </Table>
             {shown.length === 0 && (
-              <p className="py-8 text-center text-sm text-muted-foreground">{bills.length === 0 ? 'No bills yet.' : 'No bills match.'}</p>
+              <EmptyState icon={<ReceiptIndianRupee />} title={bills.length === 0 ? 'No bills yet.' : 'No bills match.'} />
             )}
-          </CardContent>
-        </Card>
+          </Card>
+        </section>
       </div>
     </>
   );

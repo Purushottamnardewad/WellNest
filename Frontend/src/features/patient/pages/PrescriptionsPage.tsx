@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { AlertTriangle, Download, Eye, Pill, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CircleAlert, Download, Eye, Pill, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
-import { StatsCard } from '@/components/shared/StatsCard';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { getPrescriptionPdf, getPrescriptions, saveFile } from '@/utils/api';
@@ -37,7 +40,7 @@ export default function PrescriptionsPage() {
     }
   };
 
-  if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  if (error) return <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>;
   if (!prescriptions) return <PageLoader />;
 
   const found = prescriptions.filter((prescription) =>
@@ -46,44 +49,47 @@ export default function PrescriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatsCard title="Active" value={prescriptions.filter(isActive).length} icon={<Pill className="h-5 w-5" />} />
-        <StatsCard title="Ending in 3 days" value={prescriptions.filter(endsSoon).length} icon={<AlertTriangle className="h-5 w-5" />} />
-        <StatsCard title="Total" value={prescriptions.length} icon={<RefreshCw className="h-5 w-5" />} />
-      </div>
+      <StatsGrid className="grid-cols-2 sm:grid-cols-3">
+        <StatsCard title="Active" value={prescriptions.filter(isActive).length} icon={<Pill />} />
+        <StatsCard title="Ending in 3 days" value={prescriptions.filter(endsSoon).length} icon={<AlertTriangle />} />
+        <StatsCard title="Total" value={prescriptions.length} icon={<RefreshCw />} />
+      </StatsGrid>
 
       {prescriptions.length > 0 && (
-        <SearchInput label="Search by medicine or doctor" value={search} onChange={setSearch} />
+        <Toolbar><SearchInput label="Search by medicine or doctor" value={search} onChange={setSearch} /></Toolbar>
       )}
       {found.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {prescriptions.length === 0 ? 'No prescriptions yet.' : 'No prescriptions match.'}
-        </p>
+        <Card>
+          <EmptyState icon={<Pill />} title={prescriptions.length === 0 ? 'No prescriptions yet.' : 'No prescriptions match.'} />
+        </Card>
       )}
 
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {found.map((prescription) => (
           <li key={prescription.id}>
-            <Card className="flex h-full flex-col p-5">
+            <Card className="flex h-full flex-col p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-semibold">{prescription.patientName}</h2>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold">{prescription.patientName}</h2>
                   <p className="text-sm text-muted-foreground">Prescribed by {prescription.doctorName}</p>
                 </div>
-                <span className="text-sm text-muted-foreground">{formatDate(prescription.createdAt)}</span>
+                <span className="text-xs leading-5 tabular-nums text-muted-foreground">{formatDate(prescription.createdAt)}</span>
               </div>
-              <ul className="mt-4 space-y-1 text-sm">
+              <ul className="mt-4 space-y-1.5 text-sm">
                 {prescription.medications.map((medication, index) => (
-                  <li key={index}>{medication.name} {medication.dosage}, {medication.duration}</li>
+                  <li key={index}>
+                    <span className="font-medium">{medication.name}</span>{' '}
+                    <span className="text-muted-foreground">{medication.dosage}, {medication.duration}</span>
+                  </li>
                 ))}
               </ul>
-              {prescription.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{prescription.notes}</p>}
-              <div className="mt-auto flex gap-3 pt-5">
+              {prescription.notes && <p className="mt-4 whitespace-pre-wrap break-words border-t pt-3 text-sm text-muted-foreground">{prescription.notes}</p>}
+              <div className="mt-auto flex gap-2 pt-5">
                 <Button variant="outline" className="flex-1" onClick={() => view(prescription.id)}>
-                  <Eye className="mr-2 h-4 w-4" aria-hidden /> View
+                  <Eye aria-hidden /> View
                 </Button>
-                <Button className="flex-1" onClick={() => download(prescription.id)}>
-                  <Download className="mr-2 h-4 w-4" aria-hidden /> Download
+                <Button variant="outline" className="flex-1" onClick={() => download(prescription.id)}>
+                  <Download aria-hidden /> Download
                 </Button>
               </div>
             </Card>

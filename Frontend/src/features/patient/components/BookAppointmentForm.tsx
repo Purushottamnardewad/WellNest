@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { SELECT_CLASS } from "@/components/ui/nativeSelect";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { TEXT_LINK } from "@/components/ui/link";
+import { NativeSelect } from "@/components/ui/native-select";
+import { SEGMENTED_ITEM, SEGMENTED_TRACK } from "@/components/ui/segmented";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { bookAppointment, getDoctors, getFamily } from "@/utils/api";
 import type { Doctor, FamilyMember } from "@/utils/api";
@@ -75,18 +80,15 @@ export default function BookAppointmentForm({
   };
 
   return (
-    <div className="bg-card text-card-foreground">
+    <div>
       <form className="space-y-4" onSubmit={handleSubmit}>
 
-        <div>
-          <label htmlFor="booking-person" className="block text-sm font-medium text-foreground mb-2">
-            Who is the visit for?
-          </label>
-          <select
+        <div className="space-y-1.5">
+          <Label htmlFor="booking-person">Who is the visit for?</Label>
+          <NativeSelect
             id="booking-person"
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
-            className={SELECT_CLASS}
           >
             <option value={MYSELF}>{user?.name} (me)</option>
             {family.map((member) => (
@@ -94,56 +96,50 @@ export default function BookAppointmentForm({
                 {member.name} ({member.relation})
               </option>
             ))}
-          </select>
-          <Link to="/patient/family" className="inline-block mt-1 text-xs text-primary hover:underline">
+          </NativeSelect>
+          <Link to="/patient/family" className={cn(TEXT_LINK, 'inline-block text-xs')}>
             Add a family member
           </Link>
         </div>
 
         {/* DOCTOR */}
-        <div>
-        <label htmlFor="booking-doctor" className="block text-sm font-medium text-foreground mb-2">Doctor</label>
-        <select
-          required
-          id="booking-doctor"
-          name="doctor"
-          value={doctorId}
-          onChange={(e) => {
-            setDoctorId(e.target.value);
-            setTime("");
-          }}
-          className={SELECT_CLASS}
-        >
-          <option value="">Choose a doctor...</option>
-          {doctors.map((doc) => (
-            <option key={doc._id} value={doc._id}>
-              {doc.name}
-              {doc.specialty ? ` (${doc.specialty})` : ""}
-            </option>
-          ))}
-        </select>
+        <div className="space-y-1.5">
+          <Label htmlFor="booking-doctor">Doctor</Label>
+          <NativeSelect
+            required
+            id="booking-doctor"
+            name="doctor"
+            value={doctorId}
+            onChange={(e) => {
+              setDoctorId(e.target.value);
+              setTime("");
+            }}
+          >
+            <option value="">Choose a doctor...</option>
+            {doctors.map((doc) => (
+              <option key={doc._id} value={doc._id}>
+                {doc.name}
+                {doc.specialty ? ` (${doc.specialty})` : ""}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
 
         {doctor && (
-          <div className="rounded-lg bg-muted p-4">
+          <div className="rounded-md border bg-muted/50 p-4">
             <DoctorSummary doctor={doctor} />
           </div>
         )}
 
         {/* TYPE */}
-        <div role="group" aria-label="Type of visit" className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div role="group" aria-label="Type of visit" className={cn(SEGMENTED_TRACK, "grid grid-cols-3")}>
           {["in-person", "video", "phone"].map((type) => (
             <button
               key={type}
               type="button"
               aria-pressed={appointmentType === type}
               onClick={() => setAppointmentType(type)}
-              className={cn(
-                "px-2 py-2.5 rounded-lg text-sm font-medium border capitalize transition sm:px-4",
-                appointmentType === type
-                  ? "bg-primary/10 border-primary text-primary"
-                  : "bg-background border-border text-foreground hover:bg-muted"
-              )}
+              className={cn(SEGMENTED_ITEM, "capitalize")}
             >
               {type.replace("-", " ")}
             </button>
@@ -159,7 +155,7 @@ export default function BookAppointmentForm({
           refreshKey={refreshKey}
         />
 
-        <textarea
+        <Textarea
           name="reason"
           aria-label="Reason for visit"
           value={reason}
@@ -167,16 +163,11 @@ export default function BookAppointmentForm({
           rows={2}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Reason for visit (optional)"
-          className={cn(SELECT_CLASS, "h-auto")}
         />
 
-        <button
-          type="submit"
-          disabled={loading || !time}
-          className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium hover:opacity-90 transition disabled:opacity-60"
-        >
+        <Button type="submit" size="lg" className="w-full" disabled={loading || !time}>
           {loading ? "Booking..." : "Confirm Booking"}
-        </button>
+        </Button>
       </form>
     </div>
   );

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { NativeSelect } from '@/components/ui/native-select';
 import { clinicDay } from '@/utils/clinicTime';
 
 export interface PersonDetails {
@@ -45,19 +45,19 @@ export function PersonFields({ value, onChange, children }: PersonFieldsProps) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor={`${id}-name`}>Full name</Label>
         <Input id={`${id}-name`} name="name" value={value.name} onChange={set('name')} minLength={2} maxLength={80} required />
       </div>
 
       {children}
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor={`${id}-phone`}>Phone</Label>
         <Input id={`${id}-phone`} name="phone" type="tel" value={value.phone} onChange={set('phone')} placeholder="+91 98765 43210" />
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor={`${id}-dob`}>Date of birth</Label>
         <Input
           id={`${id}-dob`}
@@ -70,27 +70,27 @@ export function PersonFields({ value, onChange, children }: PersonFieldsProps) {
         />
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor={`${id}-gender`}>Gender</Label>
-        <select id={`${id}-gender`} name="gender" value={value.gender} onChange={set('gender')} className={SELECT_CLASS}>
+        <NativeSelect id={`${id}-gender`} name="gender" value={value.gender} onChange={set('gender')}>
           <option value="">Not set</option>
           <option value="male">Male</option>
           <option value="female">Female</option>
           <option value="other">Other</option>
-        </select>
+        </NativeSelect>
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor={`${id}-blood`}>Blood group</Label>
-        <select id={`${id}-blood`} name="bloodGroup" value={value.bloodGroup} onChange={set('bloodGroup')} className={SELECT_CLASS}>
+        <NativeSelect id={`${id}-blood`} name="bloodGroup" value={value.bloodGroup} onChange={set('bloodGroup')}>
           <option value="">Not known</option>
           {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((group) => (
             <option key={group}>{group}</option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
-      <div className="space-y-1 sm:col-span-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor={`${id}-allergies`}>Allergies</Label>
         <Textarea
           id={`${id}-allergies`}

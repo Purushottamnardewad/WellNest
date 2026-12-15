@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import { FormError } from '@/components/auth/AuthCard';
+import { SettingsSection } from '@/components/shared/SettingsSection';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
-import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
+import { NativeSelect } from '@/components/ui/native-select';
 import { updateAvailability } from '@/utils/api';
 import type { WorkingDay } from '@/utils/api';
 import { CLINIC_TIMES, WEEKDAYS } from '@/utils/availability';
@@ -45,57 +45,50 @@ export function WorkingHoursForm({ saved }: { saved: WorkingDay[] | null }) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Working Hours</CardTitle>
-        <CardDescription>
-          Patients can only book these times. Appointments already booked stay as they are. For time off, request leave.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <FormError>{error}</FormError>
-          <ul className="divide-y divide-border">
-            {rows.map((row, index) => {
-              const { name } = WEEKDAYS[index];
-              const time = (field: 'from' | 'to', label: string) => (
-                <select
-                  aria-label={`${name}, ${label}`}
-                  value={row[field]}
-                  onChange={(e) => change(row.day, { [field]: e.target.value })}
-                  className={cn(SELECT_CLASS, 'w-32')}
-                >
-                  {CLINIC_TIMES.map((option) => <option key={option}>{option}</option>)}
-                </select>
-              );
-              return (
-                <li key={row.day} className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                  <label className="flex w-32 items-center gap-3 text-sm font-medium">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-primary"
-                      checked={row.works}
-                      onChange={(e) => change(row.day, { works: e.target.checked })}
-                    />
-                    {name}
-                  </label>
-                  {row.works ? (
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      {time('from', 'first appointment')} <span>to</span> {time('to', 'last appointment')}
-                    </div>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">Day off</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="text-xs text-muted-foreground">The times are when the first and last appointments start.</p>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Hours'}</Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <SettingsSection
+      title="Working Hours"
+      description="Patients can only book these times. Appointments already booked stay as they are. For time off, request leave."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormError>{error}</FormError>
+        <ul className="divide-y border-y">
+          {rows.map((row, index) => {
+            const { name } = WEEKDAYS[index];
+            const time = (field: 'from' | 'to', label: string) => (
+              <NativeSelect
+                aria-label={`${name}, ${label}`}
+                value={row[field]}
+                onChange={(e) => change(row.day, { [field]: e.target.value })}
+                className="w-32"
+              >
+                {CLINIC_TIMES.map((option) => <option key={option}>{option}</option>)}
+              </NativeSelect>
+            );
+            return (
+              <li key={row.day} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
+                <label className="flex w-32 items-center gap-3 text-sm font-medium">
+                  <Checkbox
+                    checked={row.works}
+                    onChange={(e) => change(row.day, { works: e.target.checked })}
+                  />
+                  {name}
+                </label>
+                {row.works ? (
+                  <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+                    {time('from', 'first appointment')} <span className="text-muted-foreground">to</span> {time('to', 'last appointment')}
+                  </div>
+                ) : (
+                  <span className="text-sm text-muted-foreground">Day off</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted-foreground">The times are when the first and last appointments start.</p>
+        <div className="flex justify-end">
+          <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Hours'}</Button>
+        </div>
+      </form>
+    </SettingsSection>
   );
 }

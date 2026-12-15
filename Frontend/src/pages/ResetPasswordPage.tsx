@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TEXT_LINK } from '@/components/ui/link';
 import { useAuth } from '@/context/AuthContext';
 import { resetPassword } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
@@ -37,7 +39,7 @@ const ResetPasswordPage = () => {
 
   if (!token) {
     return (
-      <AuthCard title="This link is incomplete" description="Open the link from your email again, or ask for a new one.">
+      <AuthCard icon={<TriangleAlert />} tone="warning" title="This link is incomplete" description="Open the link from your email again, or ask for a new one.">
         <Button asChild className="w-full"><Link to="/forgot-password">Get a New Link</Link></Button>
       </AuthCard>
     );
@@ -47,7 +49,7 @@ const ResetPasswordPage = () => {
     <AuthCard title="Choose a new password" description="You'll be logged out on every device.">
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError>{error}</FormError>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="password">New password</Label>
           <Input
             id="password" type="password" autoComplete="new-password" aria-describedby="password-help"
@@ -57,8 +59,8 @@ const ResetPasswordPage = () => {
         </div>
         <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : 'Save Password'}</Button>
       </form>
-      <p className="mt-4 text-center text-sm">
-        <Link to="/forgot-password" className="font-medium text-primary underline underline-offset-4">Get a new link</Link>
+      <p className="mt-5 text-center text-sm">
+        <Link to="/forgot-password" className={TEXT_LINK}>Get a new link</Link>
       </p>
     </AuthCard>
   );

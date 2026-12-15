@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { toast } from 'sonner';
+import { Callout } from '@/components/shared/Callout';
 import { ChangePasswordForm } from '@/components/shared/ChangePasswordForm';
+import { FactList } from '@/components/shared/FactList';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { SettingsSection } from '@/components/shared/SettingsSection';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -56,7 +59,7 @@ const SettingsPage = () => {
     }
   };
 
-  if (error) return <p className="text-sm text-destructive" role="alert">{error}</p>;
+  if (error) return <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>;
   if (!form) {
     return <PageLoader />;
   }
@@ -70,64 +73,54 @@ const SettingsPage = () => {
   });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl">
       <WorkingHoursForm saved={profile.availability} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile Settings</CardTitle>
-          <CardDescription>
-            Patients see your specialty, qualifications, experience, fee and bio when they book. Your phone number stays private.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-4 rounded-lg bg-muted p-4 text-sm">
-            <dl className="grid gap-4 sm:grid-cols-3">
-              {[['Email', profile.email], ['Specialty', profile.specialty], ['License number', profile.licenseNumber]].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium break-words">{value || 'Not provided'}</dd>
-                </div>
-              ))}
-            </dl>
-              <p className="text-xs text-muted-foreground">
-                These were checked when you joined. Ask a moderator if they need to change.
-              </p>
-            </div>
+      <SettingsSection
+        title="Profile Settings"
+        description="Patients see your specialty, qualifications, experience, fee and bio when they book. Your phone number stays private."
+      >
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="rounded-md border bg-muted/50 p-4">
+            <FactList
+              facts={[['Email', profile.email, 'wide'], ['Specialty', profile.specialty], ['License number', profile.licenseNumber]]}
+            />
+            <p className="mt-4 text-xs text-muted-foreground">
+              These were checked when you joined. Ask a moderator if they need to change.
+            </p>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="name">Full name</Label>
-                <Input {...field('name')} minLength={2} maxLength={80} required />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="phone">Phone</Label>
-                <Input {...field('phone')} type="tel" placeholder="+91 98765 43210" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="qualifications">Qualifications</Label>
-                <Input {...field('qualifications')} maxLength={200} placeholder="MBBS, MD" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="experienceYears">Years of experience</Label>
-                <Input {...field('experienceYears')} type="number" min={0} max={70} step={1} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="consultationFee">Consultation fee (₹)</Label>
-                <Input {...field('consultationFee')} type="number" min={0} step="0.01" />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="bio">About you</Label>
-                <Textarea {...field('bio')} maxLength={600} />
-              </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="name">Full name</Label>
+              <Input {...field('name')} minLength={2} maxLength={80} required />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">Phone</Label>
+              <Input {...field('phone')} type="tel" placeholder="+91 98765 43210" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qualifications">Qualifications</Label>
+              <Input {...field('qualifications')} maxLength={200} placeholder="MBBS, MD" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="experienceYears">Years of experience</Label>
+              <Input {...field('experienceYears')} type="number" min={0} max={70} step={1} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="consultationFee">Consultation fee (₹)</Label>
+              <Input {...field('consultationFee')} type="number" min={0} step="0.01" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="bio">About you</Label>
+              <Textarea {...field('bio')} maxLength={600} />
+            </div>
+          </div>
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
+          </div>
+        </form>
+      </SettingsSection>
       <ChangePasswordForm />
     </div>
   );

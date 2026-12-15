@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { rescheduleAppointment } from '@/utils/api';
 import { appointmentDay } from '@/utils/clinicTime';
 import { SlotPicker } from './SlotPicker';
@@ -44,13 +45,9 @@ export function RescheduleForm({ appointment, onClose, onDone }: RescheduleFormP
         refreshKey={refreshKey}
       />
 
-      <button
-        type="submit"
-        disabled={saving || !time}
-        className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium hover:opacity-90 transition disabled:opacity-60"
-      >
+      <Button type="submit" size="lg" className="w-full" disabled={saving || !time}>
         {saving ? 'Moving...' : 'Confirm New Time'}
-      </button>
+      </Button>
     </form>
   );
 }

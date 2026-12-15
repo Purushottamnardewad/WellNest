@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { CalendarX, CircleAlert, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormError } from '@/components/auth/AuthCard';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,16 +44,16 @@ const LeaveForm = ({ onDone }: { onDone: () => void }) => {
     <form onSubmit={handleSubmit} className="space-y-4">
       <FormError>{error}</FormError>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="startDate">First day</Label>
           <Input id="startDate" type="date" required min={clinicDay()} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label htmlFor="endDate">Last day</Label>
           <Input id="endDate" type="date" required min={form.startDate || clinicDay()} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label htmlFor="reason">Reason</Label>
         <Textarea id="reason" required maxLength={500} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
       </div>
@@ -79,38 +81,39 @@ const LeavePage = () => {
     reload();
   }, [reload]);
 
-  if (error && !data) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  if (error && !data) return <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>;
   if (!data) return <PageLoader />;
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <CardTitle>My requests</CardTitle>
           <CardDescription>Once approved, patients can't book those days.</CardDescription>
         </div>
-        <Button onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4" aria-hidden /> New Request</Button>
+        <Button onClick={() => setOpen(true)}><Plus aria-hidden /> New Request</Button>
       </CardHeader>
-      <CardContent>
-        {data.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No leave requests yet.</p>}
-        <ul className="space-y-3">
+
+      {data.length === 0 && <EmptyState icon={<CalendarX />} title="No leave requests yet." className="border-t" />}
+      {data.length > 0 && (
+        <ul className="divide-y border-t">
           {data.map((request) => (
-            <li key={request._id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-border p-4">
-              <div className="min-w-0 space-y-1 text-sm">
-                <p className="font-medium">
+            <li key={request._id} className="flex items-start justify-between gap-4 px-4 py-3.5 sm:px-5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium tabular-nums">
                   {formatDay(request.startDate)}
                   {request.endDate !== request.startDate && ` to ${formatDay(request.endDate)}`}
                 </p>
-                <p className="break-words text-muted-foreground">{request.reason}</p>
+                <p className="mt-0.5 break-words text-sm text-muted-foreground">{request.reason}</p>
                 {request.rejectionReason && (
-                  <p className="break-words text-muted-foreground">Rejected because: {request.rejectionReason}</p>
+                  <p className="mt-1 break-words text-xs text-muted-foreground">Rejected because: {request.rejectionReason}</p>
                 )}
               </div>
               <StatusBadge status={request.status.toLowerCase()} label={request.status} />
             </li>
           ))}
         </ul>
-      </CardContent>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

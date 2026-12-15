@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -45,14 +46,13 @@ const ApprovalsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
+      <Toolbar actions={<FilterTabs label="Approval status" options={FILTERS} value={filter} onChange={setFilter} />}>
+        <p className="min-w-0 flex-1 basis-80 text-sm text-muted-foreground">
           Check each doctor's license before approving. Only approved doctors can log in or be booked.
         </p>
-        <FilterTabs label="Approval status" options={FILTERS} value={filter} onChange={setFilter} />
-      </div>
+      </Toolbar>
 
-      <Card>
+      <Card className="overflow-hidden">
         <ListArea loading={loading} error={error} hasData={Boolean(doctors)} isEmpty={doctors?.length === 0} empty={`No ${filter} doctors.`}>
           <Table>
             <TableHeader>
@@ -71,9 +71,9 @@ const ApprovalsPage = () => {
                     <p className="font-medium">{doctor.name}</p>
                     <p className="text-xs text-muted-foreground">{doctor.email}</p>
                   </TableCell>
-                  <TableCell>{doctor.specialty || 'Not provided'}</TableCell>
-                  <TableCell>{doctor.licenseNumber || 'Not provided'}</TableCell>
-                  <TableCell>{formatDate(doctor.createdAt)}</TableCell>
+                  <TableCell className="text-muted-foreground">{doctor.specialty || 'Not provided'}</TableCell>
+                  <TableCell className="tabular-nums">{doctor.licenseNumber || 'Not provided'}</TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">{formatDate(doctor.createdAt)}</TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-2">
                       {doctor.approvalStatus !== 'approved' && (

@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react';
+import { ChartTooltip } from '@/components/shared/ChartTooltip';
+import { AXIS_TICK, BAR, GRID_STROKE, HOVER_BAND } from '@/components/shared/chartTheme';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { getEarningsData } from '@/utils/api';
 import { generateEarningsPDF, exportToCSV } from '@/utils/pdf';
 import { formatMoney, formatMoneyShort } from '@/utils/money';
 import { clinicDay } from '@/utils/clinicTime';
 import { useAuth } from '@/context/AuthContext';
-import { TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet } from 'lucide-react';
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { TrendingDown, TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet, Wallet } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+
+const REPORT_ROW =
+  'flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5';
+const REPORT_ICON = 'flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground/[0.06] text-muted-foreground [&_svg]:size-4';
 
 const EarningsPage = () => {
   const { user } = useAuth();
@@ -30,144 +39,126 @@ const EarningsPage = () => {
 
   if (!earnings) {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-background p-6">
-        <IndianRupee className="w-16 h-16 text-muted-foreground/50 mb-4" />
-        <h2 className="text-2xl font-bold text-foreground">Earnings Not Available</h2>
-        <p className="text-muted-foreground text-center mt-2 max-w-md">
-          We couldn't load your earnings. Please refresh the page.
-        </p>
-      </div>
+      <EmptyState
+        icon={<IndianRupee />}
+        title="Earnings Not Available"
+        titleAs="h2"
+        description="We couldn't load your earnings. Please refresh the page."
+        className="py-24"
+      />
     );
   }
 
+  const { change } = earnings.today;
+  const Trend = change < 0 ? TrendingDown : TrendingUp;
+
   return (
-    <>
-      <div className="space-y-6">
+    <div className="space-y-8">
 
-        {/* STATS */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* STATS */}
+      <StatsGrid className="sm:grid-cols-3">
+        <StatsCard
+          title="Today's Earnings"
+          value={formatMoney(earnings.today.value)}
+          icon={<IndianRupee />}
+          note={
+            <span className={cn('inline-flex items-center gap-1 tabular-nums', change < 0 ? 'text-destructive' : change > 0 && 'text-success')}>
+              {Boolean(change) && <Trend className="size-3.5 shrink-0" aria-hidden />}
+              {change === null
+                ? 'Nothing earned yesterday to compare with'
+                : `${change > 0 ? '+' : ''}${change}% from yesterday`}
+            </span>
+          }
+        />
+        <StatsCard
+          title="Monthly Earnings"
+          value={formatMoney(earnings.monthly.value)}
+          icon={<Calendar />}
+          note={earnings?.monthly?.month || 'N/A'}
+        />
+        <StatsCard
+          title="Total Earnings"
+          value={formatMoney(earnings.total.value)}
+          icon={<Wallet />}
+          note="Lifetime total"
+        />
+      </StatsGrid>
 
-          <Card className="bg-card text-card-foreground border-border">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Today's Earnings</CardTitle>
-              <TrendingUp className="w-5 h-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{formatMoney(earnings.today.value)}</p>
-              <p className={`text-sm ${earnings.today.change < 0 ? 'text-destructive' : 'text-success'}`}>
-                {earnings.today.change === null
-                  ? 'Nothing earned yesterday to compare with'
-                  : `${earnings.today.change > 0 ? '+' : ''}${earnings.today.change}% from yesterday`}
-              </p>
-            </CardContent>
-          </Card>
+      {/* CHART + EXPORT */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
 
-          <Card className="bg-card text-card-foreground border-border">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Monthly Earnings</CardTitle>
-              <Calendar className="w-5 h-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{formatMoney(earnings.monthly.value)}</p>
-              <p className="text-sm text-muted-foreground">
-                {earnings?.monthly?.month || 'N/A'}
-              </p>
-            </CardContent>
-          </Card>
+        {/* CHART */}
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Earnings Trend</CardTitle>
+            <CardDescription>Last 7 days</CardDescription>
+          </CardHeader>
 
-          <Card className="bg-card text-card-foreground border-border">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Total Earnings</CardTitle>
-              <IndianRupee className="w-5 h-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{formatMoney(earnings.total.value)}</p>
-              <p className="text-sm text-muted-foreground">
-                Lifetime total
-              </p>
-            </CardContent>
-          </Card>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={earnings?.trend || []} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke={GRID_STROKE} />
+                <XAxis dataKey="name" interval={0} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
+                <YAxis tick={AXIS_TICK} width={52} tickLine={false} axisLine={false} tickFormatter={formatMoneyShort} />
+                <Tooltip
+                  cursor={HOVER_BAND}
+                  content={({ active, payload, label }) =>
+                    active && payload?.length
+                      ? <ChartTooltip value={`Earned: ${formatMoney(Number(payload[0].value))}`} label={String(label)} />
+                      : null
+                  }
+                />
+                <Bar dataKey="value" {...BAR} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
 
-        </div>
+        {/* EXPORT */}
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <CardTitle>Download Reports</CardTitle>
+            <CardDescription>Export your earnings data.</CardDescription>
+          </CardHeader>
 
-        {/* CHART + EXPORT */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="divide-y border-t">
 
-          {/* CHART */}
-          <Card className="bg-card text-card-foreground border-border">
-            <CardHeader>
-              <CardTitle>Earnings Trend</CardTitle>
-              <CardDescription>Last 7 days</CardDescription>
-            </CardHeader>
+            {/* PDF */}
+            <button
+              onClick={() => generateEarningsPDF(earnings, user?.name ?? 'Doctor')}
+              className={REPORT_ROW}
+            >
+              <span className={REPORT_ICON} aria-hidden><FileText /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Monthly Report (PDF)</span>
+                <span className="block text-xs text-muted-foreground">
+                  Detailed earnings breakdown
+                </span>
+              </span>
+              <Download className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
+            </button>
 
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={earnings?.trend || []}>
-                  <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={56} tickLine={false} axisLine={false} tickFormatter={formatMoneyShort} />
-                  <Tooltip
-                    cursor={{ fill: 'hsl(var(--muted))' }}
-                    contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                    labelStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                    formatter={(value) => [formatMoney(Number(value)), 'Earned']}
-                  />
-                  <Bar dataKey="value" fill="hsl(var(--primary))" maxBarSize={24} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+            {/* EXCEL */}
+            <button
+              onClick={() => exportToCSV(earnings.transactions.map((t: any) => ({ Date: clinicDay(new Date(t.date)), Patient: t.patientName, Amount: t.amount })), 'earnings')}
+              className={REPORT_ROW}
+            >
+              <span className={REPORT_ICON} aria-hidden><FileSpreadsheet /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Recent Payments (CSV)</span>
+                <span className="block text-xs text-muted-foreground">
+                  Last 10 payments, opens in Excel
+                </span>
+              </span>
+              <Download className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
+            </button>
 
-          {/* EXPORT */}
-          <Card className="bg-card text-card-foreground border-border">
-            <CardHeader>
-              <CardTitle>Download Reports</CardTitle>
-              <CardDescription>Export your earnings data.</CardDescription>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-
-              {/* PDF */}
-              <button
-                onClick={() => generateEarningsPDF(earnings, user?.name ?? 'Doctor')}
-                className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
-              >
-                <div className="flex items-center space-x-3">
-                  <FileText className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="font-medium text-left">Monthly Report (PDF)</p>
-                    <p className="text-sm text-muted-foreground text-left">
-                      Detailed earnings breakdown
-                    </p>
-                  </div>
-                </div>
-                <Download className="w-5 h-5 text-muted-foreground" />
-              </button>
-
-              {/* EXCEL */}
-              <button
-                onClick={() => exportToCSV(earnings.transactions.map((t: any) => ({ Date: clinicDay(new Date(t.date)), Patient: t.patientName, Amount: t.amount })), 'earnings')}
-                className="w-full flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted transition"
-              >
-                <div className="flex items-center space-x-3">
-                  <FileSpreadsheet className="w-8 h-8 text-primary" />
-                  <div>
-                    <p className="font-medium text-left">Recent Payments (CSV)</p>
-                    <p className="text-sm text-muted-foreground text-left">
-                      Last 10 payments, opens in Excel
-                    </p>
-                  </div>
-                </div>
-                <Download className="w-5 h-5 text-muted-foreground" />
-              </button>
-
-            </CardContent>
-          </Card>
-
-        </div>
+          </div>
+        </Card>
 
       </div>
-    </>
+
+    </div>
   );
 };
 

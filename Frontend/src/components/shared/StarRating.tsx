@@ -1,14 +1,21 @@
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function StarRating({ rating, className }: { rating: number; className?: string }) {
+interface StarRatingProps {
+  rating: number;
+  className?: string;
+  /** One star instead of five, for when the number is written next to it. */
+  compact?: boolean;
+}
+
+export function StarRating({ rating, className, compact }: StarRatingProps) {
   return (
     <span role="img" aria-label={`${rating} out of 5 stars`} className={cn('inline-flex gap-0.5', className)}>
-      {[1, 2, 3, 4, 5].map((star) => (
+      {(compact ? [1] : [1, 2, 3, 4, 5]).map((star) => (
         <Star
           key={star}
           aria-hidden
-          className={cn('w-4 h-4', star <= Math.round(rating) ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/40')}
+          className={cn('size-4', star <= Math.round(rating) ? 'fill-rating text-rating' : 'fill-border text-border')}
         />
       ))}
     </span>
@@ -38,8 +45,8 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (valu
               <Star
                 aria-hidden
                 className={cn(
-                  'w-8 h-8 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
-                  star <= value ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/40'
+                  'size-7 rounded-sm transition-transform duration-150 hover:scale-110 peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
+                  star <= value ? 'fill-rating text-rating' : 'text-subtle-foreground'
                 )}
               />
             </label>

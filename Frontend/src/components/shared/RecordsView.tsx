@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Download, FileText, Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
+import { AlertTriangle, Download, FileText, Image as ImageIcon, Loader2, Pill, Stethoscope, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import { Avatar } from '@/components/shared/Avatar';
+import { Callout } from '@/components/shared/Callout';
 import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { FactList } from '@/components/shared/FactList';
+import type { Fact } from '@/components/shared/FactList';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { SectionHeader } from '@/components/shared/SectionHeader';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { deleteDocument, downloadDocument, getRecords, uploadDocument } from '@/utils/api';
 import type { MedicalDocument, MedicalRecords } from '@/utils/api';
 import { appointmentDay, formatDate, formatDay } from '@/utils/clinicTime';
-import { initialsOf } from '@/utils/people';
 import type { Person } from '@/utils/people';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -18,16 +24,9 @@ const formatSize = (bytes: number) =>
 
 const Section = ({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) => (
   <section>
-    <div className="flex items-center justify-between gap-4 mb-3">
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-      {action}
-    </div>
+    <SectionHeader title={title} action={action} />
     {children}
   </section>
-);
-
-const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-sm text-muted-foreground border border-dashed border-border rounded-lg p-4">{children}</p>
 );
 
 type RecordsViewProps = { person: Pick<Person, 'patientId' | 'familyMemberId'> };
@@ -100,70 +99,62 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
     }
   };
 
-  if (error) return <p className="text-sm text-destructive" role="alert">{error}</p>;
+  if (error) return <Callout tone="danger" role="alert">{error}</Callout>;
   if (!records) {
     return <PageLoader />;
   }
 
   const { person, visits, prescriptions, documents } = records;
-  const facts = [
+  const facts: Fact[] = [
     ['Age', person.age === null ? null : `${person.age} years`],
     ['Gender', person.gender && person.gender[0].toUpperCase() + person.gender.slice(1)],
     ['Blood group', person.bloodGroup],
     ['Phone', person.phone],
-    ['Email', person.email],
+    ['Email', person.email, 'wide'],
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
       <div className="space-y-4">
-        <div className="bg-muted rounded-lg p-4 sm:p-6">
-          <div className="text-center mb-4">
-            <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-3 text-primary-foreground font-bold text-xl">
-              {initialsOf(person.name)}
+        <Card className="p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <Avatar name={person.name} size="lg" />
+            <div className="min-w-0">
+              <p className="break-words text-md font-semibold">{person.name}</p>
+              {person.relation && (
+                <p className="text-sm text-muted-foreground">{person.relation} of {person.accountName}</p>
+              )}
             </div>
-            <p className="text-lg font-semibold text-foreground">{person.name}</p>
-            {person.relation && (
-              <p className="text-sm text-muted-foreground">{person.relation} of {person.accountName}</p>
-            )}
           </div>
-          <dl className="space-y-2 text-sm">
-            {facts.map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="text-foreground text-right break-words min-w-0">{value || 'Not provided'}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+          <FactList facts={facts} className="mt-5 border-t pt-5" />
+        </Card>
 
         {person.allergies && (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <AlertTriangle className="w-4 h-4 text-destructive" /> Allergies
-            </p>
-            <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{person.allergies}</p>
-          </div>
+          <Callout tone="danger" icon={<AlertTriangle />}>
+            <p className="font-medium">Allergies</p>
+            <p className="mt-0.5 whitespace-pre-wrap break-words">{person.allergies}</p>
+          </Callout>
         )}
       </div>
 
-      <div className="lg:col-span-2 space-y-8 min-w-0">
+      <div className="min-w-0 space-y-8 lg:col-span-2">
         <Section title="Visits">
           {visits.length === 0 ? (
-            <Empty>No completed visits yet.</Empty>
+            <Card><EmptyState icon={<Stethoscope />} title="No completed visits yet." /></Card>
           ) : (
-            <ul className="space-y-3">
+            <ul className="ml-1 space-y-6 border-l">
               {visits.map((visit) => (
-                <li key={visit.id} className="border border-border rounded-lg p-4">
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <p className="font-medium text-foreground">{visit.diagnosis ?? 'No diagnosis recorded'}</p>
-                    <p className="text-sm text-muted-foreground">{formatDay(appointmentDay(visit))}</p>
+                <li key={visit.id} className="relative pl-5">
+                  <span className="absolute -left-[3.5px] top-[7px] size-1.5 rounded-full bg-subtle-foreground" aria-hidden />
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                    <p className="min-w-0 break-words text-sm font-medium">{visit.diagnosis ?? 'No diagnosis recorded'}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">{formatDay(appointmentDay(visit))}</p>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {visit.doctorName}{visit.specialty && `, ${visit.specialty}`}
                   </p>
-                  {visit.reason && <p className="text-sm text-muted-foreground mt-2">Reason: {visit.reason}</p>}
-                  {visit.visitNotes && <p className="text-sm text-foreground mt-2 whitespace-pre-wrap">{visit.visitNotes}</p>}
+                  {visit.reason && <p className="mt-2 break-words text-sm text-muted-foreground">Reason: {visit.reason}</p>}
+                  {visit.visitNotes && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{visit.visitNotes}</p>}
                 </li>
               ))}
             </ul>
@@ -172,23 +163,25 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
 
         <Section title="Prescriptions">
           {prescriptions.length === 0 ? (
-            <Empty>No prescriptions yet.</Empty>
+            <Card><EmptyState icon={<Pill />} title="No prescriptions yet." /></Card>
           ) : (
-            <ul className="space-y-3">
-              {prescriptions.map((prescription) => (
-                <li key={prescription.id} className="border border-border rounded-lg p-4">
-                  <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-                    <span>{prescription.doctorName}</span>
-                    <span>{formatDate(prescription.createdAt)}</span>
-                  </div>
-                  <ul className="mt-1 text-sm text-foreground">
-                    {prescription.medications.map((medication, index) => (
-                      <li key={index}>{medication.name} {medication.dosage}, {medication.duration}</li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
+            <Card>
+              <ul className="divide-y">
+                {prescriptions.map((prescription) => (
+                  <li key={prescription.id} className="px-4 py-3 sm:px-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-muted-foreground">
+                      <span className="text-sm">{prescription.doctorName}</span>
+                      <span className="text-xs tabular-nums">{formatDate(prescription.createdAt)}</span>
+                    </div>
+                    <ul className="mt-1 text-sm">
+                      {prescription.medications.map((medication, index) => (
+                        <li key={index}>{medication.name} {medication.dosage}, {medication.duration}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </Section>
 
@@ -206,40 +199,48 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
                 onChange={handleUpload}
               />
               <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => fileInput.current?.click()}>
-                {uploading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
                 {uploading ? 'Uploading...' : 'Upload'}
               </Button>
             </>
           }
         >
           {documents.length === 0 ? (
-            <Empty>No documents yet. You can upload PDF, JPG and PNG files up to 5 MB.</Empty>
+            <Card>
+              <EmptyState icon={<FileText />} title="No documents yet." description="You can upload PDF, JPG and PNG files up to 5 MB." />
+            </Card>
           ) : (
-            <ul className="space-y-2">
-              {documents.map((document) => (
-                <li key={document.id} className="flex items-center gap-3 border border-border rounded-lg p-3">
-                  {document.contentType === 'application/pdf' ? (
-                    <FileText className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
-                  ) : (
-                    <ImageIcon className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{document.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatSize(document.size)}, added by {document.uploaderName} on {formatDate(document.createdAt)}
-                    </p>
-                  </div>
-                  <Button type="button" size="sm" variant="ghost" aria-label={`Download ${document.name}`} onClick={() => handleDownload(document)}>
-                    <Download className="w-4 h-4" />
-                  </Button>
-                  {document.canDelete && (
-                    <Button type="button" size="sm" variant="ghost" aria-label={`Delete ${document.name}`} onClick={() => handleDelete(document)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <Card>
+              <ul className="divide-y">
+                {documents.map((document) => (
+                  <li key={document.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                      {document.contentType === 'application/pdf' ? (
+                        <FileText className="size-4" aria-hidden />
+                      ) : (
+                        <ImageIcon className="size-4" aria-hidden />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{document.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatSize(document.size)}, added by {document.uploaderName} on {formatDate(document.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0">
+                      <Button type="button" size="icon" variant="ghost" className="sm:size-8" aria-label={`Download ${document.name}`} onClick={() => handleDownload(document)}>
+                        <Download />
+                      </Button>
+                      {document.canDelete && (
+                        <Button type="button" size="icon" variant="ghost" className="hover:text-destructive sm:size-8" aria-label={`Delete ${document.name}`} onClick={() => handleDelete(document)}>
+                          <Trash2 />
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </Section>
       </div>

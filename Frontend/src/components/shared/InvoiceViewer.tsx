@@ -1,5 +1,6 @@
-import { cn } from "@/lib/utils";
+import { Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FactList } from "@/components/shared/FactList";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { generateInvoicePDF } from "@/utils/pdf";
 import { formatDate } from "@/utils/clinicTime";
@@ -52,40 +53,40 @@ export default function InvoiceViewer({
   const totalAmount = Number(bill?.amount ?? bill?.totalAmount ?? 0);
   const status = normalizeStatus(bill?.status);
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-5", className)}>
+    <div className={className}>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-2xl font-bold text-foreground">WellNest</p>
-          <p className="text-sm text-muted-foreground">Healthcare Invoice</p>
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-hidden>
+            <Stethoscope className="size-5" />
+          </span>
+          <div>
+            <p className="text-md font-semibold">WellNest</p>
+            <p className="text-xs text-muted-foreground">Healthcare Invoice</p>
+          </div>
         </div>
-        <div className="min-w-0 break-all text-sm text-muted-foreground sm:text-right">
+        <div className="min-w-0 space-y-0.5 break-all text-xs text-muted-foreground sm:text-right">
           <p>
-            Invoice ID: <span className="font-medium text-foreground">{invoiceId}</span>
+            Invoice ID: <span className="font-mono text-foreground">{invoiceId}</span>
           </p>
           <p>
             Date:{" "}
-            <span className="font-medium text-foreground">
+            <span className="tabular-nums text-foreground">
               {formatDate(invoiceDate)}
             </span>
           </p>
         </div>
       </div>
 
-      <div className="my-4 h-px bg-border" />
+      <FactList
+        className="mt-6 border-t pt-5"
+        facts={[
+          ["Patient Name", bill?.patientName || "N/A"],
+          ["Doctor Name", bill?.doctorName || "N/A"],
+        ]}
+      />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
-        <div>
-          <p className="text-muted-foreground">Patient Name</p>
-          <p className="font-medium text-foreground">{bill?.patientName || "N/A"}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">Doctor Name</p>
-          <p className="font-medium text-foreground">{bill?.doctorName || "N/A"}</p>
-        </div>
-      </div>
-
-      <div className="mt-5 overflow-hidden rounded-lg border border-border">
-        <div className="grid grid-cols-[1fr_auto] bg-muted/50 px-4 py-2 text-sm font-semibold text-foreground">
+      <div className="mt-6 text-sm">
+        <div className="grid grid-cols-[1fr_auto] gap-4 border-b pb-2 text-xs font-medium text-muted-foreground">
           <p>Item</p>
           <p>Price (₹)</p>
         </div>
@@ -93,35 +94,34 @@ export default function InvoiceViewer({
         {(items.length ? items : [{ name: "Consultation", price: totalAmount }]).map((item, index) => (
           <div
             key={`${item.name || "item"}-${index}`}
-            className="grid grid-cols-[1fr_auto] border-t border-border px-4 py-2 text-sm"
+            className="grid grid-cols-[1fr_auto] gap-4 border-b py-2.5"
           >
-            <p className="text-foreground">{item.name || "-"}</p>
-            <p className="text-foreground">{formatMoney(item.price)}</p>
+            <p className="min-w-0 break-words">{item.name || "-"}</p>
+            <p className="text-right tabular-nums">{formatMoney(item.price)}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-5 rounded-lg border border-border bg-muted/40 px-4 py-3">
-        <div className="flex items-center justify-between">
-          <p className="text-base font-semibold text-foreground">Total Amount</p>
-          <p className="text-xl font-bold text-foreground">{formatMoney(totalAmount)}</p>
-        </div>
-        <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 -mt-px border-t border-foreground/20 pt-4">
+        <p className="text-sm font-medium">Total Amount</p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           Status:
           <StatusBadge status={status} />
         </div>
+        <p className="ml-auto text-lg font-semibold tabular-nums">{formatMoney(totalAmount)}</p>
       </div>
 
-      <div className="mt-4 flex justify-end gap-2">
-        {onPay && status === "unpaid" && (
-          <Button type="button" onClick={onPay}>Pay Now</Button>
-        )}
-        <Button type="button" variant="outline" onClick={() => generateInvoicePDF(bill)}>
-          Download PDF
-        </Button>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">Generated by WellNest</p>
+        <div className="ml-auto flex gap-2">
+          {onPay && status === "unpaid" && (
+            <Button type="button" onClick={onPay}>Pay Now</Button>
+          )}
+          <Button type="button" variant="outline" onClick={() => generateInvoicePDF(bill)}>
+            Download PDF
+          </Button>
+        </div>
       </div>
-
-      <p className="mt-4 text-xs text-muted-foreground">Generated by WellNest</p>
     </div>
   );
 }

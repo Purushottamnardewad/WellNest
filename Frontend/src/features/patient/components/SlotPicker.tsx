@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
+import { Callout } from '@/components/shared/Callout';
 import { getSlots } from '@/utils/api';
 import type { DaySlots } from '@/utils/api';
-import { SELECT_CLASS } from '@/components/ui/nativeSelect';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { clinicDay } from '@/utils/clinicTime';
 
@@ -38,11 +41,9 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
 
   return (
     <>
-      <div>
-        <label htmlFor="appointment-date" className="block text-sm font-medium text-foreground mb-2">
-          Date
-        </label>
-        <input
+      <div className="space-y-1.5">
+        <Label htmlFor="appointment-date">Date</Label>
+        <Input
           required
           id="appointment-date"
           type="date"
@@ -52,16 +53,15 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
             onDateChange(e.target.value);
             onTimeChange('');
           }}
-          className={SELECT_CLASS}
         />
       </div>
 
-      <div>
-        <p className="block text-sm font-medium text-foreground mb-2">Time</p>
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">Time</p>
         {!doctorId || !date ? (
           <p className="text-sm text-muted-foreground">Choose a doctor and date to see free times.</p>
         ) : error ? (
-          <p className="text-sm text-destructive" role="alert">{error}</p>
+          <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>
         ) : !day ? (
           <p className="text-sm text-muted-foreground">Loading times...</p>
         ) : noneFree ? (
@@ -82,11 +82,11 @@ export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, r
                 aria-pressed={time === slot.time}
                 onClick={() => onTimeChange(slot.time)}
                 className={cn(
-                  'px-2 py-2 rounded-lg text-sm font-medium border transition',
+                  'focus-ring h-10 rounded-md border text-sm font-medium tabular-nums transition-colors sm:h-9',
                   time === slot.time
-                    ? 'bg-primary border-primary text-primary-foreground'
-                    : 'bg-background border-border text-foreground hover:bg-muted',
-                  !slot.available && 'border-dashed text-muted-foreground line-through cursor-not-allowed hover:bg-background'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input bg-card text-foreground hover:bg-accent',
+                  !slot.available && 'cursor-not-allowed border-dashed bg-transparent text-muted-foreground line-through hover:bg-transparent'
                 )}
               >
                 {slot.time}

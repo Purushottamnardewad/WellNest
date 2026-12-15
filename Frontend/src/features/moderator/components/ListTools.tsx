@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleAlert, Inbox } from 'lucide-react';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { SearchInput } from '@/components/shared/SearchInput';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
+import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 
 interface Option<T extends string> {
@@ -19,17 +23,14 @@ export function FilterTabs<T extends string>({ label, options, value, onChange }
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+    <div role="group" aria-label={label} className={cn(SEGMENTED_TRACK, 'flex-wrap')}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={cn(
-            'px-3 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          )}
+          className={SEGMENTED_ITEM}
         >
           {option.label}
         </button>
@@ -45,16 +46,16 @@ export function FilterSelect<T extends string>({ label, options, value, onChange
   onChange: (value: T) => void;
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      className="w-auto"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>{option.label}</option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 
@@ -89,9 +90,13 @@ export function ListArea({ loading, error, isEmpty, empty, hasData, children }: 
   hasData: boolean;
   children: ReactNode;
 }) {
-  if (error) return <p role="alert" className="p-8 text-center text-sm text-destructive">{error}</p>;
+  if (error) return (
+    <div className="p-4 sm:p-5">
+      <Callout tone="danger" role="alert" icon={<CircleAlert />}>{error}</Callout>
+    </div>
+  );
   if (!hasData) return <PageLoader />;
-  if (isEmpty) return <p className="p-8 text-center text-sm text-muted-foreground">{empty}</p>;
+  if (isEmpty) return <EmptyState icon={<Inbox />} title={empty} />;
   return <div aria-busy={loading} className={cn('transition-opacity', loading && 'opacity-60')}>{children}</div>;
 }
 
@@ -108,14 +113,14 @@ export function Pager({ page, pages, total, onChange }: {
 
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-4 border-t border-border px-4 py-3 text-sm">
-      <span className="text-muted-foreground">Page {page} of {pages} ({total} in total)</span>
+    <nav aria-label="Pages" className="flex items-center justify-between gap-4 border-t px-4 py-2.5">
+      <span className="text-xs tabular-nums text-muted-foreground">Page {page} of {pages} ({total} in total)</span>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+          <ChevronLeft /> Previous
         </Button>
         <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-          Next <ChevronRight className="ml-1 h-4 w-4" />
+          Next <ChevronRight />
         </Button>
       </div>
     </nav>

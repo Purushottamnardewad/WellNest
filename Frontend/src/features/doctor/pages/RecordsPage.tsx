@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleAlert, Users } from 'lucide-react';
+import { Avatar } from '@/components/shared/Avatar';
+import { Callout } from '@/components/shared/Callout';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches as matchesSearch, SearchInput } from '@/components/shared/SearchInput';
 import { RecordsView } from '@/components/shared/RecordsView';
 import { getPatients } from '@/utils/api';
 import { formatDay } from '@/utils/clinicTime';
-import { initialsOf, personKey, personLabel } from '@/utils/people';
+import { personKey, personLabel } from '@/utils/people';
 import type { PatientOfDoctor } from '@/utils/people';
 
 const RecordsPage = () => {
@@ -24,51 +28,46 @@ const RecordsPage = () => {
   );
 
   return (
-    <div>
-      <Card className="bg-card text-card-foreground border-border">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <CardTitle>My patients</CardTitle>
-            <SearchInput label="Search by name, email or phone" value={search} onChange={setSearch} />
-          </div>
+    <>
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+          <CardTitle>My patients</CardTitle>
+          <SearchInput label="Search by name, email or phone" value={search} onChange={setSearch} />
         </CardHeader>
 
-        <CardContent>
-          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-          {!patients && !error && <PageLoader />}
-          {patients?.length === 0 && (
-            <p className="text-sm text-muted-foreground">Patients appear here once you approve their appointment.</p>
-          )}
-          {patients && patients.length > 0 && matches?.length === 0 && (
-            <p className="text-sm text-muted-foreground">No patients match "{search}".</p>
-          )}
+        {error && <Callout tone="danger" role="alert" icon={<CircleAlert />} className="mx-4 mb-4 sm:mx-5 sm:mb-5">{error}</Callout>}
+        {!patients && !error && <PageLoader />}
+        {patients?.length === 0 && (
+          <EmptyState icon={<Users />} title="Patients appear here once you approve their appointment." className="border-t" />
+        )}
+        {patients && patients.length > 0 && matches?.length === 0 && (
+          <EmptyState icon={<Users />} title={`No patients match "${search}".`} className="border-t" />
+        )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {matches?.map((patient) => (
+        {matches && matches.length > 0 && (
+          /* Each ring draws the line to the next patient, like the number cards */
+          <div className="grid grid-cols-1 gap-px border-t md:grid-cols-2 lg:grid-cols-3">
+            {matches.map((patient) => (
               <button
                 key={personKey(patient)}
                 type="button"
                 onClick={() => setSelected(patient)}
-                className="text-left border border-border bg-card rounded-lg p-4 hover:bg-muted transition"
+                className="relative flex items-start gap-3 bg-card p-4 text-left outline-none ring-1 ring-border transition-colors hover:bg-accent focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5"
               >
-                <span className="flex items-center gap-3">
-                  <span className="w-12 h-12 shrink-0 bg-primary rounded-full flex items-center justify-center text-primary-foreground font-semibold">
-                    {initialsOf(patient.name)}
+                <Avatar name={patient.name} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{patient.name}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {patient.relation ? `${patient.relation} of ${patient.accountName}` : patient.email}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-foreground truncate">{patient.name}</span>
-                    <span className="block text-sm text-muted-foreground truncate">
-                      {patient.relation ? `${patient.relation} of ${patient.accountName}` : patient.email}
-                    </span>
+                  <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">
+                    Last visit: {patient.lastVisit ? formatDay(patient.lastVisit.slice(0, 10)) : 'No visits yet'}
                   </span>
-                </span>
-                <span className="block text-sm text-muted-foreground mt-3">
-                  Last visit: {patient.lastVisit ? formatDay(patient.lastVisit.slice(0, 10)) : 'No visits yet'}
                 </span>
               </button>
             ))}
           </div>
-        </CardContent>
+        )}
       </Card>
 
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
@@ -80,7 +79,7 @@ const RecordsPage = () => {
           {selected && <RecordsView person={selected} />}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };
 

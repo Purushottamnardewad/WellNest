@@ -1,13 +1,17 @@
-import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { StatsCard } from "@/components/shared/StatsCard";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { SectionHeader, SectionLink } from "@/components/shared/SectionHeader";
+import { StatsCard, StatsGrid } from "@/components/shared/StatsCard";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { AppointmentCard } from "../components/AppointmentCard";
 import { QueueStatus } from "../components/QueueStatus";
 import { ReminderItem } from "../components/ReminderItem";
 import { FamilyMemberCard } from "../components/FamilyMemberCard";
-import { Calendar, Pill, ReceiptIndianRupee, Clock, Bell } from "lucide-react";
+import { Calendar, Pill, ReceiptIndianRupee, Clock, Bell, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { cn } from "@/lib/utils";
 import { API_BASE, getFamily, getMyQueues, getPatientBills, getPrescriptions } from "@/utils/api";
 import type { FamilyMember, QueuePlace } from "@/utils/api";
 import { appointmentDay, appointmentStart, byStart, clinicDay, countdown, formatDay, formatTime } from "@/utils/clinicTime";
@@ -194,80 +198,62 @@ export default function DashboardPage() {
     }));
 
   return (
-    <>
-      <div className="space-y-6">
-        <p className="text-muted-foreground">
-          {greeting(now.getHours())}, {user?.name}. Here's your health overview for today.
-        </p>
+    <div className="space-y-8">
+      <div>
+        <p className="text-xl font-semibold">{greeting(now.getHours())}, {user?.name}.</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Here's your health overview for today.</p>
+      </div>
 
-        {/* Stats Cards Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatsCard
-            title="Unpaid Bills"
-            value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
-            icon={<ReceiptIndianRupee className="h-5 w-5" />}
-            variant="warning"
-          />
-          <StatsCard
-            title="Active Prescriptions"
-            value={activeCount ?? "-"}
-            icon={<Pill className="h-5 w-5" />}
-            variant="success"
-          />
-          <StatsCard
+      <StatsGrid className="grid-cols-2 lg:grid-cols-4">
+        <StatsCard
+          title="Unpaid Bills"
+          value={unpaidTotal === undefined ? "-" : formatMoney(unpaidTotal)}
+          icon={<ReceiptIndianRupee />}
+          variant="warning"
+        />
+        <StatsCard
+          title="Active Prescriptions"
+          value={activeCount ?? "-"}
+          icon={<Pill />}
+          variant="success"
+        />
+        <StatsCard
+          title="Upcoming Appointments"
+          value={upcomingAppointments.length}
+          icon={<Calendar />}
+          variant="primary"
+        />
+        <StatsCard
+          title="Queue Position"
+          value={queue ? (queue.isLive ? "Now" : `#${queue.position}`) : "-"}
+          icon={<Clock />}
+          variant="primary"
+        />
+      </StatsGrid>
+
+      {/* Appointments and Queue Status */}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 lg:grid-cols-3">
+        <section className="min-w-0 lg:col-span-2">
+          <SectionHeader
             title="Upcoming Appointments"
-            value={upcomingAppointments.length}
-            icon={<Calendar className="h-5 w-5" />}
-            variant="primary"
+            action={<SectionLink to="/patient/appointments">View all</SectionLink>}
           />
-          <StatsCard
-            title="Queue Position"
-            value={queue ? (queue.isLive ? "Now" : `#${queue.position}`) : "-"}
-            icon={<Clock className="h-5 w-5" />}
-            variant="primary"
-          />
-        </div>
 
-        {/* Appointments and Queue Status */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">
-                Upcoming Appointments
-              </h2>
-              <Link
-                to="/patient/appointments"
-                className="text-sm text-primary hover:underline"
-              >
-                View all →
-              </Link>
-            </div>
-
+          <Card className="overflow-hidden">
             {appointmentsLoading ? (
-              <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
-                Loading upcoming appointments...
-              </div>
+              <p className="p-4 text-sm text-muted-foreground sm:p-5">Loading upcoming appointments...</p>
             ) : upcomingAppointments.length === 0 ? (
-              <div className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
-                No upcoming appointments.
-              </div>
+              <EmptyState icon={<Calendar />} title="No upcoming appointments." />
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y">
                 {upcomingAppointments.map((appointment, index) => (
-                  <div
+                  <li
                     key={appointment.id}
-                    className={`p-4 rounded-lg border ${
-                      index === 0
-                        ? "border-primary bg-primary/5 shadow-md"
-                        : "border-border"
-                    }`}
+                    className={cn(
+                      "relative p-4 sm:p-5",
+                      index === 0 && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary"
+                    )}
                   >
-                    {index === 0 ? (
-                      <span className="inline-flex mb-2 text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                        Next Appointment
-                      </span>
-                    ) : null}
-
                     <AppointmentCard
                       doctor={appointment.doctor}
                       specialty={appointment.specialty}
@@ -276,84 +262,70 @@ export default function DashboardPage() {
                       location={appointment.location}
                       status={appointment.status}
                       countdownText={appointment.countdown}
+                      chip={index === 0 ? <Badge variant="soft" tone="success">Next Appointment</Badge> : null}
                     />
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </div>
+          </Card>
+        </section>
 
-          <div>
-            <h2 className="text-xl font-semibold mb-4">
-              Queue Status
-            </h2>
-            <QueueStatus queue={queue} />
-          </div>
-        </div>
-
-        {/* Reminders and Family Members */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold flex items-center gap-2">
-                <Bell className="h-5 w-5" />
-                Today's Reminders
-              </h2>
-
-              <Link
-                to="/patient/reminders"
-                className="text-sm text-primary hover:underline"
-              >
-                View all →
-              </Link>
-            </div>
-
-            <div className="p-4 rounded-xl bg-card border shadow-card">
-              {reminders.length === 0 && (
-                <p className="text-sm text-muted-foreground">No medicine reminders for today.</p>
-              )}
-              {reminders.map((reminder) => (
-                <ReminderItem
-                  key={reminder._id}
-                  title={`${reminder.medicineName} ${reminder.dosage}`}
-                  description={[reminder.familyMemberName && `For ${reminder.familyMemberName}`, reminder.instructions]
-                    .filter(Boolean)
-                    .join(", ")}
-                  time={formatTime(reminder.scheduledFor)}
-                  completed={reminder.status === "Taken"}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">
-                Family Members
-              </h2>
-
-              <Link
-                to="/patient/family"
-                className="text-sm text-primary hover:underline"
-              >
-                Manage →
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {family.length === 0 && (
-                <p className="p-4 rounded-xl bg-card border shadow-card text-sm text-muted-foreground">
-                  No family members added yet.
-                </p>
-              )}
-              {family.map((member) => (
-                <FamilyMemberCard key={member.id} member={member} />
-              ))}
-            </div>
-          </div>
-        </div>
+        <section className="min-w-0">
+          <SectionHeader title="Queue Status" />
+          <QueueStatus queue={queue} />
+        </section>
       </div>
-    </>
+
+      {/* Reminders and Family Members */}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 lg:grid-cols-2">
+        <section className="min-w-0">
+          <SectionHeader
+            title="Today's Reminders"
+            action={<SectionLink to="/patient/reminders">View all</SectionLink>}
+          />
+
+          <Card className="overflow-hidden">
+            {reminders.length === 0 && (
+              <EmptyState icon={<Bell />} title="No medicine reminders for today." />
+            )}
+            <ul className="divide-y">
+              {reminders.map((reminder) => (
+                <li key={reminder._id}>
+                  <ReminderItem
+                    title={`${reminder.medicineName} ${reminder.dosage}`}
+                    description={[reminder.familyMemberName && `For ${reminder.familyMemberName}`, reminder.instructions]
+                      .filter(Boolean)
+                      .join(", ")}
+                    time={formatTime(reminder.scheduledFor)}
+                    completed={reminder.status === "Taken"}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+
+        <section className="min-w-0">
+          <SectionHeader
+            title="Family Members"
+            action={<SectionLink to="/patient/family">Manage</SectionLink>}
+          />
+
+          <Card className="overflow-hidden">
+            {family.length === 0 && (
+              <EmptyState icon={<Users />} title="No family members added yet." />
+            )}
+            <ul className="divide-y">
+              {family.map((member) => (
+                <li key={member.id}>
+                  <FamilyMemberCard member={member} />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      </div>
+    </div>
   );
 }
-
