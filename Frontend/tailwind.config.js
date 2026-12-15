@@ -105,8 +105,6 @@ module.exports = {
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
-        card: "0 1px 3px 0 rgb(0 0 0 / 0.08)",
-        "card-hover": "0 6px 16px -4px rgb(0 0 0 / 0.14)",
       },
 
       borderRadius: {

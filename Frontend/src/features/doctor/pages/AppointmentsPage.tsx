@@ -244,9 +244,9 @@ const AppointmentsPage = () => {
               <SearchInput label="Search by patient" value={search} onChange={setSearch} />
               <p role="status" className="text-xs text-subtle-foreground">{refreshing && 'Refreshing...'}</p>
             </div>
-            <TabsList className="grid w-full grid-cols-3 sm:w-[26rem]">
+            <TabsList className="flex w-full sm:w-[26rem]">
               {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="px-1 tabular-nums">{tab.label} ({tab.items.length})</TabsTrigger>
+                <TabsTrigger key={tab.value} value={tab.value} className="flex-auto px-0.5 tabular-nums sm:flex-1 sm:px-1">{tab.label} ({tab.items.length})</TabsTrigger>
               ))}
             </TabsList>
           </div>

@@ -48,7 +48,7 @@ export default function DoctorsPage() {
         )}
       </div>
 
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {found.map((doctor) => (
           <li key={doctor._id}>
             <Card className="flex h-full flex-col gap-4 p-4 transition-colors duration-150 hover:border-input sm:p-5">

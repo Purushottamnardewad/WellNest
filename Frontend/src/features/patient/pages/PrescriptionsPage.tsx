@@ -64,7 +64,7 @@ export default function PrescriptionsPage() {
         </Card>
       )}
 
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {found.map((prescription) => (
           <li key={prescription.id}>
             <Card className="flex h-full flex-col p-4 sm:p-5">
