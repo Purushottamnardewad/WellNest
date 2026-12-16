@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { TriangleAlert } from 'lucide-react';
+import { Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TEXT_LINK } from '@/components/ui/link';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useAuth } from '@/context/AuthContext';
 import { resetPassword } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
@@ -40,7 +40,7 @@ const ResetPasswordPage = () => {
   if (!token) {
     return (
       <AuthCard icon={<TriangleAlert />} tone="warning" title="This link is incomplete" description="Open the link from your email again, or ask for a new one.">
-        <Button asChild className="w-full"><Link to="/forgot-password">Get a New Link</Link></Button>
+        <Button asChild size="lg" className="w-full"><Link to="/forgot-password">Get a New Link</Link></Button>
       </AuthCard>
     );
   }
@@ -51,13 +51,15 @@ const ResetPasswordPage = () => {
         <FormError>{error}</FormError>
         <div className="space-y-1.5">
           <Label htmlFor="password">New password</Label>
-          <Input
-            id="password" type="password" autoComplete="new-password" aria-describedby="password-help"
+          <PasswordInput
+            id="password" autoComplete="new-password" aria-describedby="password-help"
             minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required
           />
           <p id="password-help" className="text-xs text-muted-foreground">At least 8 characters</p>
         </div>
-        <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : 'Save Password'}</Button>
+        <Button type="submit" size="lg" className="w-full" disabled={saving}>
+          {saving ? <><Loader2 className="animate-spin" /> Saving...</> : 'Save Password'}
+        </Button>
       </form>
       <p className="mt-5 text-center text-sm">
         <Link to="/forgot-password" className={TEXT_LINK}>Get a new link</Link>

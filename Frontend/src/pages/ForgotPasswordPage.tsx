@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail } from 'lucide-react';
+import { Loader2, Mail } from 'lucide-react';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,9 +50,11 @@ const ForgotPasswordPage = () => {
           <FormError>{error}</FormError>
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input id="email" type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
-          <Button type="submit" className="w-full" disabled={sending}>{sending ? 'Sending...' : 'Send Link'}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={sending}>
+            {sending ? <><Loader2 className="animate-spin" /> Sending...</> : 'Send Link'}
+          </Button>
         </form>
       )}
       <p className={cn('mt-5 text-sm', !sent && 'text-center')}>

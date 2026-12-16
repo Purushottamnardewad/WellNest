@@ -100,7 +100,7 @@ tests on every pull request.
 | Pages checked with axe for WCAG 2.1 AA | 32 pages in light, dark and at phone width. 0 violations |
 | Pages that scroll sideways at 375 px | 0 of 32 |
 | Starting a demo clinic of about 480 records | 47 to 97 ms over six runs, local MongoDB |
-| Main script | 121 KB gzipped. Charts and PDF code load only on pages that use them |
+| Main script | 122 KB gzipped. Charts and PDF code load only on pages that use them |
 
 The tests are in [Backend/test/api.test.js](Backend/test/api.test.js) and
 [e2e/wellnest.spec.js](e2e/wellnest.spec.js). A test fails if a new route is added
@@ -119,8 +119,8 @@ without an entry in the access table.
 - **Rate limits live in the server's memory.** They reset on every restart and would not
   hold across two servers.
 - **Video and phone visits are only a label.** They can be booked. There is no call.
-- **Two small UI bugs are open.** Keyboard focus does not return to the button that
-  opened most dialogs. "Match my device" reads the system theme only when the page loads.
+- **One small UI bug is open.** Keyboard focus does not return to the button that opened
+  most dialogs.
 
 ## What I'd change next
 

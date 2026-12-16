@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
+import { CalendarCheck, ChevronRight, Loader2, ShieldCheck, Stethoscope } from 'lucide-react';
 import { FormError } from '@/components/auth/AuthCard';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { DEMO_ROLES } from '@/utils/demo';
 import type { DemoRole } from '@/utils/demo';
 import { errorMessage } from '@/utils/errorMessage';
 
 const SLOW_MS = 4000;
+
+const ABOUT = {
+  patient: { Icon: CalendarCheck, text: 'Book visits, see records and pay bills' },
+  doctor: { Icon: Stethoscope, text: "Run today's queue and write prescriptions" },
+  moderator: { Icon: ShieldCheck, text: 'Approve doctors and see clinic reports' },
+};
 
 /** Lets visitors look around without signing up. */
 export function DemoButtons() {
@@ -45,20 +51,30 @@ export function DemoButtons() {
         </p>
       </div>
       <FormError>{error}</FormError>
-      <div className="grid grid-cols-3 gap-2">
-        {DEMO_ROLES.map(({ role, label }) => (
-          <Button
-            key={role}
-            type="button"
-            variant="outline"
-            className="px-2 max-[359px]:text-xs sm:px-2"
-            aria-label={`Try the demo as a ${label.toLowerCase()}`}
-            disabled={starting !== null}
-            onClick={() => start(role)}
-          >
-            {starting === role ? 'Starting...' : label}
-          </Button>
-        ))}
+      <div className="divide-y overflow-hidden rounded-lg border border-input bg-card shadow-xs">
+        {DEMO_ROLES.map(({ role, label }) => {
+          const { Icon, text } = ABOUT[role];
+          return (
+            <button
+              key={role}
+              type="button"
+              disabled={starting !== null}
+              onClick={() => start(role)}
+              className="group flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary" aria-hidden>
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium"><span className="sr-only">Try the demo as a </span>{label}</span>
+                <span className="block text-balance text-xs text-muted-foreground">{starting === role ? 'Starting...' : text}</span>
+              </span>
+              {starting === role
+                ? <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-hidden />
+                : <ChevronRight className="size-4 shrink-0 text-subtle-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />}
+            </button>
+          );
+        })}
       </div>
       <p role="status" className="text-center text-xs text-muted-foreground empty:!mt-0">
         {slow && 'The server is waking up. This can take a minute.'}

@@ -1,50 +1,70 @@
-import { Calendar, Clock, MapPin, Pill, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Pill } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { FactList } from '@/components/shared/FactList';
 import { QueueRing } from '@/components/shared/QueueRing';
-import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
-const CARD = 'rounded-lg border bg-card';
+const CARD = 'relative flex items-center rounded-xl border bg-card text-card-foreground shadow-lg';
+const ENTER = 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-6 motion-safe:fill-mode-backwards motion-safe:duration-700 motion-safe:ease-out-expo';
 
-/** What WellNest looks like inside, next to the login form on large screens. The people and numbers are made up. */
+// Only on the first page someone opens, not again on the way to sign up
+let hasEntered = false;
+
+/** One visit, as a patient sees it in the app. On large screens, next to the form. The people are made up. */
 export function AuthShowcase() {
+  const [entering] = useState(!hasEntered);
+  useEffect(() => {
+    hasEntered = true;
+  }, []);
+  const card = (position: string, delay: string) => cn(CARD, position, entering && [ENTER, delay]);
+
   return (
-    <div className="hidden h-dvh min-w-0 items-center justify-center overflow-hidden border-l bg-muted/50 px-12 py-10 lg:sticky lg:top-0 lg:flex xl:px-16">
-      <div className="w-full max-w-xl">
-        <p className="max-w-lg text-balance text-2xl font-semibold">
-          Book doctor appointments, keep your family's medical records and pay bills in one place.
-        </p>
+    <div className="sticky top-0 hidden h-dvh min-w-0 p-3 pl-0 lg:block">
+      <div className="relative isolate flex h-full items-center justify-center overflow-hidden rounded-2xl bg-brand px-10 py-8 text-brand-foreground xl:px-16">
+        {/* Rings like the one around a place in the queue */}
+        <svg viewBox="0 0 400 400" fill="none" aria-hidden className="absolute -right-48 -top-48 -z-10 size-[46rem] stroke-brand-foreground/10">
+          {[70, 115, 160, 199].map((radius) => <circle key={radius} cx="200" cy="200" r={radius} />)}
+        </svg>
 
-        <div className="mt-10 select-none space-y-4" aria-hidden>
-          <StatsGrid className="grid-cols-3">
-            <StatsCard title="Visits" value={2} icon={<Calendar />} />
-            <StatsCard title="Medicines" value={3} icon={<Pill />} />
-            <StatsCard title="Family" value={4} icon={<Users />} />
-          </StatsGrid>
+        <div className="w-full max-w-lg">
+          <p className="text-balance text-3xl font-semibold">
+            Book doctor appointments, keep your family's medical records and pay bills in one place.
+          </p>
 
-          <div className={`flex items-center gap-3 p-4 sm:p-5 ${CARD}`}>
-            <Avatar name="Asha Rao" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">Dr. Asha Rao</p>
-              <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                <span>Cardiology</span>
-                <span className="flex items-center gap-1 tabular-nums"><Clock className="size-3.5" /> 10:30 AM</span>
-                <span className="flex items-center gap-1"><MapPin className="size-3.5" /> Clinic</span>
-              </p>
-            </div>
-            <StatusBadge status="approved" />
-          </div>
-
-          <div className={`flex items-center gap-6 p-4 sm:p-5 ${CARD}`}>
-            <QueueRing position={2} total={5} isLive={false} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-3">
+          <div className="mt-10 select-none" aria-hidden>
+            <div className={card('mr-10 gap-3 p-4 pb-7 xl:mr-16', 'motion-safe:delay-100')}>
+              <Avatar name="Asha Rao" />
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Dr. Asha Rao</p>
-                <Badge variant="soft" tone="info">Waiting</Badge>
+                <p className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                  <Calendar className="size-3.5" /> Today at 10:30 AM
+                </p>
               </div>
-              <FactList className="mt-4" facts={[['In queue', '5'], ['Booked for', '10:30 AM']]} />
+              <StatusBadge status="approved" />
+            </div>
+
+            <div className={card('-mt-3 ml-10 gap-5 p-5 pb-8 xl:ml-16', 'motion-safe:delay-200')}>
+              <QueueRing position={2} total={5} isLive={false} />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Badge variant="soft" tone="info">Waiting</Badge>
+                <div>
+                  <p className="text-md font-semibold">Almost your turn</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">1 person is ahead of you</p>
+                </div>
+              </div>
+            </div>
+
+            <div className={card('-mt-3 mr-10 gap-3 p-4 xl:mr-16', 'motion-safe:delay-300')}>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Pill className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Paracetamol 500 mg</p>
+                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">After dinner, 9:00 PM</p>
+              </div>
+              <StatusBadge status="upcoming" />
             </div>
           </div>
         </div>
