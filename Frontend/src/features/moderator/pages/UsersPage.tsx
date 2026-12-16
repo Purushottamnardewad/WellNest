@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate } from '@/utils/clinicTime';
-import { getUsers, setUserActive } from '@/utils/moderatorApi';
+import { deleteUser, getUsers, setUserActive } from '@/utils/moderatorApi';
 import type { ManagedUser } from '@/utils/moderatorApi';
 import { errorMessage } from '@/utils/errorMessage';
 import { useLoad } from '@/utils/useLoad';
@@ -25,6 +25,13 @@ const STATUSES = [
 ];
 // Only doctors go through approval
 const DOCTOR_STATUSES = [...STATUSES, { value: 'pending', label: 'Pending' }, { value: 'rejected', label: 'Rejected' }];
+
+const WHAT_IS_DELETED = {
+  patient:
+    'Their account, family members, visits, prescriptions, documents and unpaid bills will be deleted. Paid bills stay in the clinic\'s accounts. This can\'t be undone.',
+  doctor:
+    'Their account will be deleted and their open appointments cancelled. Patients keep their past visits, prescriptions and bills. This can\'t be undone.',
+};
 
 const UsersPage = () => {
   const confirm = useConfirm();
@@ -52,6 +59,29 @@ const UsersPage = () => {
           { duration: 10000 }
         );
       }
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+    await reload();
+    setSavingId(null);
+  };
+
+  const remove = async (user: ManagedUser) => {
+    const sure = await confirm({
+      title: `Delete ${user.name}?`,
+      description: WHAT_IS_DELETED[user.role],
+      confirmLabel: 'Delete Account',
+    });
+    if (!sure) return;
+
+    setSavingId(user.id);
+    try {
+      const { cancelledAppointments: cancelled } = await deleteUser(user.id);
+      toast.success(
+        cancelled > 0
+          ? `${user.name} deleted and ${cancelled} upcoming ${cancelled === 1 ? 'appointment' : 'appointments'} cancelled`
+          : `${user.name} deleted`
+      );
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -95,9 +125,19 @@ const UsersPage = () => {
                   <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{user.phone ?? 'Not provided'}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(user.createdAt)}</TableCell>
                   <TableCell><StatusBadge status={user.status} /></TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="whitespace-nowrap text-right">
                     <Button size="sm" variant="outline" disabled={savingId !== null} onClick={() => toggle(user)}>
                       {user.status === 'suspended' ? 'Reactivate' : 'Suspend'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-1 hover:text-destructive"
+                      aria-label={`Delete ${user.name}`}
+                      disabled={savingId !== null}
+                      onClick={() => remove(user)}
+                    >
+                      Delete
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -66,6 +66,8 @@ export interface ManagedUser {
 export const getUsers = (filters: Filters) => list<Page<ManagedUser>>('users', filters);
 export const setUserActive = (id: string, isActive: boolean) =>
   request<ManagedUser & { upcomingAppointments: number }>(`/moderator/users/${id}/status`, 'PATCH', { isActive });
+export const deleteUser = (id: string) =>
+  request<{ cancelledAppointments: number }>(`/moderator/users/${id}`, 'DELETE');
 
 // APPOINTMENTS
 export type AppointmentStatus = 'pending' | 'approved' | 'ongoing' | 'completed' | 'rejected' | 'cancelled';

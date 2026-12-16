@@ -1,4 +1,5 @@
 const Notification = require('./notification.model');
+const User = require('../users/user.model');
 
 let io = null;
 
@@ -37,6 +38,9 @@ const notifyUser = async (data) => {
       expiresAt,
       scheduledFor,
     } = data;
+
+    // Paying or reviewing a doctor whose account was deleted has nobody to tell
+    if (!(await User.exists({ _id: userId }))) return undefined;
 
     // Prevent duplicate unread notifications for same entity (e.g., rapid appointment status changes)
     if (entityId && type && userId) {

@@ -92,6 +92,7 @@ const ROUTES = {
     ["patch", "/moderator/doctors/{id}/approval", M, "Approve or reject a doctor.", { body: moderator.doctorApprovalSchema }],
     ["get", "/moderator/users", M, "Search patients or doctors.", { query: moderator.usersQuery }],
     ["patch", "/moderator/users/{id}/status", M, "Suspend or reactivate an account.", { body: moderator.userStatusSchema }],
+    ["delete", "/moderator/users/{id}", M, "Delete a patient or doctor for good, and cancel their open appointments."],
     ["get", "/moderator/appointments", M, "Search all appointments. Medical details are left out.", { query: moderator.appointmentsQuery }],
     ["patch", "/moderator/appointments/{id}/cancel", M, "Cancel an appointment with a reason.", { body: moderator.cancelAppointmentSchema }],
     ["get", "/moderator/bills", M, "Search all bills. What they were for is left out.", { query: moderator.billsQuery }],

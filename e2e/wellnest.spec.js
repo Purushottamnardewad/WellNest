@@ -98,11 +98,22 @@ test("a patient books, the doctor accepts, the patient sees it", async ({ page }
   await expect(page.getByRole("listitem").filter({ hasText: "12:00 PM" }).first()).toContainText("Confirmed");
 });
 
-test("a moderator approves a doctor and posts an announcement", async ({ page }) => {
+test("a moderator approves a doctor, deletes an account and posts an announcement", async ({ page }) => {
   await startDemo(page, "moderator");
   await page.goto("moderator/approvals");
   await page.getByRole("row").filter({ hasText: "Neel Desai" }).getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("No pending doctors.")).toBeVisible();
+
+  await page.goto("moderator/users");
+  // Neel was just approved. The other roles in this demo are still needed.
+  await page.getByRole("group", { name: "Role" }).getByRole("button", { name: "Doctors" }).click();
+  const remove = page.getByRole("button", { name: "Delete Neel Desai" });
+  await remove.click();
+  await page.getByRole("button", { name: "Go Back" }).click();
+  await remove.click();
+  await page.getByRole("button", { name: "Delete Account" }).click();
+  await expect(page.getByText("Neel Desai deleted")).toBeVisible();
+  await expect(remove).toHaveCount(0);
 
   await page.goto("moderator/announcements");
   await page.getByLabel("Title").fill("Closed on Friday");

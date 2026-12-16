@@ -93,7 +93,7 @@ tests on every pull request.
 
 | What was measured | Result |
 |---|---|
-| API tests | 173 of 173 pass in about 10 seconds |
+| API tests | 177 of 177 pass in about 10 seconds |
 | Access rules | 68 routes, each called with no token, a bad token and all 3 roles |
 | Ten requests racing for one slot | 1 booked, 9 refused |
 | Browser tests in Chrome | 27 of 27 pass in 2.4 minutes |
