@@ -21,7 +21,7 @@ Setup, commands, configuration and layout. The short write-up is in the [README]
 - See earnings and reviews
 
 **Moderators**
-- Check and approve new doctors, suspend accounts, decide on leave
+- Check and approve new doctors, suspend or delete accounts, decide on leave
 - See appointments, payments and reviews across the clinic
 - Send announcements, and see who did what in the activity log
 

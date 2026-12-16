@@ -13,6 +13,7 @@ const {
 const HOLDS_SLOT = ["pending", "approved", "ongoing", "completed"];
 const IN_QUEUE = ["approved", "ongoing"];
 const PATIENT_CAN_CHANGE = ["pending", "approved"];
+const OPEN = ["pending", "approved", "ongoing"];
 
 // What a doctor may change each status to
 const NEXT_STATUS = {
@@ -173,6 +174,32 @@ const cancelByModerator = async (id, moderator, reason) => {
     appointment: updated,
     summary: `${name}'s appointment with Dr. ${updated.doctorName} on ${describe(updated)}`,
   };
+};
+
+/** Calls off every open visit of an account being deleted. Returns how many were still to come. */
+const cancelAllOf = async (user) => {
+  const isDoctor = user.role === "doctor";
+  const cancelReason = isDoctor ? "The doctor is no longer at the clinic" : "The patient's account was deleted";
+  const open = await Appointment.find({ [isDoctor ? "doctorId" : "patientId"]: user._id, status: { $in: OPEN } });
+
+  let upcoming = 0;
+  for (const { _id } of open) {
+    const updated = await Appointment.findOneAndUpdate(
+      { _id, status: { $in: OPEN } },
+      { $set: { status: "cancelled", holdsSlot: false, cancelReason } },
+      { returnDocument: "after" }
+    );
+    // Nobody needs to hear about a day that has already gone by
+    if (!updated || appointmentDay(updated) < clinicDay()) continue;
+
+    upcoming += 1;
+    if (isDoctor) {
+      notifyPatient(updated, "Appointment Cancelled", `The clinic cancelled your appointment with Dr. ${updated.doctorName} on ${describe(updated)}. Reason: ${cancelReason}`, "high");
+    } else {
+      notifyDoctor(updated, "Appointment Cancelled", `The clinic cancelled ${updated.bookedForName || user.name}'s appointment on ${describe(updated)}. Reason: ${cancelReason}`);
+    }
+  }
+  return upcoming;
 };
 
 const findOngoing = (doctorId, day) =>
@@ -363,6 +390,6 @@ const emailPatient = async (appointment, message) => {
 };
 
 module.exports = {
-  getSlots, book, cancelByPatient, cancelByModerator, rescheduleByPatient, changeStatusByDoctor,
+  getSlots, book, cancelByPatient, cancelByModerator, cancelAllOf, rescheduleByPatient, changeStatusByDoctor,
   getQueue, callNext, getPatientQueues, hasPatient, getPatientsOf, saveVisitNotes, describe,
 };

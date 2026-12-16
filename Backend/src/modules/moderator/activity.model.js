@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const ACTIONS = [
-  "doctor_approved", "doctor_rejected", "user_suspended", "user_reactivated",
+  "doctor_approved", "doctor_rejected", "user_suspended", "user_reactivated", "user_deleted",
   "leave_approved", "leave_rejected", "appointment_cancelled",
   "announcement_posted", "announcement_edited", "announcement_deleted",
 ];

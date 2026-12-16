@@ -14,6 +14,7 @@ const ACTIONS: Record<string, string> = {
   doctor_rejected: 'Doctor rejected',
   user_suspended: 'Account suspended',
   user_reactivated: 'Account reactivated',
+  user_deleted: 'Account deleted',
   leave_approved: 'Leave approved',
   leave_rejected: 'Leave rejected',
   appointment_cancelled: 'Appointment cancelled',

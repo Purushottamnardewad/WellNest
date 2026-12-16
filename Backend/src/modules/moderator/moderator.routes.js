@@ -18,6 +18,7 @@ router.patch("/doctors/:id/approval", validate(schemas.doctorApprovalSchema), mo
 
 router.get("/users", query(schemas.usersQuery), moderator.getUsers);
 router.patch("/users/:id/status", validate(schemas.userStatusSchema), moderator.setUserStatus);
+router.delete("/users/:id", moderator.deleteUser);
 
 router.get("/appointments", query(schemas.appointmentsQuery), moderator.getAppointments);
 router.patch("/appointments/:id/cancel", validate(schemas.cancelAppointmentSchema), moderator.cancelAppointment);

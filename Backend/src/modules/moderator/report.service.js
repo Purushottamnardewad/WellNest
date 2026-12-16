@@ -59,7 +59,8 @@ const getReport = async (days, clinic) => {
       { $sort: { completed: -1, name: 1 } },
       { $limit: 5 },
     ]),
-    Review.find({ ...clinic, createdAt: moments }).sort({ createdAt: -1 }).limit(5).populate("doctorId", "name"),
+    Review.find({ ...clinic, createdAt: moments }).sort({ createdAt: -1 }).limit(5)
+      .populate("doctorId", "name").populate("appointmentId", "doctorName"),
   ]);
 
   const ratings = await getRatings(busiest.map((doctor) => doctor._id));
@@ -94,7 +95,7 @@ const getReport = async (days, clinic) => {
     reviews: reviews.map((review) => ({
       id: review._id,
       patientName: review.patientName,
-      doctorName: review.doctorId?.name ?? "Unknown doctor",
+      doctorName: review.doctorId?.name ?? review.appointmentId?.doctorName ?? "Unknown doctor",
       rating: review.rating,
       comment: review.comment,
       date: review.createdAt,

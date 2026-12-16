@@ -4,6 +4,7 @@ const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
 const Activity = require("./activity.model");
 const appointmentService = require("../appointment/appointment.service");
+const { deleteAccount } = require("../users/account.service");
 const email = require("../email/email.service");
 const { inClinicOf } = require("../../utils/clinic");
 const { record } = require("./activity.service");
@@ -118,15 +119,14 @@ const getUsers = async (req, res, next) => {
   }
 };
 
+// Moderators are managed outside the website, so they can't lock each other out
+const findManagedUser = (req) =>
+  User.findOne({ _id: req.params.id, role: { $in: ["patient", "doctor"] }, ...inClinicOf(req.user) });
+
 const setUserStatus = async (req, res, next) => {
   try {
     const { isActive } = req.body;
-    // Moderators are managed outside the website, so they can't lock each other out
-    const user = await User.findOne({
-      _id: req.params.id,
-      role: { $in: ["patient", "doctor"] },
-      ...inClinicOf(req.user),
-    });
+    const user = await findManagedUser(req);
     if (!user) {
       return sendError(res, 404, "User not found");
     }
@@ -155,6 +155,22 @@ const setUserStatus = async (req, res, next) => {
       ...presentUser(user),
       upcomingAppointments,
     });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const deleteUser = async (req, res, next) => {
+  try {
+    const user = await findManagedUser(req);
+    const result = user && (await deleteAccount(user));
+    if (!result) {
+      return sendError(res, 404, "User not found");
+    }
+
+    disconnectUser(user._id);
+    await record(req.user, "user_deleted", `Deleted ${user.role} ${user.name} (${user.email})`, user._id);
+    return sendSuccess(res, 200, "User deleted", result);
   } catch (err) {
     return next(err);
   }
@@ -279,6 +295,7 @@ module.exports = {
   setDoctorApproval,
   getUsers,
   setUserStatus,
+  deleteUser,
   getAppointments,
   cancelAppointment,
   getBills,

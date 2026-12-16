@@ -160,7 +160,8 @@ const getAppointmentById = async (req, res, next) => {
     return sendSuccess(res, 200, "Appointment retrieved successfully", {
       appointmentId: appointment._id,
       patient,
-      doctor: doctor && { id: doctor._id, name: doctor.name },
+      // The doctor's account may have been deleted since
+      doctor: { id: doctor?._id ?? null, name: doctor?.name ?? appointment.doctorName },
       appointmentType: appointment.type,
       date: appointment.date,
       time: appointment.time,

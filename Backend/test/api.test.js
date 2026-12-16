@@ -34,6 +34,9 @@ const Notification = require("../src/modules/notification/notification.model");
 const Reminder = require("../src/modules/reminder/reminder.model");
 const Leave = require("../src/modules/leave/leave.model");
 const Review = require("../src/modules/reviews/review.model");
+const Prescription = require("../src/modules/prescription/prescription.model");
+const FamilyMember = require("../src/modules/family/family.model");
+const MedicalDocument = require("../src/modules/records/document.model");
 const Activity = require("../src/modules/moderator/activity.model");
 const { SLOTS, clinicDay, addDays, startOfDay, toInstant, ageOn } = require("../src/utils/clinicTime");
 const { generateToken } = require("../src/utils/jwt");
@@ -218,6 +221,7 @@ describe("access by role", () => {
     ["GET", "/api/moderator/reports", [M]],
     ["GET", "/api/moderator/users", [M]],
     ["PATCH", `/api/moderator/users/${id}/status`, [M]],
+    ["DELETE", `/api/moderator/users/${id}`, [M]],
     ["GET", "/api/moderator/appointments", [M]],
     ["PATCH", `/api/moderator/appointments/${id}/cancel`, [M]],
     ["GET", "/api/moderator/bills", [M]],
@@ -1285,6 +1289,95 @@ describe("moderator: users", () => {
   });
 });
 
+describe("moderator: deleting accounts", () => {
+  const remove = (id) => call("DELETE", `/api/moderator/users/${id}`, users.moderator);
+  const writeFor = async (doctor, patient) => {
+    await create("/api/prescriptions", doctor, prescription(patient));
+    const { _id } = await create("/api/billing", doctor, bill(patient));
+    await Bill.updateOne({ _id }, { $set: { status: "paid", paidAt: new Date() } });
+    await create("/api/billing", doctor, bill(patient));
+  };
+
+  test("a deleted patient leaves nothing behind but paid bills", async () => {
+    await addUser("leaver", { role: "patient" });
+    await addUser("keeper", { role: "doctor", approvalStatus: "approved" });
+    const { leaver, keeper } = users;
+    const visit = await addAppointment(keeper, leaver, { date: addDays(clinicDay(), -3), status: "completed", diagnosis: "Private" });
+    const next = await addAppointment(keeper, leaver, { date: tomorrow() });
+    await addAppointment(keeper, users.other, { date: tomorrow(), time: "11:00 AM" });
+    await writeFor(keeper, leaver);
+    await create("/api/reviews", leaver, { appointmentId: String(visit._id), rating: 5, comment: "" });
+    await FamilyMember.create({ ownerId: leaver.id, name: "Child", relation: "Child" });
+    await Reminder.create({ patientId: leaver.id, prescriptionId: MISSING_ID, medicineName: "Med", dosage: "1", instructions: "x", scheduledFor: new Date() });
+    await MedicalDocument.create({ patientId: leaver.id, uploadedBy: leaver.id, uploaderName: "x", name: "x", contentType: "application/pdf", size: 1, data: Buffer.from("x") });
+
+    const res = await remove(leaver.id);
+    assert.deepEqual([res.status, res.data], [200, { cancelledAppointments: 1 }]);
+
+    const patientId = leaver.id;
+    for (const Model of [Appointment, Prescription, Review, Reminder, MedicalDocument]) {
+      assert.equal(await Model.countDocuments({ patientId }), 0, Model.modelName);
+    }
+    assert.equal(await FamilyMember.countDocuments({ ownerId: patientId }), 0);
+    assert.equal(await Notification.countDocuments({ userId: patientId }), 0);
+    assert.deepEqual((await Bill.find({ patientId })).map((b) => b.status), ["paid"]);
+
+    // Locked out, and the email is free again
+    assert.equal((await call("GET", "/api/auth/me", leaver)).status, 401);
+    assert.equal((await call("POST", "/api/auth/login", null, { email: leaver.email, password: PASSWORD })).status, 401);
+    assert.equal(await User.exists({ email: leaver.email }), null);
+
+    // The doctor hears about it, and their own pages still open
+    const notice = await eventually(() => Notification.findOne({ userId: keeper.id, entityId: next._id }));
+    assert.match(notice.message, /leaver name's appointment/);
+    assert.deepEqual((await call("GET", "/api/doctor/appointments", keeper)).data.length, 1);
+    for (const path of ["patients", "queue", "stats", "earnings", "reviews"]) {
+      assert.equal((await call("GET", `/api/doctor/${path}`, keeper)).status, 200, path);
+    }
+    const log = (await call("GET", "/api/moderator/activity?action=user_deleted", users.moderator)).data;
+    assert.match(log.items[0].details, /Deleted patient leaver name/);
+    assert.equal((await remove(leaver.id)).status, 404);
+  });
+
+  test("deleting a doctor cancels their visits, and patients keep their history", async () => {
+    await addUser("retiree", { role: "doctor", approvalStatus: "approved" });
+    await addUser("regular", { role: "patient" });
+    const { retiree, regular } = users;
+    const past = await addAppointment(retiree, regular, { date: addDays(clinicDay(), -3), status: "completed" });
+    const missed = await addAppointment(retiree, regular, { date: addDays(clinicDay(), -2) });
+    const next = await addAppointment(retiree, regular, { date: tomorrow(), holdsSlot: true });
+    await writeFor(retiree, regular);
+    await Leave.create({ doctorId: retiree.id, doctorName: retiree.name, startDate: "2030-02-01", endDate: "2030-02-02", reason: "x" });
+
+    assert.deepEqual((await remove(retiree.id)).data, { cancelledAppointments: 1 });
+    assert.equal((await call("GET", "/api/auth/me", retiree)).status, 401);
+    assert.equal(await Leave.countDocuments({ doctorId: retiree.id }), 0);
+    const statuses = await Promise.all([past, missed, next].map(async ({ _id }) => (await Appointment.findById(_id)).status));
+    assert.deepEqual(statuses, ["completed", "cancelled", "cancelled"]);
+
+    // Told about the visit to come, not the one from days ago
+    assert.match((await emailTo(regular.email, /take place/)).text, /no longer at the clinic/);
+    await eventually(() => Notification.exists({ userId: regular.id, entityId: next._id }));
+    assert.equal(await Notification.countDocuments({ userId: regular.id, entityId: missed._id }), 0);
+
+    assert.equal((await call("GET", "/api/prescriptions", regular)).data.length, 1);
+    assert.equal((await call("GET", "/api/billing", regular)).data.length, 2);
+    assert.equal((await call("GET", `/api/appointments/${past._id}`, regular)).data.doctor.name, "retiree name");
+    assert.equal((await call("POST", "/api/appointments", regular, booking({ doctorId: retiree.id }))).status, 404);
+
+    // A review can still be left, and the overview knows who it was about
+    await create("/api/reviews", regular, { appointmentId: String(past._id), rating: 4, comment: "" });
+    const { reviews } = (await call("GET", "/api/moderator/reports", users.moderator)).data;
+    assert.equal(reviews.find((r) => r.patientName === "regular name").doctorName, "retiree name");
+    assert.equal(await Notification.countDocuments({ userId: retiree.id }), 0);
+  });
+
+  test("moderators can't be deleted here", async () => {
+    assert.equal((await remove(users.moderator.id)).status, 404);
+    assert.equal((await call("GET", "/api/auth/me", users.moderator)).status, 200);
+  });
+});
+
 describe("moderator: appointments and bills", () => {
   const list = async (query) => (await call("GET", `/api/moderator/appointments?${new URLSearchParams(query)}`, users.moderator)).data;
 
@@ -1676,6 +1769,7 @@ describe("demos", () => {
         ["patient", "POST", "/api/appointments", booking({ doctorId: a.doctor.user.id })],
         ["patient", "GET", `/api/appointments/slots?doctorId=${a.doctor.user.id}&date=${tomorrow()}`],
         ["moderator", "PATCH", `/api/moderator/users/${a.patient.user.id}/status`, { isActive: false }],
+        ["moderator", "DELETE", `/api/moderator/users/${a.patient.user.id}`],
         ["moderator", "PATCH", `/api/moderator/doctors/${pending._id}/approval`, { status: "approved" }],
         ["moderator", "PATCH", `/api/moderator/appointments/${visit.id}/cancel`, { reason: "x" }],
         ["moderator", "PUT", `/api/leave/${leave._id}`, { status: "Approved" }],
