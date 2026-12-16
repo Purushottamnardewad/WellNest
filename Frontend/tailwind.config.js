@@ -41,6 +41,12 @@ module.exports = {
           foreground: "hsl(var(--primary-foreground))",
         },
 
+        // Large green areas on the login pages
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          foreground: "hsl(var(--brand-foreground))",
+        },
+
         // Secondary theme
         secondary: {
           DEFAULT: "hsl(var(--secondary))",

@@ -31,6 +31,8 @@
   /* Brand and status */
   --primary: 152 60% 25%;
   --primary-foreground: 0 0% 100%;
+  --brand: 155 58% 18%; /* the large green areas on the login pages */
+  --brand-foreground: 150 30% 97%;
   --destructive: 0 68% 42%;
   --destructive-foreground: 0 0% 100%;
   --success: 152 60% 24%;
@@ -71,6 +73,8 @@
 
   --primary: 150 50% 52%;
   --primary-foreground: 150 60% 6%;
+  --brand: 157 42% 12%;
+  --brand-foreground: 150 20% 95%;
   --destructive: 0 84% 71%;
   --destructive-foreground: 0 70% 10%;
   --success: 150 52% 58%;
@@ -144,6 +148,17 @@
 /* Outside the layers, where Tailwind would drop it: the class is only used inside lucide */
 :where(.lucide) {
   stroke-width: 1.75;
+}
+
+/* Switching theme: the new colours grow over the old ones, see utils/revealFrom.ts */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-revealing] * {
+  transition: none !important;
 }
 
 /* Less movement for people who ask for it */

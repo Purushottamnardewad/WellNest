@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthCard, FormError } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TEXT_LINK } from '@/components/ui/link';
 import { NativeSelect } from '@/components/ui/native-select';
+import { PasswordInput } from '@/components/ui/password-input';
 import { publicRequest } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
 
@@ -59,7 +60,7 @@ const RegisterPage = () => {
         title="Registration received"
         description="A moderator will check your license details. We'll email you when your account is approved."
       >
-        <Button asChild className="w-full"><Link to="/login">Back to Login</Link></Button>
+        <Button asChild size="lg" className="w-full"><Link to="/login">Back to Login</Link></Button>
       </AuthCard>
     );
   }
@@ -81,11 +82,11 @@ const RegisterPage = () => {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input {...field('email')} type="email" autoComplete="email" required />
+          <Input {...field('email')} type="email" autoComplete="email" placeholder="name@example.com" required />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
-          <Input {...field('password')} type="password" autoComplete="new-password" aria-describedby="password-help" minLength={8} required />
+          <PasswordInput {...field('password')} autoComplete="new-password" aria-describedby="password-help" minLength={8} required />
           <p id="password-help" className="text-xs text-muted-foreground">At least 8 characters</p>
         </div>
         {isDoctor && (
@@ -100,7 +101,9 @@ const RegisterPage = () => {
             </div>
           </div>
         )}
-        <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Creating account...' : 'Create Account'}</Button>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          {loading ? <><Loader2 className="animate-spin" /> Creating account...</> : 'Create Account'}
+        </Button>
       </form>
       <p className="mt-5 text-center text-sm text-muted-foreground">
         Already have an account? <Link to="/login" className={TEXT_LINK}>Log in</Link>

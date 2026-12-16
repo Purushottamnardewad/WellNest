@@ -16,7 +16,7 @@ export function Toasts() {
   const { theme } = useTheme();
   return (
     <Toaster
-      theme={theme === 'default' ? 'system' : theme}
+      theme={theme}
       position="bottom-right"
       style={COLOURS}
       toastOptions={{
