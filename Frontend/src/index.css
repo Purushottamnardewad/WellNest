@@ -157,8 +157,22 @@
   mix-blend-mode: normal;
 }
 
-[data-revealing] * {
+[data-revealing] :not([data-theme-switch], [data-theme-switch] *) {
   transition: none !important;
+}
+
+/* The switch sits above the circle, so its slider can be seen moving all the way */
+[data-revealing] [data-theme-switch] {
+  view-transition-name: theme-switch;
+}
+
+::view-transition-old(theme-switch) {
+  display: none;
+}
+
+::view-transition-new(theme-switch) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Less movement for people who ask for it */
