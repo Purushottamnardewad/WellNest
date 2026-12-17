@@ -10,5 +10,5 @@ export const formatMoney = (amount?: number) => `₹${format(amount, Number.isIn
 export const formatMoneyShort = (amount: number) =>
   `₹${new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(amount)}`;
 
-/** The fonts built into jsPDF have no ₹ sign, so PDFs say "Rs." instead. */
-export const formatMoneyForPdf = (amount?: number) => `Rs. ${format(amount, 2)}`;
+/** Always with paise, so amounts in a PDF line up: ₹1,200.00 */
+export const formatMoneyExact = (amount?: number) => `₹${format(amount, 2)}`;

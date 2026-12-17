@@ -922,7 +922,7 @@ describe("Indian time", () => {
   });
 
   test("earnings use the payment day in India", async () => {
-    await addUser("earner", { role: "doctor", approvalStatus: "approved" });
+    await addUser("earner", { role: "doctor", approvalStatus: "approved", specialty: "Cardiology", licenseNumber: "MH-1" });
     const today = clinicDay();
     const start = startOfDay(today).getTime();
     const paid = (totalAmount, paidAt, extra = {}) => ({
@@ -939,6 +939,15 @@ describe("Indian time", () => {
 
     const { data } = await call("GET", "/api/doctor/earnings", users.earner);
     assert.deepEqual(data.today, { value: 300, change: 50 });
+    // For the letterhead of the report, and of the bills
+    const letterhead = { specialty: "Cardiology", licenseNumber: "MH-1" };
+    assert.deepEqual(data.doctor, letterhead);
+    const bills = [
+      ...(await call("GET", "/api/billing", users.earner)).data,
+      ...(await call("GET", "/api/patient/bills", users.patient)).data.filter((b) => b.doctor?.licenseNumber === "MH-1"),
+    ];
+    assert.equal(bills.length, 10);
+    for (const { doctor } of bills) assert.deepEqual(doctor, letterhead);
     assert.equal(data.total.value, 557);
     assert.equal(data.trend.length, 7);
     assert.deepEqual(data.trend.slice(-2).map((d) => [d.date, d.value]), [[addDays(today, -1), 200], [today, 300]]);
@@ -978,6 +987,9 @@ describe("interrupted payments", () => {
     assert.equal((await pay()).status, 409);
     const saved = await Bill.findById(billId);
     assert.deepEqual([saved.status, saved.paymentId], ["paid", "pay_ok"]);
+    // Shown on the patient's invoice
+    const shown = (await call("GET", "/api/patient/bills", users.patient)).data.find(({ id }) => id === billId);
+    assert.deepEqual([shown.paymentId, new Date(shown.paidAt)], ["pay_ok", saved.paidAt]);
     assert.equal(stub.created, 1);
   });
 });
@@ -1360,7 +1372,9 @@ describe("moderator: deleting accounts", () => {
     await eventually(() => Notification.exists({ userId: regular.id, entityId: next._id }));
     assert.equal(await Notification.countDocuments({ userId: regular.id, entityId: missed._id }), 0);
 
-    assert.equal((await call("GET", "/api/prescriptions", regular)).data.length, 1);
+    const prescriptions = (await call("GET", "/api/prescriptions", regular)).data;
+    assert.equal(prescriptions.length, 1);
+    assert.equal((await call("GET", `/api/prescriptions/view/${prescriptions[0].id}`, regular)).status, 200);
     assert.equal((await call("GET", "/api/billing", regular)).data.length, 2);
     assert.equal((await call("GET", `/api/appointments/${past._id}`, regular)).data.doctor.name, "retiree name");
     assert.equal((await call("POST", "/api/appointments", regular, booking({ doctorId: retiree.id }))).status, 404);

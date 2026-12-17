@@ -1,5 +1,6 @@
 const Appointment = require("../appointment/appointment.model");
 const Bill = require("../billing/bill.model");
+const { getLetterheads } = require("../doctor/doctor.service");
 const { sendSuccess } = require("../../utils/response");
 const { getPatientQueues } = require("../appointment/appointment.service");
 
@@ -43,6 +44,8 @@ const getPatientBills = async (req, res, next) => {
 	try {
 		const bills = await Bill.find({ patientId: req.user.id }).sort({ createdAt: -1 });
 
+		const letterheads = await getLetterheads(bills.map((bill) => bill.doctorId));
+
 		const formattedBills = bills.map((bill) => ({
 			id: bill._id,
 			status: bill.status,
@@ -50,8 +53,11 @@ const getPatientBills = async (req, res, next) => {
 			date: bill.billedAt || bill.createdAt,
 			patientName: bill.patientName,
 			doctorName: bill.doctorName,
+			doctor: letterheads.get(String(bill.doctorId)),
 			visitingCharges: bill.visitingCharges || 0,
 			items: bill.items || [],
+			paidAt: bill.paidAt,
+			paymentId: bill.paymentId,
 		}));
 
 		return sendSuccess(

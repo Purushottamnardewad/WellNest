@@ -80,6 +80,13 @@ export const getPrescriptionPdf = async (id: string, mode: 'view' | 'download') 
 export const createPrescription = (data: object) => request<Prescription>('/prescriptions', 'POST', data);
 
 // ✅ BILLS (REAL API)
+/** What a bill or report says about the doctor. Missing if their account is gone. */
+export interface Letterhead {
+  specialty?: string;
+  qualifications?: string;
+  licenseNumber?: string;
+}
+
 export interface PatientBill {
   id: string;
   status: string;
@@ -89,6 +96,9 @@ export interface PatientBill {
   doctorName: string;
   visitingCharges?: number;
   items?: { name: string; price: number }[];
+  paidAt?: string;
+  paymentId?: string;
+  doctor?: Letterhead;
 }
 
 export const getPatientBills = () => request<PatientBill[]>('/patient/bills');

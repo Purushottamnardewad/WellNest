@@ -1,484 +1,270 @@
+const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
-const { TIME_ZONE } = require('../../utils/clinicTime');
+const { TIME_ZONE, ageOn, clinicDay } = require('../../utils/clinicTime');
 
-// ─────────────────────────────────────────────────────
-// WellNest Brand Palette
-// ─────────────────────────────────────────────────────
-const C = {
-  teal:       '#0D9488',
-  tealDark:   '#065F53',
-  tealLight:  '#CCFBF1',
-  tealMuted:  '#99F6E4',
-  dark:       '#111827',
-  heading:    '#1F2937',
-  body:       '#374151',
-  muted:      '#6B7280',
-  light:      '#9CA3AF',
-  subtle:     '#D1D5DB',
-  border:     '#E5E7EB',
-  bgCard:     '#F3F4F6',
-  bgLight:    '#F9FAFB',
-  white:      '#FFFFFF',
+// Same letterhead as the bills and reports made by the website, see
+// Frontend/src/utils/pdfPage.ts. Sizes are in points on A4.
+const COLORS = {
+  dark: '#134932',
+  primary: '#1a6642',
+  text: '#141a18',
+  muted: '#545f5b',
+  border: '#dfe5e2',
+  dots: '#7d8a84',
+  watermark: '#f4f7f6',
+};
+const FONT_FILES = {
+  sans: 'Inter-Regular.ttf',
+  serif: 'SourceSerif4-Regular.ttf',
+  serifBold: 'SourceSerif4-SemiBold.ttf',
+  italic: 'SourceSerif4-Italic.ttf',
+};
+const PAGE_WIDTH = 595.28;
+const PAGE_HEIGHT = 841.89;
+const MARGIN = 48;
+const WIDTH = PAGE_WIDTH - MARGIN * 2;
+const RIGHT = PAGE_WIDTH - MARGIN;
+const BOTTOM = PAGE_HEIGHT - 68;
+const SIGN_OFF = 96;
+
+// The stethoscope from Frontend/public/icon.svg, on its 24 by 24 grid
+const STETHOSCOPE =
+  'M5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 12 0V4a2 2 0 0 0-2-2h-1M8 15v1a6 6 0 0 0 12 0v-4M22 10a2 2 0 1 1-4 0a2 2 0 1 1 4 0';
+
+const LABEL = { size: 11.5, font: 'italic', color: COLORS.primary };
+const SMALL = { size: 9.5, color: COLORS.muted };
+
+const formatDate = (value) =>
+  new Date(value).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: TIME_ZONE });
+
+const setStyle = (doc, { size = 10, font = 'sans', color = COLORS.text, width = WIDTH, align = 'left' }) => {
+  doc.font(font).fontSize(size).fillColor(color);
+  return { width, align, baseline: 'alphabetic', lineGap: size * 1.35 - doc.currentLineHeight() };
 };
 
-// ─────────────────────────────────────────────────────
-// Layout Constants (A4: 595.28 × 841.89)
-// ─────────────────────────────────────────────────────
-const MARGIN = 45;
-const PAGE_W = 595.28;
-const CONTENT_W = PAGE_W - MARGIN * 2;
-const RIGHT_EDGE = PAGE_W - MARGIN;
+const heightOf = (doc, text, style) => {
+  const options = setStyle(doc, style);
+  return doc.heightOfString(text, options);
+};
 
-// ─────────────────────────────────────────────────────
-// Utility helpers
-// ─────────────────────────────────────────────────────
+/** Writes text with its first line standing on y, and returns the height it took. */
+const write = (doc, text, x, y, style = {}) => {
+  const options = setStyle(doc, style);
+  const height = doc.heightOfString(text, options);
+  doc.text(text, x, y, options);
+  return height;
+};
 
-function fmtDate(s) {
-  if (!s) return null;
-  try {
-    const d = new Date(s);
-    if (isNaN(d)) return null;
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE });
-  } catch { return null; }
-}
+const line = (doc, y, { color = COLORS.border, weight = 0.75, x1 = MARGIN, x2 = RIGHT } = {}) =>
+  doc.moveTo(x1, y).lineTo(x2, y).lineWidth(weight).strokeColor(color).stroke();
 
-function fmtTime(s) {
-  if (!s) return null;
-  try {
-    const d = new Date(s);
-    if (isNaN(d)) return null;
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TIME_ZONE });
-  } catch { return null; }
-}
+const drawStethoscope = (doc, x, y, size, lineWidth, color) => {
+  doc.save().translate(x, y).scale(size / 24);
+  doc.lineWidth(lineWidth).lineCap('round').lineJoin('round').path(STETHOSCOPE).stroke(color);
+  doc.restore();
+};
 
-function hLine(doc, y, opts = {}) {
-  doc.strokeColor(opts.color || C.border)
-    .lineWidth(opts.w || 0.5)
-    .moveTo(opts.x1 || MARGIN, y)
-    .lineTo(opts.x2 || RIGHT_EDGE, y)
-    .stroke();
-}
+const drawBackground = (doc) => {
+  doc.rect(0, 0, PAGE_WIDTH, 6).fill(COLORS.primary);
+  drawStethoscope(doc, 137, 300, 322, 1.4, COLORS.watermark);
+};
 
-function roundRect(doc, x, y, w, h, r, opts = {}) {
-  if (opts.fill && opts.stroke) {
-    doc.roundedRect(x, y, w, h, r).fillAndStroke(opts.fill, opts.stroke);
-  } else if (opts.fill) {
-    doc.roundedRect(x, y, w, h, r).fill(opts.fill);
-  } else if (opts.stroke) {
-    doc.roundedRect(x, y, w, h, r).strokeColor(opts.stroke).lineWidth(opts.lw || 0.5).stroke();
+/** Doctor on the left, WellNest on the right. Details that aren't known are left out. */
+const drawLetterhead = (doc, doctorName, doctor) => {
+  drawStethoscope(doc, RIGHT - 26, 42, 26, 2, COLORS.primary);
+  write(doc, 'WellNest', MARGIN, 84, { size: 12, font: 'serifBold', color: COLORS.dark, align: 'right' });
+
+  let y = 64;
+  y += write(doc, `Dr. ${doctorName}`, MARGIN, y, { size: 24, font: 'serifBold', color: COLORS.dark, width: 400 }) - 11;
+  if (doctor?.specialty) {
+    y += write(doc, doctor.specialty, MARGIN, y, { size: 12.75, font: 'italic', color: COLORS.primary, width: 400 });
   }
-}
+  const details = [doctor?.qualifications, doctor?.licenseNumber && `Reg. no. ${doctor.licenseNumber}`];
+  if (details.some(Boolean)) {
+    y += write(doc, details.filter(Boolean).join('  ·  '), MARGIN, y, { ...SMALL, width: 400 });
+  }
+  y = Math.max(y, 96) + 6;
+  line(doc, y, { color: COLORS.primary, weight: 1.5 });
+  line(doc, y + 3, { color: COLORS.primary });
+  return y + 40;
+};
 
-/** Conditionally render a label: value row; returns the new y. */
-function infoRow(doc, x, y, label, value, maxW) {
-  if (!value) return y;
-  doc.font('Helvetica-Bold').fontSize(7.5).fillColor(C.muted)
-    .text(label.toUpperCase(), x, y, { width: maxW });
-  doc.font('Helvetica').fontSize(9).fillColor(C.body)
-    .text(String(value), x, y + 9, { width: maxW });
-  return y + 22;
-}
+/** Labels with their values on dotted lines, like a form filled in by hand. */
+const drawForm = (doc, y, fields) => {
+  const gap = 20;
+  const free = WIDTH - gap * (fields.length - 1);
+  const shares = fields.reduce((sum, { share }) => sum + share, 0);
+  let x = MARGIN;
+  const heights = fields.map(({ label, value, share }) => {
+    const end = x + (free * share) / shares;
+    setStyle(doc, LABEL);
+    const start = x + doc.widthOfString(label) + 7;
+    write(doc, label, x, y, LABEL);
+    const height = write(doc, value, start, y, { size: 12, font: 'serifBold', width: end - start });
+    doc.dash(1, { space: 2 });
+    line(doc, y + height - 10, { color: COLORS.dots, x1: start, x2: end });
+    doc.undash();
+    x = end + gap;
+    return height;
+  });
+  return y + Math.max(...heights);
+};
+
+const describePatient = (patient, day) => {
+  const age = ageOn(patient?.dateOfBirth, day);
+  const years = age !== null && (age < 1 ? 'Under 1' : String(age));
+  return [years, patient?.gender].filter(Boolean).join(', ');
+};
+
+const drawTitles = (doc, y) => {
+  write(doc, 'Medicine', MARGIN, y + 12, LABEL);
+  write(doc, 'How often', MARGIN, y + 12, { ...LABEL, align: 'right' });
+  line(doc, y + 21, { color: COLORS.primary, weight: 1.1 });
+  return y + 21;
+};
+
+/** A numbered list. Nothing is cut short: long names and instructions wrap. */
+const drawMedicines = (doc, y, medications, newPage) => {
+  const indent = 26;
+  const sideWidth = 120;
+  const nameStyle = { size: 14, font: 'serifBold', width: WIDTH - indent - sideWidth - 20 };
+  const textStyle = { size: 10, color: COLORS.muted, width: nameStyle.width };
+  const sideStyle = { size: 11.5, font: 'serifBold', width: sideWidth, align: 'right' };
+  const sideNote = { ...SMALL, width: sideWidth, align: 'right' };
+
+  y = drawTitles(doc, y);
+  medications.forEach(({ name, dosage, frequency, duration, instructions }, index) => {
+    const title = `${name}, ${dosage}`;
+    // "for 7 days", so it can't be read as every 7 days
+    const note = /^\d/.test(duration) ? `for ${duration}` : duration;
+    const titleHeight = heightOf(doc, title, nameStyle);
+    const sideHeight = frequency ? heightOf(doc, frequency, sideStyle) : 0;
+    const height =
+      21 +
+      Math.max(
+        titleHeight + heightOf(doc, instructions, textStyle),
+        sideHeight + heightOf(doc, note, sideNote)
+      );
+    if (y + height > BOTTOM) y = drawTitles(doc, newPage());
+
+    const top = y + 23;
+    write(doc, `${index + 1}.`, MARGIN, top, { size: 13, font: 'serif', color: COLORS.primary });
+    // The dosage continues the name in a lighter weight
+    const options = setStyle(doc, nameStyle);
+    doc.text(name, MARGIN + indent, top, { ...options, continued: true });
+    doc.font('serif').fillColor(COLORS.muted).text(`  ${dosage}`, options);
+    write(doc, instructions, MARGIN + indent, top + titleHeight - 2, textStyle);
+
+    if (frequency) write(doc, frequency, RIGHT - sideWidth, top, sideStyle);
+    write(doc, note, RIGHT - sideWidth, top + sideHeight, sideNote);
+
+    y += height;
+    line(doc, y);
+  });
+  return y;
+};
+
+const drawAdvice = (doc, y, notes, newPage) => {
+  const style = { size: 12, font: 'serif' };
+  const paragraphs = notes.split('\n').map((paragraph) => paragraph.trim() || ' ');
+  if (y + 20 + heightOf(doc, paragraphs[0], style) > BOTTOM) y = newPage();
+  write(doc, 'Advice', MARGIN, y, LABEL);
+  y += 20;
+  for (const paragraph of paragraphs) {
+    if (y + heightOf(doc, paragraph, style) > BOTTOM) y = newPage() + 12;
+    y += write(doc, paragraph, MARGIN, y, style);
+  }
+  return y;
+};
+
+const drawSignOff = (doc, prescription, doctor, qr) => {
+  const y = BOTTOM - SIGN_OFF + 14;
+  if (qr) {
+    doc.image(qr, MARGIN, y, { width: 64 });
+    write(doc, 'Scan for the number, patient, doctor and date', MARGIN + 76, y + 30, { ...SMALL, size: 9, width: 115 });
+  }
+
+  const width = 172;
+  const x = RIGHT - width;
+  line(doc, y + 30, { color: COLORS.text, x1: x });
+  const used = write(doc, `Dr. ${prescription.doctorName}`, x, y + 45, { size: 12, font: 'serifBold', width, align: 'center' });
+  if (doctor?.licenseNumber) {
+    write(doc, `Reg. no. ${doctor.licenseNumber}`, x, y + 44 + used, { ...SMALL, size: 9, width, align: 'center' });
+  }
+};
+
+const drawFooters = (doc, text) => {
+  const { count } = doc.bufferedPageRange();
+  for (let page = 0; page < count; page++) {
+    doc.switchToPage(page);
+    write(doc, text, MARGIN, PAGE_HEIGHT - 34, { ...SMALL, size: 9 });
+    write(doc, `Page ${page + 1} of ${count}`, MARGIN, PAGE_HEIGHT - 34, { ...SMALL, size: 9, align: 'right' });
+  }
+};
 
 /**
- * Generate a QR code as a PNG data-URI buffer.
- * Encodes a JSON payload with prescription metadata.
+ * The prescription as a PDF. The patient and doctor add their age, gender,
+ * specialty and registration number, and may be missing if an account is gone.
  */
-async function generateQR(prescription) {
-  const payload = JSON.stringify({
-    id: prescription?._id || '',
-    patient: prescription?.patientName || '',
-    doctor: prescription?.doctorName || '',
-    date: fmtDate(prescription?.createdAt) || '',
-  });
-  return QRCode.toBuffer(payload, {
-    width: 80,
-    margin: 0,
-    color: { dark: C.tealDark, light: '#FFFFFF00' },
-    errorCorrectionLevel: 'M',
-  });
-}
-
-// ─────────────────────────────────────────────────────
-// Main PDF Generator
-// ─────────────────────────────────────────────────────
-
-exports.generatePrescriptionPDF = async (prescription) => {
-  // Pre-generate the QR code image buffer
-  let qrBuffer;
-  try {
-    qrBuffer = await generateQR(prescription);
-  } catch {
-    qrBuffer = null;
-  }
+exports.generatePrescriptionPDF = async (prescription, { patient = null, doctor = null } = {}) => {
+  const number = String(prescription._id).slice(-8).toUpperCase();
+  const date = formatDate(prescription.createdAt);
+  const qr = await QRCode.toBuffer(
+    [
+      `WellNest prescription ${number}`,
+      `Patient: ${prescription.patientName}`,
+      `Doctor: Dr. ${prescription.doctorName}`,
+      `Date: ${date}`,
+    ].join('\n'),
+    { width: 288, margin: 0, color: { dark: COLORS.dark, light: '#ffffff' } }
+  ).catch(() => null);
 
   return new Promise((resolve, reject) => {
-    try {
-      const doc = new PDFDocument({
-        size: 'A4',
-        margins: { top: 30, bottom: 50, left: MARGIN, right: MARGIN },
-        bufferPages: true,
-        info: {
-          Title: 'WellNest Digital Prescription',
-          Author: 'WellNest Healthcare',
-        },
-      });
-
-      const buffers = [];
-      doc.on('data', (c) => buffers.push(c));
-      doc.on('end', () => resolve(Buffer.concat(buffers)));
-      doc.on('error', reject);
-
-      let y = 0;
-
-      // ═══════════════════════════════════════════════
-      //  1. TOP ACCENT BAR
-      // ═══════════════════════════════════════════════
-      doc.rect(0, 0, PAGE_W, 5).fill(C.teal);
-      y = 18;
-
-      // ═══════════════════════════════════════════════
-      //  2. HEADER  —  Left: brand  |  Right: meta
-      // ═══════════════════════════════════════════════
-
-      // --- Left: WellNest branding ---
-      // Cross icon (medical plus symbol)
-      doc.save();
-      roundRect(doc, MARGIN, y, 28, 28, 6, { fill: C.teal });
-      doc.fontSize(18).fillColor(C.white).font('Helvetica-Bold')
-        .text('+', MARGIN + 7.5, y + 3.5);
-      doc.restore();
-
-      doc.fontSize(22).fillColor(C.teal).font('Helvetica-Bold')
-        .text('WellNest', MARGIN + 36, y);
-      doc.fontSize(8).fillColor(C.muted).font('Helvetica')
-        .text('Digital Healthcare Platform', MARGIN + 37, y + 22);
-
-      // --- Right: Prescription metadata ---
-      const metaX = 350;
-      doc.fontSize(16).fillColor(C.heading).font('Helvetica-Bold')
-        .text('DIGITAL PRESCRIPTION', metaX, y, { width: RIGHT_EDGE - metaX, align: 'right' });
-
-      const dateStr = fmtDate(prescription?.createdAt) || 'N/A';
-      const timeStr = fmtTime(prescription?.createdAt);
-      const rxId = prescription?._id ? String(prescription._id).slice(-8).toUpperCase() : 'N/A';
-
-      doc.fontSize(8).fillColor(C.muted).font('Helvetica');
-      doc.text(`Rx No: ${rxId}`, metaX, y + 20, { width: RIGHT_EDGE - metaX, align: 'right' });
-      let metaLine = `Date: ${dateStr}`;
-      if (timeStr) metaLine += `  |  Time: ${timeStr}`;
-      doc.text(metaLine, metaX, y + 31, { width: RIGHT_EDGE - metaX, align: 'right' });
-
-      y += 50;
-
-      // Divider
-      hLine(doc, y, { color: C.teal, w: 1.2 });
-      y += 16;
-
-      // ═══════════════════════════════════════════════
-      //  3. DOCTOR & PATIENT CARDS  (side-by-side)
-      // ═══════════════════════════════════════════════
-      const cardW = (CONTENT_W - 16) / 2;   // 16px gap
-      const cardLeftX = MARGIN;
-      const cardRightX = MARGIN + cardW + 16;
-      const cardPad = 14;
-      const cardStartY = y;
-
-      // ---- Doctor Card ----
-      // We measure dynamic height first
-      let dY = cardStartY + cardPad;
-
-      // Section label
-      dY += 12; // space for label
-
-      // Doctor name
-      dY += 16;
-
-      // Optional fields
-      const docFields = [
-        { l: 'Specialization', v: prescription?.specialization },
-        { l: 'Reg. / License No.', v: prescription?.licenseNumber },
-        { l: 'Hospital / Clinic', v: prescription?.hospitalName },
-        { l: 'Email', v: prescription?.doctorEmail },
-        { l: 'Phone', v: prescription?.doctorPhone },
-      ];
-      docFields.forEach(f => { if (f.v) dY += 22; });
-
-      const docCardH = Math.max(dY - cardStartY + cardPad, 88);
-
-      // ---- Patient Card ----
-      let pY = cardStartY + cardPad;
-      pY += 12; // label
-      pY += 16; // name
-
-      const patFields = [
-        { l: 'Patient ID', v: prescription?.patientId },
-        { l: 'Age', v: prescription?.age },
-        { l: 'Gender', v: prescription?.gender },
-        { l: 'Date', v: dateStr },
-      ];
-      if (timeStr) patFields.push({ l: 'Time', v: timeStr });
-      patFields.forEach(f => { if (f.v) pY += 22; });
-
-      const patCardH = Math.max(pY - cardStartY + cardPad, 88);
-      const tallestCard = Math.max(docCardH, patCardH);
-
-      // Draw cards at uniform height
-      roundRect(doc, cardLeftX, cardStartY, cardW, tallestCard, 8, {
-        fill: C.tealLight, stroke: C.teal, lw: 0.6,
-      });
-      roundRect(doc, cardRightX, cardStartY, cardW, tallestCard, 8, {
-        fill: C.bgLight, stroke: C.border, lw: 0.6,
-      });
-
-      // Render doctor card content
-      dY = cardStartY + cardPad;
-      doc.fontSize(7.5).fillColor(C.teal).font('Helvetica-Bold')
-        .text('PRESCRIBING DOCTOR', cardLeftX + cardPad, dY);
-      dY += 14;
-
-      const doctorName = prescription?.doctorName || 'N/A';
-      doc.fontSize(13).fillColor(C.dark).font('Helvetica-Bold')
-        .text(`Dr. ${doctorName}`, cardLeftX + cardPad, dY, { width: cardW - cardPad * 2 });
-      dY += 18;
-
-      docFields.forEach(f => {
-        dY = infoRow(doc, cardLeftX + cardPad, dY, f.l, f.v, cardW - cardPad * 2);
-      });
-
-      // Render patient card content
-      pY = cardStartY + cardPad;
-      doc.fontSize(7.5).fillColor(C.teal).font('Helvetica-Bold')
-        .text('PATIENT INFORMATION', cardRightX + cardPad, pY);
-      pY += 14;
-
-      const patientName = prescription?.patientName || 'N/A';
-      doc.fontSize(13).fillColor(C.dark).font('Helvetica-Bold')
-        .text(patientName, cardRightX + cardPad, pY, { width: cardW - cardPad * 2 });
-      pY += 18;
-
-      patFields.forEach(f => {
-        pY = infoRow(doc, cardRightX + cardPad, pY, f.l, f.v, cardW - cardPad * 2);
-      });
-
-      y = cardStartY + tallestCard + 20;
-
-      // ═══════════════════════════════════════════════
-      //  4. ℞ HEADING
-      // ═══════════════════════════════════════════════
-      doc.fontSize(32).fillColor(C.teal).font('Helvetica-Bold')
-        .text('℞', MARGIN, y - 4);
-
-      doc.fontSize(12).fillColor(C.heading).font('Helvetica-Bold')
-        .text('PRESCRIBED MEDICATIONS', MARGIN + 36, y + 6);
-
-      hLine(doc, y + 28, { color: C.tealMuted, w: 0.5 });
-      y += 36;
-
-      // ═══════════════════════════════════════════════
-      //  5. MEDICATIONS TABLE
-      // ═══════════════════════════════════════════════
-      const meds = Array.isArray(prescription?.medications) ? prescription.medications : [];
-
-      if (meds.length > 0) {
-        const tX = MARGIN;
-        const tW = CONTENT_W;
-        // Columns: #(30), Medicine(130), Dosage(80), Frequency(80), Duration(70), Instructions(rest)
-        const cW = [30, 128, 78, 78, 68, tW - 382];
-        const hdrH = 26;
-
-        // Header row
-        roundRect(doc, tX, y, tW, hdrH, 5, { fill: C.teal });
-
-        const hdrs = ['#', 'Medicine', 'Dosage', 'Frequency', 'Duration', 'Instructions'];
-        doc.fontSize(8).fillColor(C.white).font('Helvetica-Bold');
-        let cx = tX;
-        hdrs.forEach((h, i) => {
-          doc.text(h, cx + 6, y + 8, { width: cW[i] - 12, align: i === 0 ? 'center' : 'left' });
-          cx += cW[i];
-        });
-        y += hdrH;
-
-        // Data rows
-        meds.forEach((med, idx) => {
-          // Compute row height based on instructions wrapping
-          const instrText = med.instructions || 'N/A';
-          const instrH = doc.heightOfString(instrText, { width: cW[5] - 12, font: 'Helvetica', fontSize: 8.5 });
-          const rowH = Math.max(instrH + 14, 28);
-
-          // Page break check
-          if (y + rowH > doc.page.height - 100) {
-            doc.addPage();
-            y = 40;
-          }
-
-          // Alternating row background
-          const bg = idx % 2 === 0 ? C.white : C.bgLight;
-          doc.rect(tX, y, tW, rowH).fill(bg);
-          doc.rect(tX, y, tW, rowH).strokeColor(C.border).lineWidth(0.3).stroke();
-
-          // Vertical cell dividers
-          cx = tX;
-          cW.forEach((w, i) => {
-            if (i > 0) {
-              doc.strokeColor(C.border).lineWidth(0.2)
-                .moveTo(cx, y).lineTo(cx, y + rowH).stroke();
-            }
-            cx += w;
-          });
-
-          // Cell values
-          cx = tX;
-          const vals = [
-            `${idx + 1}`,
-            med.name || 'N/A',
-            med.dosage || 'N/A',
-            med.frequency || '—',
-            med.duration || 'N/A',
-            instrText,
-          ];
-
-          vals.forEach((text, i) => {
-            const isName = i === 1;
-            doc.font(isName ? 'Helvetica-Bold' : 'Helvetica')
-              .fontSize(isName ? 9 : 8.5)
-              .fillColor(C.body);
-
-            // Instructions column wraps; others are single-line
-            if (i === 5) {
-              doc.text(text, cx + 6, y + 7, { width: cW[i] - 12 });
-            } else {
-              doc.text(text, cx + 6, y + 8, {
-                width: cW[i] - 12,
-                lineBreak: false,
-                ellipsis: true,
-                align: i === 0 ? 'center' : 'left',
-              });
-            }
-            cx += cW[i];
-          });
-
-          y += rowH;
-        });
-
-        // Bottom accent line
-        hLine(doc, y, { color: C.teal, w: 1 });
-
-      } else {
-        doc.fontSize(10).fillColor(C.light).font('Helvetica-Oblique')
-          .text('No medications prescribed.', MARGIN, y);
-        y += 16;
-      }
-
-      y += 22;
-
-      // ═══════════════════════════════════════════════
-      //  6. ADDITIONAL NOTES (hidden if empty)
-      // ═══════════════════════════════════════════════
-      const notes = prescription?.notes?.trim();
-      if (notes) {
-        // Page-break guard
-        if (y + 70 > doc.page.height - 100) {
-          doc.addPage();
-          y = 40;
-        }
-
-        // Label with icon-style pill
-        roundRect(doc, MARGIN, y, 8, 14, 2, { fill: C.teal });
-        doc.fontSize(10).fillColor(C.heading).font('Helvetica-Bold')
-          .text('ADDITIONAL NOTES', MARGIN + 14, y + 1);
-        y += 20;
-
-        // Measure then draw
-        const nH = doc.heightOfString(notes, { width: CONTENT_W - 28, font: 'Helvetica', fontSize: 9 });
-        const boxH = Math.max(nH + 20, 38);
-
-        roundRect(doc, MARGIN, y, CONTENT_W, boxH, 6, {
-          fill: C.tealLight, stroke: C.tealMuted, lw: 0.5,
-        });
-
-        doc.fontSize(9).fillColor(C.body).font('Helvetica')
-          .text(notes, MARGIN + 14, y + 10, { width: CONTENT_W - 28 });
-
-        y += boxH + 18;
-      }
-
-      // ═══════════════════════════════════════════════
-      //  7. SIGNATURE BLOCK + QR CODE
-      // ═══════════════════════════════════════════════
-      // We position this at least at a minimum Y so it doesn't crowd medication rows,
-      // but also doesn't leave a huge gap.
-      const sigMinY = doc.page.height - 170;
-      if (y + 90 > doc.page.height - 60) {
-        doc.addPage();
-        y = 40;
-      }
-      y = Math.max(y + 10, sigMinY);
-
-      hLine(doc, y, { color: C.subtle, w: 0.5 });
-      y += 16;
-
-      // QR code on the left
-      if (qrBuffer) {
-        try {
-          doc.image(qrBuffer, MARGIN, y, { width: 72, height: 72 });
-          doc.fontSize(6).fillColor(C.light).font('Helvetica')
-            .text('Scan to verify', MARGIN, y + 74, { width: 72, align: 'center' });
-        } catch {
-          // Silently skip if image embedding fails
-        }
-      }
-
-      // Signature area on the right
-      const sigX = 370;
-      const sigW = RIGHT_EDGE - sigX;
-
-      // Signature line
-      hLine(doc, y + 44, { x1: sigX, x2: RIGHT_EDGE, color: C.dark, w: 0.8 });
-
-      doc.fontSize(12).fillColor(C.dark).font('Helvetica-Bold')
-        .text(`Dr. ${prescription?.doctorName || 'N/A'}`, sigX, y + 50, { width: sigW, align: 'center' });
-
-      doc.fontSize(8).fillColor(C.light).font('Helvetica-Oblique')
-        .text('Digital Signature', sigX, y + 64, { width: sigW, align: 'center' });
-
-      doc.fontSize(8).fillColor(C.teal).font('Helvetica-Bold')
-        .text('WellNest', sigX, y + 76, { width: sigW, align: 'center' });
-
-      // ═══════════════════════════════════════════════
-      //  8. FOOTER  (every page)
-      // ═══════════════════════════════════════════════
-      const pages = doc.bufferedPageRange();
-      for (let i = 0; i < pages.count; i++) {
-        doc.switchToPage(i);
-
-        const fY = doc.page.height - 42;
-        hLine(doc, fY - 4, { color: C.teal, w: 0.4 });
-
-        doc.fontSize(6.5).fillColor(C.light).font('Helvetica')
-          .text(
-            'Generated digitally by WellNest  •  This prescription is electronically generated and does not require a physical signature.',
-            MARGIN, fY,
-            { width: CONTENT_W, align: 'center' }
-          );
-
-        doc.fontSize(6).fillColor(C.subtle).font('Helvetica')
-          .text(
-            'For medical emergencies call your healthcare provider immediately.',
-            MARGIN, fY + 10,
-            { width: CONTENT_W, align: 'center' }
-          );
-
-        // Page number (right)
-        if (pages.count > 1) {
-          doc.fontSize(7).fillColor(C.light).font('Helvetica')
-            .text(`Page ${i + 1} of ${pages.count}`, MARGIN, fY + 10, { width: CONTENT_W, align: 'right' });
-        }
-      }
-
-      doc.end();
-    } catch (err) {
-      reject(err);
+    const doc = new PDFDocument({
+      size: 'A4',
+      // Everything is placed by hand, so pdfkit never adds a page of its own
+      margin: 0,
+      bufferPages: true,
+      lang: 'en-IN',
+      info: { Title: `Prescription for ${prescription.patientName}`, Author: 'WellNest' },
+    });
+    const parts = [];
+    doc.on('data', (part) => parts.push(part));
+    doc.on('end', () => resolve(Buffer.concat(parts)));
+    doc.on('error', reject);
+
+    for (const [name, file] of Object.entries(FONT_FILES)) {
+      doc.registerFont(name, path.join(__dirname, '../../assets/fonts', file));
     }
+    const newPage = () => {
+      doc.addPage();
+      drawBackground(doc);
+      return MARGIN;
+    };
+
+    drawBackground(doc);
+    let y = drawLetterhead(doc, prescription.doctorName, doctor);
+
+    write(doc, 'Prescription', MARGIN, y, { size: 22.5, font: 'serifBold', color: COLORS.dark });
+    write(doc, `No. ${number}`, MARGIN, y, { ...SMALL, align: 'right' });
+
+    const about = describePatient(patient, clinicDay(new Date(prescription.createdAt)));
+    y = drawForm(doc, y + 34, [
+      { label: 'Patient', value: prescription.patientName, share: 1.5 },
+      ...(about ? [{ label: 'Age', value: about, share: 0.9 }] : []),
+      { label: 'Date', value: date, share: 1 },
+    ]);
+
+    y = drawMedicines(doc, y + 22, prescription.medications, newPage);
+
+    const notes = prescription.notes?.trim();
+    if (notes) y = drawAdvice(doc, y + 32, notes, newPage);
+
+    if (y > BOTTOM - SIGN_OFF) newPage();
+    drawSignOff(doc, prescription, doctor, qr);
+
+    drawFooters(doc, `Prescription no. ${number} for ${prescription.patientName}`);
+    doc.end();
   });
 };

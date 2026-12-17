@@ -85,12 +85,23 @@ const getDoctorQueue = async (doctorId) => {
   });
 };
 
+/** What the letterhead of a bill or report says about its doctor, by doctor id. */
+const getLetterheads = async (doctorIds) => {
+  const doctors = await User.find({ _id: { $in: doctorIds } }).select("specialty qualifications licenseNumber");
+  return new Map(
+    doctors.map(({ _id, specialty, qualifications, licenseNumber }) => [
+      _id.toString(),
+      { specialty, qualifications, licenseNumber },
+    ])
+  );
+};
+
 const getDoctorEarnings = async (doctorId) => {
   const today = clinicDay();
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const startOfToday = startOfDay(today);
 
-  const [[totals], daily, recent] = await Promise.all([
+  const [[totals], daily, recent, letterheads] = await Promise.all([
     Bill.aggregate([
       ...paidBillsOf(doctorId),
       {
@@ -114,12 +125,14 @@ const getDoctorEarnings = async (doctorId) => {
       },
     ]),
     Bill.find({ doctorId, status: "paid" }).sort({ paidAt: -1, billedAt: -1 }).limit(10),
+    getLetterheads([doctorId]),
   ]);
 
   const amounts = new Map(daily.map(({ _id, amount }) => [_id, amount]));
   const { total = 0, month = 0, today: earnedToday = 0, yesterday = 0 } = totals ?? {};
 
   return {
+    doctor: letterheads.get(doctorId),
     today: {
       value: earnedToday,
       // No percentage when there is nothing to compare with
@@ -152,4 +165,5 @@ module.exports = {
   getDoctorQueue,
   getDoctorEarnings,
   getDoctorReviews,
+  getLetterheads,
 };

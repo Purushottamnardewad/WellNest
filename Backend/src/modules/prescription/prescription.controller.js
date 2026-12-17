@@ -4,6 +4,7 @@ const { sendSuccess, sendError } = require('../../utils/response');
 const notificationService = require('../notification/notification.service');
 
 const reminderService = require('../reminder/reminder.service');
+const User = require('../users/user.model');
 const { findPerson } = require('../users/person.service');
 const { clinicDay, addDays, durationInDays } = require('../../utils/clinicTime');
 const { hasPatient } = require('../appointment/appointment.service');
@@ -104,44 +105,26 @@ exports.getPrescriptions = async (req, res, next) => {
   }
 };
 
-exports.downloadPrescription = async (req, res, next) => {
+const sendPdf = (disposition) => async (req, res, next) => {
   try {
-    const { id } = req.params;
-
-    const prescription = await findAccessiblePrescription(id, req.user);
-
+    const prescription = await findAccessiblePrescription(req.params.id, req.user);
     if (!prescription) {
       return sendError(res, 404, 'Prescription not found');
     }
 
-    const pdfBuffer = await prescriptionService.generatePrescriptionPDF(prescription.toObject());
+    const [patient, doctor] = await Promise.all([
+      findPerson(prescription.patientId, prescription.familyMemberId, { includeRemoved: true }),
+      User.findById(prescription.doctorId).select('specialty qualifications licenseNumber'),
+    ]);
+    const pdf = await prescriptionService.generatePrescriptionPDF(prescription.toObject(), { patient, doctor });
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename=prescription.pdf');
-
-    res.send(pdfBuffer);
+    res.setHeader('Content-Disposition', `${disposition}; filename=prescription.pdf`);
+    res.send(pdf);
   } catch (err) {
     next(err);
   }
 };
 
-exports.viewPrescription = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-
-    const prescription = await findAccessiblePrescription(id, req.user);
-
-    if (!prescription) {
-      return sendError(res, 404, 'Prescription not found');
-    }
-
-    const pdfBuffer = await prescriptionService.generatePrescriptionPDF(prescription.toObject());
-
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename=prescription.pdf');
-
-    res.send(pdfBuffer);
-  } catch (err) {
-    next(err);
-  }
-};
+exports.downloadPrescription = sendPdf('attachment');
+exports.viewPrescription = sendPdf('inline');
