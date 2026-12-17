@@ -1,8 +1,15 @@
 const Bill = require("./bill.model");
 const { findPerson } = require("../users/person.service");
 const { hasPatient } = require("../appointment/appointment.service");
+const { getLetterheads } = require("../doctor/doctor.service");
 const { sendSuccess, sendError } = require("../../utils/response");
 const notificationService = require("../notification/notification.service");
+
+// Bills with what their letterhead says about the doctor
+const withDoctors = async (bills) => {
+	const letterheads = await getLetterheads(bills.map((bill) => bill.doctorId));
+	return bills.map((bill) => ({ ...bill.toObject(), doctor: letterheads.get(String(bill.doctorId)) }));
+};
 
 const createBill = async (req, res, next) => {
 	try {
@@ -45,7 +52,7 @@ const createBill = async (req, res, next) => {
 			priority: "high"
 		});
 
-		return sendSuccess(res, 201, "Bill created successfully", bill);
+		return sendSuccess(res, 201, "Bill created successfully", (await withDoctors([bill]))[0]);
 	} catch (error) {
 		return next(error);
 	}
@@ -65,7 +72,7 @@ const getBills = async (req, res, next) => {
 
 		const bills = await Bill.find(query).sort({ createdAt: -1 });
 
-		return sendSuccess(res, 200, "Bills fetched successfully", bills);
+		return sendSuccess(res, 200, "Bills fetched successfully", await withDoctors(bills));
 	} catch (error) {
 		return next(error);
 	}

@@ -8,11 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { cn } from '@/lib/utils';
 import { getEarningsData } from '@/utils/api';
 import { generateEarningsPDF, exportToCSV } from '@/utils/pdf';
+import { errorMessage } from '@/utils/errorMessage';
 import { formatMoney, formatMoneyShort } from '@/utils/money';
 import { clinicDay } from '@/utils/clinicTime';
 import { useAuth } from '@/context/AuthContext';
 import { TrendingDown, TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { toast } from 'sonner';
 
 const REPORT_ROW =
   'flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5';
@@ -125,7 +127,7 @@ const EarningsPage = () => {
 
             {/* PDF */}
             <button
-              onClick={() => generateEarningsPDF(earnings, user?.name ?? 'Doctor')}
+              onClick={() => generateEarningsPDF(earnings, user?.name ?? 'Doctor').catch((err) => toast.error(errorMessage(err)))}
               className={REPORT_ROW}
             >
               <span className={REPORT_ICON} aria-hidden><FileText /></span>

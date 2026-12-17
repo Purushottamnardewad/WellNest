@@ -1,9 +1,11 @@
 import { Stethoscope } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FactList } from "@/components/shared/FactList";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { generateInvoicePDF } from "@/utils/pdf";
 import { formatDate } from "@/utils/clinicTime";
+import { errorMessage } from "@/utils/errorMessage";
 import { formatMoney } from "@/utils/money";
 
 type InvoiceItem = {
@@ -117,7 +119,7 @@ export default function InvoiceViewer({
           {onPay && status === "unpaid" && (
             <Button type="button" onClick={onPay}>Pay Now</Button>
           )}
-          <Button type="button" variant="outline" onClick={() => generateInvoicePDF(bill)}>
+          <Button type="button" variant="outline" onClick={() => generateInvoicePDF(bill).catch((err) => toast.error(errorMessage(err)))}>
             Download PDF
           </Button>
         </div>

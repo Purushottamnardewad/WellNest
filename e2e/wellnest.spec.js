@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -7,6 +8,16 @@ const PAGES = {
   patient: ["dashboard", "doctors", "appointments", "prescriptions", "records", "bills", "queue", "reminders", "family", "profile"],
   doctor: ["dashboard", "appointments", "queue", "prescriptions", "records", "billing", "earnings", "leave", "reviews", "settings"],
   moderator: ["overview", "approvals", "users", "appointments", "leave", "billing", "announcements", "activity"],
+};
+
+// Buttons that make a PDF, by the page they are on
+const PDFS = {
+  "patient/bills": async (page) => {
+    await page.getByRole("button", { name: /^Invoice from/ }).first().click();
+    await page.getByRole("button", { name: "Download PDF" }).click();
+  },
+  "patient/prescriptions": (page) => page.getByRole("button", { name: "Download" }).first().click(),
+  "doctor/earnings": (page) => page.getByRole("button", { name: /Monthly Report/ }).click(),
 };
 
 const checkPage = async (page) => {
@@ -65,6 +76,13 @@ test.describe("every page opens, fits the screen and is accessible", () => {
           await page.waitForLoadState("networkidle").catch(() => {});
           await expect(page.getByText("Loading...")).toHaveCount(0);
           await checkPage(page);
+
+          const makePdf = PDFS[`${role}/${path}`];
+          if (makePdf) {
+            const [download] = await Promise.all([page.waitForEvent("download"), makePdf(page)]);
+            expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+            expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe("%PDF-");
+          }
         });
       }
       expect(problems).toEqual([]);
