@@ -33,34 +33,46 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
+interface Inbox {
+  /** Whose notifications these are. */
+  userId?: string;
+  notifications: Notification[];
+  unreadCount: number;
+}
+
+const EMPTY: Inbox = { notifications: [], unreadCount: 0 };
+
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const userId = user?.id;
+  const [inbox, setInbox] = useState<Inbox>(EMPTY);
   const socketRef = useRef<Socket | null>(null);
 
-  const fetchData = useCallback(async () => {
-    if (!user) return;
-    const [notifsData, count] = await Promise.all([
-      getNotifications(1, 50),
-      getUnreadCount(),
-    ]);
-    if (notifsData) setNotifications(notifsData.notifications || []);
-    setUnreadCount(count || 0);
-    setLoading(false);
-  }, [user]);
+  // Someone else's notifications never show, for example after switching roles in the demo
+  const mine = userId && inbox.userId === userId ? inbox : EMPTY;
+  const loading = Boolean(userId) && inbox.userId !== userId;
+
+  const fetchData = useCallback(() => {
+    if (!userId) return;
+    Promise.all([getNotifications(1, 50), getUnreadCount()])
+      .then(([notifsData, count]) =>
+        setInbox((prev) => ({
+          userId,
+          notifications: notifsData ? notifsData.notifications || [] : prev.userId === userId ? prev.notifications : [],
+          unreadCount: count || 0,
+        }))
+      )
+      .catch((err) => {
+        console.error(err);
+        // Stop loading. What was already here stays.
+        setInbox((prev) => (prev.userId === userId ? prev : { ...EMPTY, userId }));
+      });
+  }, [userId]);
 
   // Initial fetch + Socket.IO
   useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setLoading(false);
-      return;
-    }
+    if (!userId) return;
 
-    setLoading(true);
     fetchData();
 
     const socket = createSocket();
@@ -72,12 +84,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     });
 
     socket.on('notification:new', (notif: Notification) => {
-      setNotifications((prev) => {
-        const exists = prev.find((n) => n._id === notif._id);
-        if (exists) {
-          return prev.map((n) => (n._id === notif._id ? notif : n));
-        }
-        return [notif, ...prev];
+      setInbox((prev) => {
+        const exists = prev.notifications.some((n) => n._id === notif._id);
+        const notifications = exists
+          ? prev.notifications.map((n) => (n._id === notif._id ? notif : n))
+          : [notif, ...prev.notifications];
+        return { ...prev, notifications };
       });
     });
 
@@ -86,40 +98,46 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     // The server sends the count after every change, so it's never worked out here
     socket.on('notification:count', (data: { count: number }) => {
-      setUnreadCount(data.count);
+      setInbox((prev) => ({ ...prev, unreadCount: data.count }));
     });
 
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [user, fetchData]);
+  }, [userId, fetchData]);
 
   const markAsRead = useCallback(async (id: string) => {
     await apiMarkAsRead(id);
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
-    );
-    setUnreadCount(await getUnreadCount());
+    setInbox((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n._id === id ? { ...n, isRead: true } : n)),
+    }));
+    const unreadCount = await getUnreadCount();
+    setInbox((prev) => ({ ...prev, unreadCount }));
   }, []);
 
   const markAllAsRead = useCallback(async () => {
     await apiMarkAllAsRead();
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnreadCount(0);
+    setInbox((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, isRead: true })),
+      unreadCount: 0,
+    }));
   }, []);
 
   const deleteNotification = useCallback(async (id: string) => {
     await apiDeleteNotification(id);
-    setNotifications((prev) => prev.filter((n) => n._id !== id));
-    setUnreadCount(await getUnreadCount());
+    setInbox((prev) => ({ ...prev, notifications: prev.notifications.filter((n) => n._id !== id) }));
+    const unreadCount = await getUnreadCount();
+    setInbox((prev) => ({ ...prev, unreadCount }));
   }, []);
 
   return (
     <NotificationContext.Provider
       value={{
-        notifications,
-        unreadCount,
+        notifications: mine.notifications,
+        unreadCount: mine.unreadCount,
         loading,
         markAsRead,
         markAllAsRead,

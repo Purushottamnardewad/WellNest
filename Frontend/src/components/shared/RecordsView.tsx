@@ -33,8 +33,7 @@ type RecordsViewProps = { person: Pick<Person, 'patientId' | 'familyMemberId'> }
 
 /** One person's visits, prescriptions and documents. Used by patients and doctors. */
 export function RecordsView({ person: { patientId, familyMemberId } }: RecordsViewProps) {
-  const [records, setRecords] = useState<MedicalRecords | null>(null);
-  const [error, setError] = useState('');
+  const [result, setResult] = useState<{ loadedBy?: () => Promise<MedicalRecords>; records?: MedicalRecords; error?: string }>({});
   const [uploading, setUploading] = useState(false);
   const confirm = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -46,15 +45,17 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
 
   useEffect(() => {
     let current = true;
-    setRecords(null);
-    setError('');
     load()
-      .then((data) => current && setRecords(data))
-      .catch((err: Error) => current && setError(err.message));
+      .then((records) => current && setResult({ loadedBy: load, records }))
+      .catch((err: Error) => current && setResult({ loadedBy: load, error: err.message }));
     return () => {
       current = false;
     };
   }, [load]);
+
+  // An answer for someone else doesn't count, so a new person starts from the loader
+  const records = result.loadedBy === load ? result.records ?? null : null;
+  const error = result.loadedBy === load ? result.error ?? '' : '';
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -66,7 +67,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
     setUploading(true);
     try {
       await uploadDocument({ patientId, familyMemberId }, file);
-      setRecords(await load());
+      setResult({ loadedBy: load, records: await load() });
       toast.success('Document uploaded');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed');
@@ -92,7 +93,7 @@ export function RecordsView({ person: { patientId, familyMemberId } }: RecordsVi
     if (!sure) return;
     try {
       await deleteDocument(document.id);
-      setRecords(await load());
+      setResult({ loadedBy: load, records: await load() });
       toast.success('Document deleted');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to delete');

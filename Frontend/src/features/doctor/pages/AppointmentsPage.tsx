@@ -26,7 +26,7 @@ const AppointmentsPage = () => {
     ongoing: [],
     completed: [],
   } as any);
-  const [timeTick, setTimeTick] = useState(Date.now());
+  const [timeTick, setTimeTick] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);

@@ -6,10 +6,9 @@ const HOME = { patient: '/patient/dashboard', doctor: '/doctor/dashboard', moder
 
 /** Sends people who are already logged in to the page they wanted, or their dashboard. */
 export function PublicOnly({ children }: { children?: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const { state } = useLocation();
 
-  if (loading) return null;
   if (user?.role) {
     const wanted = state?.from as { pathname: string; search: string } | undefined;
     const allowed = wanted?.pathname.startsWith(`/${user.role}/`);

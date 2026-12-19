@@ -100,7 +100,7 @@ tests on every pull request.
 | Pages checked with axe for WCAG 2.1 AA | 32 pages in light, dark and at phone width. 0 violations |
 | Pages that scroll sideways at 375 px | 0 of 32 |
 | Starting a demo clinic of about 480 records | 47 to 97 ms over six runs, local MongoDB |
-| Main script | 122 KB gzipped. Charts and PDF code load only on pages that use them |
+| Main script | 59 KB gzipped, plus 81 KB for React in its own file that browsers keep between releases. Charts and PDF code load only on pages that use them |
 
 The tests are in [Backend/test/api.test.js](Backend/test/api.test.js) and
 [e2e/wellnest.spec.js](e2e/wellnest.spec.js). A test fails if a new route is added

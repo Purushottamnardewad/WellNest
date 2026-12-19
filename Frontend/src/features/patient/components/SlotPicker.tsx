@@ -20,22 +20,24 @@ interface SlotPickerProps {
 
 /** Date and time fields that only offer what the doctor still has free. */
 export function SlotPicker({ doctorId, date, time, onDateChange, onTimeChange, refreshKey = 0 }: SlotPickerProps) {
-  const [day, setDay] = useState<DaySlots | null>(null);
-  const [error, setError] = useState('');
+  const request = doctorId && date ? `${doctorId} ${date} ${refreshKey}` : '';
+  const [result, setResult] = useState<{ request?: string; day?: DaySlots; error?: string }>({});
 
   useEffect(() => {
-    setDay(null);
-    setError('');
-    if (!doctorId || !date) return;
+    if (!request) return;
 
     let current = true;
     getSlots(doctorId, date)
-      .then((data) => current && setDay(data))
-      .catch((err: Error) => current && setError(err.message));
+      .then((day) => current && setResult({ request, day }))
+      .catch((err: Error) => current && setResult({ request, error: err.message }));
     return () => {
       current = false;
     };
-  }, [doctorId, date, refreshKey]);
+  }, [doctorId, date, request]);
+
+  // An answer for an earlier doctor, date or refresh doesn't count
+  const day = result.request === request ? result.day ?? null : null;
+  const error = result.request === request ? result.error ?? '' : '';
 
   const noneFree = day !== null && !day.slots.some((slot) => slot.available);
 

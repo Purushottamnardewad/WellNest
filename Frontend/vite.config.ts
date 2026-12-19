@@ -11,10 +11,12 @@ export default defineConfig({
   base: "/wellnest/",
   build: {
     outDir: "dist/wellnest",
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Rarely changes, so browsers can keep it between releases
-        manualChunks: { react: ["react", "react-dom", "react-router-dom"] },
+        codeSplitting: {
+          // Rarely changes, so browsers can keep it between releases
+          groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ }],
+        },
       },
     },
   },
