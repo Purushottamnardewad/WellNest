@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CircleAlert, Clock, RefreshCw } from 'lucide-react';
 import { Callout } from '@/components/shared/Callout';
@@ -13,6 +13,7 @@ import { TEXT_LINK } from '@/components/ui/link';
 import { cn } from '@/lib/utils';
 import { getMyQueues } from '@/utils/api';
 import type { QueuePlace } from '@/utils/api';
+import { usePolling } from '@/utils/usePolling';
 
 const REFRESH_MS = 10000;
 
@@ -40,11 +41,7 @@ export default function QueuePage() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-    const interval = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(interval);
-  }, [load]);
+  usePolling(load, REFRESH_MS);
 
   return (
     <div className="space-y-6">

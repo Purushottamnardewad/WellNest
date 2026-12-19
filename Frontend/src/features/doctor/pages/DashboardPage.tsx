@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@/components/shared/Avatar';
 import { Callout } from '@/components/shared/Callout';
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from '@/lib/utils';
 import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';
+import { usePolling } from '@/utils/usePolling';
 import { toast } from 'sonner';
 import { Calendar, CheckCircle, ChevronRight, CircleAlert, IndianRupee, Search, Star, Users } from 'lucide-react';
 
@@ -29,12 +30,9 @@ const DashboardPage = () => {
   const [schedule, setSchedule] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async (showLoader = false) => {
+  // A failed refresh keeps what is on screen
+  const fetchData = async () => {
     try {
-      if (showLoader) {
-        setLoading(true);
-      }
-
       const statsData = await getDashboardStats();
 
       const token = localStorage.getItem("wellnest.token");
@@ -45,7 +43,8 @@ const DashboardPage = () => {
       });
 
       const data = await res.json();
-      const allAppointments = data.success ? data.data : [];
+      if (!res.ok || !data.success) throw new Error(data.message || "Failed to load appointments");
+      const allAppointments = data.data;
       const today = clinicDay();
 
       const scheduleData = allAppointments
@@ -59,22 +58,14 @@ const DashboardPage = () => {
       setStats(statsData);
       setSchedule(scheduleData);
 
+    } catch (err) {
+      console.error(err);
     } finally {
-      if (showLoader) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchData(true);
-
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 25000);
-
-    return () => clearInterval(interval);
-  }, []);
+  usePolling(fetchData, 25000);
 
   const callNext = async () => {
     try {

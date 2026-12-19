@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Callout } from '@/components/shared/Callout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getPatientQueue, callNextPatient } from '@/utils/api';
 import type { QueueEntry } from '@/utils/api';
+import { usePolling } from '@/utils/usePolling';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { cn } from '@/lib/utils';
 import { CircleAlert, Loader2, PhoneCall, Users } from 'lucide-react';
@@ -27,11 +28,7 @@ const QueuePage = () => {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-    const interval = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(interval);
-  }, [load]);
+  usePolling(load, REFRESH_MS);
 
   const current = queue?.find((item) => item.status === 'ongoing');
   const next = queue?.find((item) => item.status === 'approved');

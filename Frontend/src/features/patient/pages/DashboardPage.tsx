@@ -18,6 +18,7 @@ import { appointmentDay, appointmentStart, byStart, clinicDay, countdown, format
 import { formatMoney } from "@/utils/money";
 import { isActive } from "@/utils/prescriptions";
 import { getPatientReminders } from "@/utils/reminderApi";
+import { usePolling } from "@/utils/usePolling";
 import type { MedicationReminder } from "@/utils/reminderApi";
 
 interface DashboardAppointment {
@@ -90,64 +91,47 @@ export default function DashboardPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const fetchAppointments = async () => {
-      const token = localStorage.getItem("wellnest.token");
+  // Only the first load shows "Loading". A failed refresh keeps what is on screen.
+  const fetchAppointments = async () => {
+    const token = localStorage.getItem("wellnest.token");
 
-      if (!token) {
-        setAppointments([]);
-        setAppointmentsLoading(false);
-        return;
+    if (!token) {
+      setAppointments([]);
+      setAppointmentsLoading(false);
+      return;
+    }
+
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const response = await fetch(`${API_BASE}/patient/appointments`, {
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch patient appointments");
       }
 
-      try {
-        setAppointmentsLoading(true);
+      const payload = await response.json();
+      const apiAppointments: DashboardAppointment[] = payload?.data ?? [];
+      setAppointments(apiAppointments);
+    } catch (error) {
+      console.error("Failed to fetch patient appointments", error);
+    } finally {
+      setAppointmentsLoading(false);
+    }
+  };
 
-        const headers = { Authorization: `Bearer ${token}` };
-        const response = await fetch(`${API_BASE}/patient/appointments`, {
-          headers,
-        });
+  const fetchQueue = async () => {
+    try {
+      const [first] = await getMyQueues();
+      setQueue(first);
+    } catch (error) {
+      console.error("Failed to fetch queue", error);
+    }
+  };
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch patient appointments");
-        }
-
-        const payload = await response.json();
-        const apiAppointments: DashboardAppointment[] = payload?.data ?? [];
-        setAppointments(apiAppointments);
-      } catch (error) {
-        console.error("Failed to fetch patient appointments", error);
-        setAppointments([]);
-      } finally {
-        setAppointmentsLoading(false);
-      }
-    };
-
-    fetchAppointments();
-    const intervalId = window.setInterval(fetchAppointments, 15000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, []);
-
-  useEffect(() => {
-    const fetchQueue = async () => {
-      try {
-        const [first] = await getMyQueues();
-        setQueue(first);
-      } catch (error) {
-        console.error("Failed to fetch queue", error);
-      }
-    };
-
-    fetchQueue();
-    const interval = window.setInterval(fetchQueue, 5000);
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, []);
+  usePolling(fetchAppointments, 15000);
+  usePolling(fetchQueue, 5000);
 
   useEffect(() => {
     if (!prevAppointmentsRef.current.length) {
