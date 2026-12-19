@@ -12,6 +12,7 @@ import { updateAppointmentStatus, API_BASE } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay, countdown, formatDay } from '@/utils/clinicTime';
 import { Calendar, FileText, Play } from 'lucide-react';
 import { initialsOf } from '@/utils/people';
+import { usePolling } from '@/utils/usePolling';
 import { toast } from 'sonner';
 import { AppointmentDetailsModal } from '../components/AppointmentDetailsModal';
 
@@ -68,13 +69,10 @@ const AppointmentsPage = () => {
     return true;
   };
 
-  const fetchAppointments = async (showLoader = false) => {
+  // The first load shows the page loader. Later ones show "Refreshing..." and keep the list if they fail.
+  const fetchAppointments = async () => {
+    if (!loading) setRefreshing(true);
     try {
-      if (showLoader) {
-        setLoading(true);
-      } else {
-        setRefreshing(true);
-      }
       const token = localStorage.getItem("wellnest.token");
 
       const res = await fetch(`${API_BASE}/doctor/appointments`, {
@@ -84,7 +82,8 @@ const AppointmentsPage = () => {
       });
 
       const result = await res.json();
-      const data = Array.isArray(result?.data) ? result.data : [];
+      if (!res.ok || !Array.isArray(result?.data)) throw new Error(result?.message || "Failed to load appointments");
+      const data = result.data;
 
       const currentPendingIds = new Set<string>(
         data
@@ -109,25 +108,13 @@ const AppointmentsPage = () => {
       setAppointmentsIfChanged(groupAppointments(data));
     } catch (err) {
       console.error(err);
-      setAppointmentsIfChanged({ upcoming: [], ongoing: [], completed: [] });
     } finally {
-      if (showLoader) {
-        setLoading(false);
-      } else {
-        setRefreshing(false);
-      }
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  useEffect(() => {
-    fetchAppointments(true);
-
-    const interval = setInterval(() => {
-      fetchAppointments(false);
-    }, 25000);
-
-    return () => clearInterval(interval);
-  }, []);
+  usePolling(fetchAppointments, 25000);
 
   useEffect(() => {
     const minuteInterval = setInterval(() => {
@@ -163,7 +150,7 @@ const AppointmentsPage = () => {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to update appointment");
     } finally {
-      await fetchAppointments(false);
+      await fetchAppointments();
       setLoadingId(null);
     }
   };

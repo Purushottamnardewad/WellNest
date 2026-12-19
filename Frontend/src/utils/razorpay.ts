@@ -56,7 +56,7 @@ export const payBill = async (bill: { id: string; patientName?: string }, email?
       name: 'WellNest',
       description: `Invoice ${bill.id}`,
       prefill: { name: bill.patientName ?? '', email: email ?? '' },
-      theme: { color: '#16803d' },
+      theme: { color: '#1a6642' },
       handler: (response: RazorpayResponse) =>
         verifyPayment({ ...response, billId: bill.id }).then(() => resolve(true), reject),
       modal: { ondismiss: () => resolve(false) },

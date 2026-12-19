@@ -128,10 +128,13 @@ test("a moderator approves a doctor, deletes an account and posts an announcemen
   const remove = page.getByRole("button", { name: "Delete Neel Desai" });
   await remove.click();
   await page.getByRole("button", { name: "Go Back" }).click();
+  // Focus goes back to the button that opened the dialog, and to the page once that button is gone
+  await expect(remove).toBeFocused();
   await remove.click();
   await page.getByRole("button", { name: "Delete Account" }).click();
   await expect(page.getByText("Neel Desai deleted")).toBeVisible();
   await expect(remove).toHaveCount(0);
+  await expect(page.locator("#main")).toBeFocused();
 
   await page.goto("moderator/announcements");
   await page.getByLabel("Title").fill("Closed on Friday");
