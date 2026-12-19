@@ -3,11 +3,9 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@/types/auth";
 
-/* eslint-disable @typescript-eslint/no-unused-vars, no-unused-vars */
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  loading: boolean;
   /** Throws with a message to show if it didn't work. */
   login: (email: string, password: string) => Promise<void>;
   /** Logs in as someone in a private demo, starting one if needed. */
@@ -15,7 +13,6 @@ interface AuthContextType {
   logout: () => void;
   updateName: (name: string) => void;
 }
-/* eslint-enable @typescript-eslint/no-unused-vars, no-unused-vars */
 
 import { API_BASE, publicRequest } from "@/utils/api";
 import { forgetDemo, savedDemo, startDemo } from "@/utils/demo";
@@ -24,39 +21,43 @@ import { initialsOf } from "@/utils/people";
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const clearSavedSession = () => {
+  localStorage.removeItem("wellnest.token");
+  localStorage.removeItem("wellnest.user");
+  forgetDemo();
+};
+
+/** The login saved on this device, read before the first render so pages never wait for it. */
+const savedUser = (): User | null => {
+  const token = localStorage.getItem("wellnest.token");
+  const stored = localStorage.getItem("wellnest.user");
+  if (!token || !stored) return null;
+  try {
+    return JSON.parse(stored);
+  } catch {
+    clearSavedSession();
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(savedUser);
   const navigate = useNavigate();
 
   useEffect(() => {
     const token = localStorage.getItem("wellnest.token");
-    const stored = localStorage.getItem("wellnest.user");
+    if (!token || !localStorage.getItem("wellnest.user")) return;
 
-    const clearSession = () => {
-      localStorage.removeItem("wellnest.token");
-      localStorage.removeItem("wellnest.user");
-      forgetDemo();
-      setUser(null);
-    };
-
-    if (token && stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch {
-        clearSession();
-      }
-
-      // The saved login may have expired or lost access since the last visit.
-      // Only a 401 ends the session; a network problem must not log anyone out.
-      fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
-        .then((res) => {
-          if (res.status === 401 && localStorage.getItem("wellnest.token") === token) clearSession();
-        })
-        .catch(() => {});
-    }
-
-    setLoading(false);
+    // The saved login may have expired or lost access since the last visit.
+    // Only a 401 ends the session; a network problem must not log anyone out.
+    fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => {
+        if (res.status === 401 && localStorage.getItem("wellnest.token") === token) {
+          clearSavedSession();
+          setUser(null);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const saveSession = (token: string, account: Omit<User, "avatar">) => {
@@ -88,15 +89,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("wellnest.token");
-    localStorage.removeItem("wellnest.user");
-    forgetDemo();
+    clearSavedSession();
     navigate("/login");
   };
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated: !!user, user, loading, login, enterDemo, logout, updateName }}
+      value={{ isAuthenticated: !!user, user, login, enterDemo, logout, updateName }}
     >
       {children}
     </AuthContext.Provider>

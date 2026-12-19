@@ -9,12 +9,8 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role: requiredRole }) => {
-  const { isAuthenticated, user, loading } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
-
-  if (loading) {
-    return null;
-  }
 
   // If the user is not authenticated or the user object doesn't exist,
   // redirect them to the login page. We pass the current location in state

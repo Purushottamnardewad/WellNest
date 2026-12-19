@@ -60,6 +60,7 @@ interface Bill {
 
 const BillingPage = () => {
   const { user } = useAuth();
+  const doctorName = user?.name ?? '';
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -68,7 +69,6 @@ const BillingPage = () => {
   const [selectedKey, setSelectedKey] = useState('');
   const [patientOptions, setPatientOptions] = useState<PatientOfDoctor[]>([]);
   const [consultationFee, setConsultationFee] = useState(0);
-  const [doctorName, setDoctorName] = useState('');
   const [visitingCharges, setVisitingCharges] = useState(0);
   const [notes, setNotes] = useState('');
   const [search, setSearch] = useState('');
@@ -101,27 +101,6 @@ const BillingPage = () => {
 
     fetchPatientsForBilling();
   }, []);
-
-  useEffect(() => {
-    if (user?.name) {
-      setDoctorName(user.name);
-      return;
-    }
-
-    const storedUser = localStorage.getItem('wellnest.user');
-    if (!storedUser) {
-      return;
-    }
-
-    try {
-      const parsedUser = JSON.parse(storedUser);
-      if (parsedUser?.name) {
-        setDoctorName(parsedUser.name);
-      }
-    } catch {
-      setDoctorName('');
-    }
-  }, [user]);
 
   const totalAmount = useMemo(() => {
     return (
