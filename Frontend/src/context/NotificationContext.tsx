@@ -29,6 +29,8 @@ interface NotificationContextType {
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   deleteNotification: (id: string) => Promise<void>;
+  /** Calls `listener` when a queue this person is in may have moved. Returns a function that stops it. */
+  onQueueChange: (listener: () => void) => () => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -47,6 +49,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const userId = user?.id;
   const [inbox, setInbox] = useState<Inbox>(EMPTY);
   const socketRef = useRef<Socket | null>(null);
+  const queueListeners = useRef(new Set<() => void>());
 
   // Someone else's notifications never show, for example after switching roles in the demo
   const mine = userId && inbox.userId === userId ? inbox : EMPTY;
@@ -68,6 +71,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         setInbox((prev) => (prev.userId === userId ? prev : { ...EMPTY, userId }));
       });
   }, [userId]);
+
+  const onQueueChange = useCallback((listener: () => void) => {
+    const listeners = queueListeners.current;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
 
   // Initial fetch + Socket.IO
   useEffect(() => {
@@ -100,6 +111,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     socket.on('notification:count', (data: { count: number }) => {
       setInbox((prev) => ({ ...prev, unreadCount: data.count }));
     });
+
+    const tellQueueListeners = () => queueListeners.current.forEach((listener) => listener());
+    socket.on('queue:changed', tellQueueListeners);
+    // The queue may have moved while the connection was down
+    socket.io.on('reconnect', tellQueueListeners);
 
     return () => {
       socket.disconnect();
@@ -142,6 +158,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         markAsRead,
         markAllAsRead,
         deleteNotification,
+        onQueueChange,
       }}
     >
       {children}

@@ -56,8 +56,9 @@ One booking, from click to queue:
    approved leave and times in the past. All of it is in Indian time.
 4. **Save.** The appointment is inserted. A unique index on doctor, day and time lets one
    request through and the rest get a 409.
-5. **Tell people.** The doctor gets a notification over Socket.IO. Once they accept, the
-   visit joins today's queue and both queue pages pick it up.
+5. **Tell people.** The doctor gets a notification over Socket.IO. On the day, an accepted
+   visit is in the queue. When the queue moves, the API tells the doctor and everyone
+   waiting and their pages load their own place again.
 
 ## Key decisions
 
@@ -93,10 +94,10 @@ tests on every pull request.
 
 | What was measured | Result |
 |---|---|
-| API tests | 177 of 177 pass in about 10 seconds |
+| API tests | 178 of 178 pass |
 | Access rules | 68 routes, each called with no token, a bad token and all 3 roles |
 | Ten requests racing for one slot | 1 booked, 9 refused |
-| Browser tests in Chrome | 30 of 30 pass |
+| Browser tests in Chrome | 33 of 33 pass |
 | Pages checked with axe for WCAG 2.1 AA | 32 pages in light, dark and at phone width. 0 violations |
 | Pages that scroll sideways at 375 px | 0 of 32 |
 | Starting a demo clinic of about 480 records | 47 to 97 ms over six runs, local MongoDB |
@@ -111,8 +112,6 @@ without an entry in the access table.
 - **The server still sleeps from 1 AM to 6 AM Indian time.** The Worker calls it every 10
   minutes for the rest of the day. That uses about 600 of the 750 free hours. A night
   visitor waits about a minute and reminders due in those hours go out late.
-- **The queue is not pushed.** The patient's page asks again every 10 seconds and the
-  doctor's every 15. Only notifications arrive over the socket.
 - **A payment can sit unrecorded.** If the browser closes after paying, the bill stays
   unpaid until the patient opens it and tries again. There is no Razorpay webhook.
 - **The login token is in localStorage.** A script injected into the page could read it.
@@ -122,7 +121,6 @@ without an entry in the access table.
 
 ## What I'd change next
 
-- **Push queue changes over the socket** that already carries notifications.
 - **Add a Razorpay webhook** so a payment is recorded without the patient coming back.
 - **Move the token to an httpOnly cookie.**
 - **Send reminders from a scheduled job** that does not depend on the server being awake.

@@ -11,6 +11,7 @@ import { FamilyMemberCard } from "../components/FamilyMemberCard";
 import { Calendar, Pill, ReceiptIndianRupee, Clock, Bell, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { cn } from "@/lib/utils";
 import { API_BASE, getFamily, getMyQueues, getPatientBills, getPrescriptions } from "@/utils/api";
 import type { FamilyMember, QueuePlace } from "@/utils/api";
@@ -55,6 +56,7 @@ const greeting = (hour: number) =>
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { onQueueChange } = useNotifications();
   const [unpaidTotal, setUnpaidTotal] = useState<number>();
   const [activeCount, setActiveCount] = useState<number>();
   const [reminders, setReminders] = useState<MedicationReminder[]>([]);
@@ -131,7 +133,7 @@ export default function DashboardPage() {
   };
 
   usePolling(fetchAppointments, 15000);
-  usePolling(fetchQueue, 5000);
+  usePolling(fetchQueue, 5000, onQueueChange);
 
   useEffect(() => {
     if (!prevAppointmentsRef.current.length) {

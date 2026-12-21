@@ -681,6 +681,51 @@ describe("live updates", () => {
     spy.close();
   });
 
+  test("a moving queue tells everyone in it, without details, and nobody else", async () => {
+    await addUser("liveDoctor", { role: "doctor", approvalStatus: "approved" });
+    await addUser("liveFirst", { role: "patient" });
+    await addUser("liveSecond", { role: "patient" });
+    const { liveDoctor, liveFirst, liveSecond } = users;
+    const first = await addAppointment(liveDoctor, liveFirst, { time: "09:00 AM", status: "pending" });
+    const second = await addAppointment(liveDoctor, liveSecond, { time: "09:30 AM" });
+    const later = await addAppointment(liveDoctor, liveFirst, { time: "10:00 AM", status: "pending", date: tomorrow() });
+
+    const heard = {};
+    const sockets = await Promise.all(
+      Object.entries({ doctor: liveDoctor, first: liveFirst, second: liveSecond, stranger: users.other }).map(async ([name, user]) => {
+        const socket = open(user.token);
+        heard[name] = [];
+        socket.on("queue:changed", (...details) => heard[name].push(details));
+        await once(socket, "connect");
+        return socket;
+      })
+    );
+    // One update for each person, however many visits changed. Nobody is told who or what.
+    const tells = async (names, change) => {
+      for (const name of Object.keys(heard)) heard[name].length = 0;
+      assert.equal((await change()).status, 200);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.deepEqual(heard, Object.fromEntries(Object.keys(heard).map((name) => [name, names.includes(name) ? [[]] : []])));
+    };
+    const setStatus = (visit, status) => call("PATCH", `/api/appointments/${visit._id}/status`, liveDoctor, { status });
+    const callNext = () => call("POST", "/api/doctor/call-next", liveDoctor, {});
+    const everyone = ["doctor", "first", "second"];
+
+    await tells([], () => setStatus(later, "approved"));
+    await tells(everyone, () => setStatus(first, "approved"));
+    await tells(everyone, callNext);
+    // The first patient has just left, and still hears about it
+    await tells(everyone, callNext);
+    await tells(["doctor", "second"], () => setStatus(second, "completed"));
+
+    const third = await addAppointment(liveDoctor, liveFirst, { time: "11:00 AM" });
+    await addAppointment(liveDoctor, liveSecond, { time: "11:30 AM" });
+    await tells(everyone, () => call("PATCH", `/api/moderator/appointments/${third._id}/cancel`, users.moderator, { reason: "Closed" }));
+    await tells(["doctor", "second"], () => call("DELETE", `/api/moderator/users/${liveDoctor.id}`, users.moderator));
+
+    sockets.forEach((socket) => socket.close());
+  });
+
   test("rejecting a doctor drops their connection", async () => {
     await addUser("dropped", { role: "doctor", approvalStatus: "approved" });
     const socket = open(users.dropped.token);
