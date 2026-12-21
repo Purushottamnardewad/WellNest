@@ -119,8 +119,26 @@ const findChangeable = async (id, patientId) => {
   return appointment;
 };
 
+const isInQueue = (appointment) =>
+  IN_QUEUE.includes(appointment.status) && appointmentDay(appointment) === clinicDay();
+
+/** Updates the open pages of the doctor, everyone still waiting and whoever just left the queue. */
+const tellQueue = async (doctorId, left) => {
+  try {
+    const waiting = await Appointment.distinct("patientId", {
+      doctorId,
+      date: appointmentDayRange(clinicDay()),
+      status: { $in: IN_QUEUE },
+    });
+    notificationService.emitQueueChange([doctorId, ...waiting, ...left]);
+  } catch (err) {
+    // The pages also check by themselves, so they catch up a little later
+    console.error("Could not send a queue update:", err.message);
+  }
+};
+
 // Changes only if the status is still what we read, so two actions can't clash
-const changeFrom = async (appointment, changes) => {
+const changeFrom = async (appointment, changes, { tell = true } = {}) => {
   const updated = await rejectDuplicates(() =>
     Appointment.findOneAndUpdate(
       { _id: appointment._id, status: appointment.status },
@@ -129,6 +147,7 @@ const changeFrom = async (appointment, changes) => {
     )
   );
   if (!updated) throw fail(409, "This appointment was just changed. Please refresh.");
+  if (tell && (isInQueue(appointment) || isInQueue(updated))) tellQueue(updated.doctorId, [updated.patientId]);
   return updated;
 };
 
@@ -199,6 +218,11 @@ const cancelAllOf = async (user) => {
       notifyDoctor(updated, "Appointment Cancelled", `The clinic cancelled ${updated.bookedForName || user.name}'s appointment on ${describe(updated)}. Reason: ${cancelReason}`);
     }
   }
+
+  const left = open.filter(isInQueue);
+  for (const doctorId of new Set(left.map((appointment) => String(appointment.doctorId)))) {
+    tellQueue(doctorId, left.map((appointment) => appointment.patientId));
+  }
   return upcoming;
 };
 
@@ -263,8 +287,14 @@ const callNext = async (doctorId) => {
   const current = queue.find((appointment) => appointment.status === "ongoing");
   const next = queue.find((appointment) => appointment.status === "approved");
 
-  if (current) notifyPatientOfStatus(await changeFrom(current, { status: "completed" }));
-  if (next) notifyPatientOfStatus(await changeFrom(next, { status: "ongoing" }));
+  // One update for both changes, sent even if the second one fails
+  try {
+    if (current) notifyPatientOfStatus(await changeFrom(current, { status: "completed" }, { tell: false }));
+    if (next) notifyPatientOfStatus(await changeFrom(next, { status: "ongoing" }, { tell: false }));
+  } finally {
+    // The patient's account may have been deleted since
+    if (current || next) tellQueue(doctorId, current?.patientId ? [current.patientId._id] : []);
+  }
 
   return {
     completedAppointmentId: current?._id ?? null,

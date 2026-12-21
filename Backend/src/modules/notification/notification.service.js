@@ -103,6 +103,12 @@ const emitRefresh = (userIds) => {
   if (io && userIds.length > 0) io.to(userIds.map(String)).emit('notification:refresh');
 };
 
+// Tells open pages to load their place in the queue again. It carries no
+// details, because everyone may only see their own.
+const emitQueueChange = (userIds) => {
+  if (io && userIds.length > 0) io.to(userIds.map(String)).emit('queue:changed');
+};
+
 /** The same notification for many people at once. */
 const notifyMany = async (userIds, data) => {
   await Notification.insertMany(userIds.map((userId) => ({ ...data, userId })));
@@ -183,4 +189,5 @@ module.exports = {
   markAllAsRead,
   deleteNotification,
   emitUnreadCount,
+  emitQueueChange,
 };

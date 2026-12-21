@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TEXT_LINK } from '@/components/ui/link';
+import { useNotifications } from '@/context/NotificationContext';
 import { cn } from '@/lib/utils';
 import { getMyQueues } from '@/utils/api';
 import type { QueuePlace } from '@/utils/api';
@@ -27,6 +28,7 @@ const waitingText = ({ isLive, position }: QueuePlace) => {
 export default function QueuePage() {
   const [queues, setQueues] = useState<QueuePlace[] | null>(null);
   const [error, setError] = useState('');
+  const { onQueueChange } = useNotifications();
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -41,7 +43,7 @@ export default function QueuePage() {
     }
   }, []);
 
-  usePolling(load, REFRESH_MS);
+  usePolling(load, REFRESH_MS, onQueueChange);
 
   return (
     <div className="space-y-6">

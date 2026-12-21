@@ -123,6 +123,28 @@ test.describe("every page opens, fits the screen and is accessible", () => {
       await expect(message).toHaveCount(0);
     });
   });
+
+  test("a patient's place moves when the doctor calls the next patient", async ({ page, browser }) => {
+    // Without the regular checks, only the live connection can change the page
+    await page.addInitScript(() => {
+      const setInterval = window.setInterval.bind(window);
+      window.setInterval = (run, ms, ...rest) => (ms >= 5000 ? 0 : setInterval(run, ms, ...rest));
+    });
+    await logIn(page, demo, "patient");
+    const connected = page.waitForEvent("websocket", (socket) => socket.url().includes("socket.io"));
+    await page.goto("patient/queue");
+    await connected;
+    await expect(page.getByText("2 people ahead of you.")).toBeVisible();
+
+    const doctor = await (await browser.newContext()).newPage();
+    await logIn(doctor, demo, "doctor");
+    await doctor.goto("doctor/queue");
+    await doctor.getByRole("button", { name: "Call Next Patient" }).click();
+    await expect(page.getByText("1 person ahead of you.")).toBeVisible();
+    await doctor.getByRole("button", { name: "Call Next Patient" }).click();
+    await expect(page.getByText("It's your turn. Please go in.")).toBeVisible();
+    await doctor.context().close();
+  });
 });
 
 test("a patient books, the doctor accepts, the patient sees it", async ({ page }) => {

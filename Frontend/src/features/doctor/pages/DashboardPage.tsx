@@ -9,6 +9,7 @@ import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useNotifications } from '@/context/NotificationContext';
 import { cn } from '@/lib/utils';
 import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';
@@ -25,6 +26,7 @@ const ACTION_ARROW = 'size-4 text-subtle-foreground transition-transform group-h
 
 const DashboardPage = () => {
   const navigate = useNavigate();
+  const { onQueueChange } = useNotifications();
 
   const [stats, setStats] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
@@ -65,7 +67,7 @@ const DashboardPage = () => {
     }
   };
 
-  usePolling(fetchData, 25000);
+  usePolling(fetchData, 25000, onQueueChange);
 
   const callNext = async () => {
     try {

@@ -8,6 +8,7 @@ import { getPatientQueue, callNextPatient } from '@/utils/api';
 import type { QueueEntry } from '@/utils/api';
 import { usePolling } from '@/utils/usePolling';
 import { PageLoader } from '@/components/shared/PageLoader';
+import { useNotifications } from '@/context/NotificationContext';
 import { cn } from '@/lib/utils';
 import { CircleAlert, Loader2, PhoneCall, Users } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,6 +18,7 @@ const REFRESH_MS = 15000;
 const QueuePage = () => {
   const [queue, setQueue] = useState<QueueEntry[] | null>(null);
   const [error, setError] = useState('');
+  const { onQueueChange } = useNotifications();
   const [calling, setCalling] = useState(false);
 
   const load = useCallback(async () => {
@@ -28,7 +30,7 @@ const QueuePage = () => {
     }
   }, []);
 
-  usePolling(load, REFRESH_MS);
+  usePolling(load, REFRESH_MS, onQueueChange);
 
   const current = queue?.find((item) => item.status === 'ongoing');
   const next = queue?.find((item) => item.status === 'approved');
