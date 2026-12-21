@@ -88,7 +88,7 @@ One booking, from click to queue:
 ## Results
 
 There is no load test and no speed measurement of the live site yet. What is measured is
-correctness. These are from a run on my laptop on 15 December 2026. GitHub runs the same
+correctness. These are from runs on my laptop in December 2026. GitHub runs the same
 tests on every pull request.
 
 | What was measured | Result |
@@ -96,7 +96,7 @@ tests on every pull request.
 | API tests | 177 of 177 pass in about 10 seconds |
 | Access rules | 68 routes, each called with no token, a bad token and all 3 roles |
 | Ten requests racing for one slot | 1 booked, 9 refused |
-| Browser tests in Chrome | 27 of 27 pass in 2.4 minutes |
+| Browser tests in Chrome | 30 of 30 pass |
 | Pages checked with axe for WCAG 2.1 AA | 32 pages in light, dark and at phone width. 0 violations |
 | Pages that scroll sideways at 375 px | 0 of 32 |
 | Starting a demo clinic of about 480 records | 47 to 97 ms over six runs, local MongoDB |
@@ -119,8 +119,6 @@ without an entry in the access table.
 - **Rate limits live in the server's memory.** They reset on every restart and would not
   hold across two servers.
 - **Video and phone visits are only a label.** They can be booked. There is no call.
-- **One small UI bug is open.** Keyboard focus does not return to the button that opened
-  most dialogs.
 
 ## What I'd change next
 

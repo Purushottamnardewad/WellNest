@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Callout } from '@/components/shared/Callout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { matches, SearchInput } from '@/components/shared/SearchInput';
@@ -14,7 +15,7 @@ import { getPrescriptions, createPrescription, getPatients, getPrescriptionPdf, 
 import { personKey, personLabel } from '@/utils/people';
 import type { PatientOfDoctor } from '@/utils/people';
 import { toast } from 'sonner';
-import { Loader2, Plus, Download, Trash2, Clock, Pill } from 'lucide-react';
+import { Loader2, Plus, Download, Trash2, Clock, Pill, TriangleAlert } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDateTime } from '@/utils/clinicTime';
 
@@ -81,6 +82,14 @@ const PrescriptionsPage = () => {
     fetchData();
   }, []);
 
+  const patient = patients.find((option) => personKey(option) === selectedPatient);
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    // Allergies may have changed since the page was opened. If this fails, the earlier list stays
+    if (next) getPatients().then(setPatients, () => {});
+  };
+
   const handleMedicationChange = (index: number, field: keyof MedicationInput, value: any) => {
     const updated = [...medications];
     updated[index] = { ...updated[index], [field]: value };
@@ -132,7 +141,6 @@ const PrescriptionsPage = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const patient = patients.find((option) => personKey(option) === selectedPatient);
     if (!patient) {
       toast.error('Select a patient');
       setIsSubmitting(false);
@@ -202,7 +210,7 @@ const PrescriptionsPage = () => {
           </CardDescription>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button>
               <Plus />
@@ -224,7 +232,7 @@ const PrescriptionsPage = () => {
                 <div className="space-y-1.5">
                   <p className="text-sm font-medium">Patient</p>
                   <Select value={selectedPatient} onValueChange={setSelectedPatient}>
-                    <SelectTrigger aria-label="Patient">
+                    <SelectTrigger aria-label="Patient" aria-describedby={patient && 'rx-allergies'}>
                       <SelectValue placeholder="Select a patient" />
                     </SelectTrigger>
                     <SelectContent>
@@ -235,6 +243,14 @@ const PrescriptionsPage = () => {
                       ))}
                     </SelectContent>
                   </Select>
+                  {patient?.allergies && (
+                    <Callout id="rx-allergies" tone="warning" icon={<TriangleAlert />} className="break-words">
+                      <span className="font-medium">Allergies:</span> {patient.allergies}
+                    </Callout>
+                  )}
+                  {patient && !patient.allergies && (
+                    <p id="rx-allergies" className="text-xs text-muted-foreground">No allergies recorded. Ask the patient to be sure.</p>
+                  )}
                 </div>
 
                 {/* MEDICATIONS */}

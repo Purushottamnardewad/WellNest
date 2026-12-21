@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PublicOnly } from './components/auth/PublicOnly';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -10,47 +10,47 @@ import { PageLoader } from './components/shared/PageLoader';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import LoginPage from './pages/LoginPage';
+import { lazyPage } from './utils/lazyPage';
 
-// Each page is downloaded the first time it's opened
-const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const RegisterPage = lazyPage(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazyPage(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'));
 
 const patientPages = {
-  dashboard: lazy(() => import('./features/patient/pages/DashboardPage')),
-  doctors: lazy(() => import('./features/patient/pages/DoctorsPage')),
-  appointments: lazy(() => import('./features/patient/pages/AppointmentsPage')),
-  prescriptions: lazy(() => import('./features/patient/pages/PrescriptionsPage')),
-  records: lazy(() => import('./features/patient/pages/RecordsPage')),
-  bills: lazy(() => import('./features/patient/pages/BillsPage')),
-  queue: lazy(() => import('./features/patient/pages/QueuePage')),
-  reminders: lazy(() => import('./features/patient/pages/RemindersPage')),
-  family: lazy(() => import('./features/patient/pages/FamilyPage')),
-  profile: lazy(() => import('./features/patient/pages/ProfilePage')),
+  dashboard: lazyPage(() => import('./features/patient/pages/DashboardPage')),
+  doctors: lazyPage(() => import('./features/patient/pages/DoctorsPage')),
+  appointments: lazyPage(() => import('./features/patient/pages/AppointmentsPage')),
+  prescriptions: lazyPage(() => import('./features/patient/pages/PrescriptionsPage')),
+  records: lazyPage(() => import('./features/patient/pages/RecordsPage')),
+  bills: lazyPage(() => import('./features/patient/pages/BillsPage')),
+  queue: lazyPage(() => import('./features/patient/pages/QueuePage')),
+  reminders: lazyPage(() => import('./features/patient/pages/RemindersPage')),
+  family: lazyPage(() => import('./features/patient/pages/FamilyPage')),
+  profile: lazyPage(() => import('./features/patient/pages/ProfilePage')),
 };
 
 const doctorPages = {
-  dashboard: lazy(() => import('./features/doctor/pages/DashboardPage')),
-  appointments: lazy(() => import('./features/doctor/pages/AppointmentsPage')),
-  queue: lazy(() => import('./features/doctor/pages/QueuePage')),
-  prescriptions: lazy(() => import('./features/doctor/pages/PrescriptionsPage')),
-  records: lazy(() => import('./features/doctor/pages/RecordsPage')),
-  billing: lazy(() => import('./features/doctor/pages/BillingPage')),
-  earnings: lazy(() => import('./features/doctor/pages/EarningsPage')),
-  leave: lazy(() => import('./features/doctor/pages/LeavePage')),
-  reviews: lazy(() => import('./features/doctor/pages/ReviewsPage')),
-  settings: lazy(() => import('./features/doctor/pages/SettingsPage')),
+  dashboard: lazyPage(() => import('./features/doctor/pages/DashboardPage')),
+  appointments: lazyPage(() => import('./features/doctor/pages/AppointmentsPage')),
+  queue: lazyPage(() => import('./features/doctor/pages/QueuePage')),
+  prescriptions: lazyPage(() => import('./features/doctor/pages/PrescriptionsPage')),
+  records: lazyPage(() => import('./features/doctor/pages/RecordsPage')),
+  billing: lazyPage(() => import('./features/doctor/pages/BillingPage')),
+  earnings: lazyPage(() => import('./features/doctor/pages/EarningsPage')),
+  leave: lazyPage(() => import('./features/doctor/pages/LeavePage')),
+  reviews: lazyPage(() => import('./features/doctor/pages/ReviewsPage')),
+  settings: lazyPage(() => import('./features/doctor/pages/SettingsPage')),
 };
 
 const moderatorPages = {
-  overview: lazy(() => import('./features/moderator/pages/OverviewPage')),
-  approvals: lazy(() => import('./features/moderator/pages/ApprovalsPage')),
-  users: lazy(() => import('./features/moderator/pages/UsersPage')),
-  appointments: lazy(() => import('./features/moderator/pages/AppointmentsPage')),
-  leave: lazy(() => import('./features/moderator/pages/LeavePage')),
-  billing: lazy(() => import('./features/moderator/pages/BillingPage')),
-  announcements: lazy(() => import('./features/moderator/pages/AnnouncementsPage')),
-  activity: lazy(() => import('./features/moderator/pages/ActivityPage')),
+  overview: lazyPage(() => import('./features/moderator/pages/OverviewPage')),
+  approvals: lazyPage(() => import('./features/moderator/pages/ApprovalsPage')),
+  users: lazyPage(() => import('./features/moderator/pages/UsersPage')),
+  appointments: lazyPage(() => import('./features/moderator/pages/AppointmentsPage')),
+  leave: lazyPage(() => import('./features/moderator/pages/LeavePage')),
+  billing: lazyPage(() => import('./features/moderator/pages/BillingPage')),
+  announcements: lazyPage(() => import('./features/moderator/pages/AnnouncementsPage')),
+  activity: lazyPage(() => import('./features/moderator/pages/ActivityPage')),
 };
 
 const portal = (
