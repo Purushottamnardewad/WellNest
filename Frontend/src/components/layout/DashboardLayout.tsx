@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { DemoBar } from './DemoBar';
 import Header from './Header';
@@ -37,9 +38,12 @@ const DashboardLayout = ({ portal, nav }: { portal: string; nav: NavItem[] }) =>
         {/* Focusable, so the keyboard can scroll pages that have no buttons */}
         <main id="main" tabIndex={0} className="flex-1 overflow-y-auto overflow-x-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           <div key={pathname} className="mx-auto w-full max-w-6xl px-4 py-6 duration-200 animate-in fade-in-0 slide-in-from-bottom-1 sm:px-6 lg:px-8 lg:py-8">
-            <Suspense fallback={<PageLoader />}>
-              <Outlet />
-            </Suspense>
+            {/* The menu keeps working, and opening another page clears the message */}
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>

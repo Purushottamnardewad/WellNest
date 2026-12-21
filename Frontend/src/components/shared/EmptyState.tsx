@@ -7,8 +7,8 @@ interface EmptyStateProps {
   description?: string;
   action?: ReactNode;
   className?: string;
-  /** Use h2 when it is the only thing on the page. */
-  titleAs?: 'p' | 'h2';
+  /** Use h2 when it is the only thing on the page, or h1 when there is no header either. */
+  titleAs?: 'p' | 'h2' | 'h1';
 }
 
 /** Shown where a list would be. */

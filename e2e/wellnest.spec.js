@@ -35,6 +35,15 @@ const startDemo = async (page, role) => {
   await page.getByRole("button", { name: `Try the demo as a ${role}` }).click();
   await page.waitForURL(`**/${role}/**`);
 };
+const logIn = (page, demo, role) =>
+  page.addInitScript(
+    ({ saved, as }) => {
+      localStorage.setItem("wellnest.demo", JSON.stringify(saved));
+      localStorage.setItem("wellnest.token", saved.logins[as].token);
+      localStorage.setItem("wellnest.user", JSON.stringify(saved.logins[as].user));
+    },
+    { saved: demo, as: role }
+  );
 const viewAs = (page, role) =>
   page.getByRole("group", { name: "View the demo as" }).getByRole("button", { name: role }).click();
 
@@ -61,14 +70,7 @@ test.describe("every page opens, fits the screen and is accessible", () => {
       page.on("pageerror", (err) => problems.push(err.message));
       page.on("response", (res) => res.status() >= 400 && problems.push(`${res.status()} ${res.url()}`));
 
-      await page.addInitScript(
-        ({ saved, as }) => {
-          localStorage.setItem("wellnest.demo", JSON.stringify(saved));
-          localStorage.setItem("wellnest.token", saved.logins[as].token);
-          localStorage.setItem("wellnest.user", JSON.stringify(saved.logins[as].user));
-        },
-        { saved: demo, as: role }
-      );
+      await logIn(page, demo, role);
       for (const path of paths) {
         await test.step(path, async () => {
           await page.goto(`${role}/${path}`);
@@ -88,6 +90,39 @@ test.describe("every page opens, fits the screen and is accessible", () => {
       expect(problems).toEqual([]);
     });
   }
+
+  test("a page that can't be shown", async ({ page }) => {
+    const message = page.getByRole("heading", { name: "Something went wrong" });
+    const openPage = async (name) => {
+      const menu = page.getByRole("button", { name: "Open menu" });
+      if (await menu.isVisible()) await menu.click();
+      await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+    };
+    await logIn(page, demo, "doctor");
+    await page.goto("doctor/dashboard");
+
+    await test.step("a missing page file reloads the site once and then opens", async () => {
+      await page.route("**/doctor/pages/LeavePage.tsx*", (route) => route.abort(), { times: 1 });
+      await Promise.all([page.waitForEvent("load"), openPage("Leave")]);
+      await expect(page.getByRole("button", { name: "New Request" })).toBeVisible();
+      await expect(message).toHaveCount(0);
+    });
+
+    await test.step("one that stays missing shows a message instead of reloading again", async () => {
+      await page.route("**/doctor/pages/ReviewsPage.tsx*", (route) => route.abort());
+      await openPage("Reviews");
+      await expect(message).toBeVisible();
+      await checkPage(page);
+    });
+
+    await test.step("a crash leaves the menu working", async () => {
+      await page.route("**/api/doctor/queue", (route) => route.fulfill({ json: { success: true, data: [{}] } }));
+      await openPage("Queue");
+      await expect(message).toBeVisible();
+      await openPage("Dashboard");
+      await expect(message).toHaveCount(0);
+    });
+  });
 });
 
 test("a patient books, the doctor accepts, the patient sees it", async ({ page }) => {
@@ -109,6 +144,13 @@ test("a patient books, the doctor accepts, the patient sees it", async ({ page }
   await expect(request).toContainText("Ravi Kumar");
   await request.getByRole("button", { name: "Approve" }).click();
   await expect(request).toContainText("Confirmed");
+
+  await page.goto("doctor/prescriptions");
+  await page.getByRole("button", { name: "New Prescription" }).click();
+  await page.getByRole("combobox", { name: "Patient" }).click();
+  await page.getByRole("option", { name: "Ravi Kumar", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Patient" })).toHaveAccessibleDescription("Allergies: Penicillin");
+  await page.keyboard.press("Escape");
 
   await viewAs(page, "Patient");
   await page.waitForURL("**/patient/**");
