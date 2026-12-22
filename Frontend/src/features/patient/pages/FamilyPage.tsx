@@ -4,7 +4,7 @@ import { AlertTriangle, CircleAlert, Pencil, Plus, Trash2, Users } from 'lucide-
 import { toast } from 'sonner';
 import { Avatar } from '@/components/shared/Avatar';
 import { Callout } from '@/components/shared/Callout';
-import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { useConfirm } from '@/components/shared/useConfirm';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { Toolbar } from '@/components/shared/Toolbar';
@@ -13,7 +13,8 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { EMPTY_PERSON, PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
+import { PersonFields } from '@/components/shared/PersonFields';
+import { EMPTY_PERSON, toPersonDetails } from '@/utils/personDetails';
 import { getFamily, removeFamilyMember, saveFamilyMember } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
 

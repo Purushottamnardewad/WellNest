@@ -33,6 +33,7 @@ jobs:
           cache: npm
           cache-dependency-path: Backend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm audit --omit=dev
 
@@ -51,7 +52,7 @@ jobs:
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
       - run: npm ci
-      - run: npx eslint .
+      - run: npm run lint
       - run: npm run build
       - run: npm audit --omit=dev
 

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TEXT_LINK } from '@/components/ui/link';
 import { PasswordInput } from '@/components/ui/password-input';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { errorMessage } from '@/utils/errorMessage';
 
 const LoginPage = () => {

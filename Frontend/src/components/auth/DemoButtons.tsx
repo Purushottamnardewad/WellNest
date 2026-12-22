@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarCheck, ChevronRight, Loader2, ShieldCheck, Stethoscope } from 'lucide-react';
 import { FormError } from '@/components/auth/AuthCard';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { DEMO_ROLES } from '@/utils/demo';
 import type { DemoRole } from '@/utils/demo';
 import { errorMessage } from '@/utils/errorMessage';

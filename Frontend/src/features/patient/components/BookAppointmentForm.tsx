@@ -8,7 +8,7 @@ import { TEXT_LINK } from "@/components/ui/link";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SEGMENTED_ITEM, SEGMENTED_TRACK } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 import { bookAppointment, getDoctors, getFamily } from "@/utils/api";
 import type { Doctor, FamilyMember } from "@/utils/api";
 import { DoctorSummary } from "./DoctorSummary";

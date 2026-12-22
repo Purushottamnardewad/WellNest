@@ -4,10 +4,11 @@ import { Calendar, CircleAlert, Clock, MapPin, Phone, Plus, Video } from "lucide
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/Avatar";
 import { Callout } from "@/components/shared/Callout";
-import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { useConfirm } from "@/components/shared/useConfirm";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageLoader } from "@/components/shared/PageLoader";
-import { matches, SearchInput } from "@/components/shared/SearchInput";
+import { SearchInput } from "@/components/shared/SearchInput";
+import { matches } from "@/utils/search";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { StarRating } from "@/components/shared/StarRating";
 import { StatusBadge } from "@/components/shared/StatusBadge";

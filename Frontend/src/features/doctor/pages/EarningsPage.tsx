@@ -11,7 +11,7 @@ import { generateEarningsPDF, exportToCSV } from '@/utils/pdf';
 import { errorMessage } from '@/utils/errorMessage';
 import { formatMoney, formatMoneyShort } from '@/utils/money';
 import { clinicDay } from '@/utils/clinicTime';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { TrendingDown, TrendingUp, Calendar, IndianRupee, Download, FileText, FileSpreadsheet, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { toast } from 'sonner';

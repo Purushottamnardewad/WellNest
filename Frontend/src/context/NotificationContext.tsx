@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
+import { NotificationContext } from './useNotifications';
+import type { Notification } from './useNotifications';
 import {
   getNotifications,
   getUnreadCount,
@@ -10,30 +12,6 @@ import {
   deleteNotification as apiDeleteNotification,
 } from '@/utils/notificationApi';
 import { createSocket } from '@/utils/socket';
-
-export interface Notification {
-  _id: string;
-  title: string;
-  message: string;
-  type: string;
-  actionUrl?: string;
-  priority: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
-interface NotificationContextType {
-  notifications: Notification[];
-  unreadCount: number;
-  loading: boolean;
-  markAsRead: (id: string) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  deleteNotification: (id: string) => Promise<void>;
-  /** Calls `listener` when a queue this person is in may have moved. Returns a function that stops it. */
-  onQueueChange: (listener: () => void) => () => void;
-}
-
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 interface Inbox {
   /** Whose notifications these are. */
@@ -164,12 +142,4 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       {children}
     </NotificationContext.Provider>
   );
-}
-
-export function useNotifications() {
-  const context = useContext(NotificationContext);
-  if (!context) {
-    throw new Error('useNotifications must be used within NotificationProvider');
-  }
-  return context;
 }

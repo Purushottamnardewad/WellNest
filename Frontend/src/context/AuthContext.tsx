@@ -1,25 +1,12 @@
-import { createContext, useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@/types/auth";
-
-interface AuthContextType {
-  isAuthenticated: boolean;
-  user: User | null;
-  /** Throws with a message to show if it didn't work. */
-  login: (email: string, password: string) => Promise<void>;
-  /** Logs in as someone in a private demo, starting one if needed. */
-  enterDemo: (role: DemoRole) => Promise<void>;
-  logout: () => void;
-  updateName: (name: string) => void;
-}
-
 import { API_BASE, publicRequest } from "@/utils/api";
 import { forgetDemo, savedDemo, startDemo } from "@/utils/demo";
 import type { DemoRole } from "@/utils/demo";
 import { initialsOf } from "@/utils/people";
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from "./useAuth";
 
 const clearSavedSession = () => {
   localStorage.removeItem("wellnest.token");
@@ -100,12 +87,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-  return context;
 };

@@ -9,7 +9,7 @@ import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useNotifications } from '@/context/NotificationContext';
+import { useNotifications } from '@/context/useNotifications';
 import { cn } from '@/lib/utils';
 import { API_BASE, callNextPatient, getDashboardStats, updateAppointmentStatus } from '@/utils/api';
 import { appointmentDay, byStart, clinicDay } from '@/utils/clinicTime';

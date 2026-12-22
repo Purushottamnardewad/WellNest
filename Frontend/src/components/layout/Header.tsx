@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/buttonVariants';
 import { cn } from '@/lib/utils';
 import { clinicDay, formatDay } from '@/utils/clinicTime';
 import { NotificationBell } from '../common/NotificationBell';

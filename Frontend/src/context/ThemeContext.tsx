@@ -1,11 +1,5 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-
-type Theme = "light" | "dark";
-
-interface ThemeContextType {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-}
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ThemeContext, type Theme } from "./useTheme";
 
 const KEY = "wellnest.theme";
 const device = window.matchMedia("(prefers-color-scheme: dark)");
@@ -17,8 +11,6 @@ const onDeviceChange = (callback: () => void) => {
 
 // Null until someone chooses, which includes the "default" saved by older versions
 const asChoice = (saved: string | null): Theme | null => (saved === "light" || saved === "dark" ? saved : null);
-
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /** Follows the device until someone picks light or dark, then remembers that. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -48,10 +40,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error("useTheme must be used inside ThemeProvider");
-  return context;
 }

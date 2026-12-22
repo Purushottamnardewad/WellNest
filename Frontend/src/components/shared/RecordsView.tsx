@@ -3,7 +3,7 @@ import { AlertTriangle, Download, FileText, Image as ImageIcon, Loader2, Pill, S
 import { toast } from 'sonner';
 import { Avatar } from '@/components/shared/Avatar';
 import { Callout } from '@/components/shared/Callout';
-import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { useConfirm } from '@/components/shared/useConfirm';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { FactList } from '@/components/shared/FactList';
 import type { Fact } from '@/components/shared/FactList';

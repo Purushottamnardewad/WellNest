@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { cn } from '@/lib/utils';
 import { DEMO_ROLES } from '@/utils/demo';
 import type { DemoRole } from '@/utils/demo';

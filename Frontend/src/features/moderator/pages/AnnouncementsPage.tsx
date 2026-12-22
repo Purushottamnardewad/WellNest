@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
-import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { useConfirm } from '@/components/shared/useConfirm';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

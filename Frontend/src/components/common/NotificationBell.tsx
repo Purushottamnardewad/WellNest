@@ -4,9 +4,10 @@ import { Bell, Calendar, Pill, ReceiptIndianRupee, CreditCard, Clock, Palmtree, 
 import { formatDistanceToNow, isToday, isYesterday } from 'date-fns';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { useNotifications } from '@/context/NotificationContext';
-import type { Notification } from '@/context/NotificationContext';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/buttonVariants';
+import { useNotifications } from '@/context/useNotifications';
+import type { Notification } from '@/context/useNotifications';
 import { cn } from '@/lib/utils';
 
 export function NotificationBell() {
