@@ -47,7 +47,7 @@ On a phone:
 - **Two people can't book the same time.** A unique index in the database decides, so it holds even when both click at the same moment ([appointment.model.js](../Backend/src/modules/appointment/appointment.model.js)).
 - **Care belongs to a person, not an account.** A doctor treating a child can't open the parent's records, and allergies and contact details stay hidden until the doctor accepts the visit ([person.service.js](../Backend/src/modules/users/person.service.js)).
 - **Moderators don't see medical details.** Why someone booked, their diagnosis and what a bill was for are left out of everything they can open.
-- **Nobody pays twice.** The server sets the amount and checks Razorpay's signature. If a payment went through but the browser closed, the next try finds it instead of charging again ([payments.controller.js](../Backend/src/modules/payments/payments.controller.js)).
+- **Nobody pays twice.** The server sets the amount and checks Razorpay's signature. If a payment went through but the browser closed, Razorpay's signed webhook still marks the bill paid. A retry finds the earlier payment instead of charging again ([payments.controller.js](../Backend/src/modules/payments/payments.controller.js)).
 - **Losing access takes effect at once.** Every request checks the account, so suspending someone or changing a password ends their open sessions too.
 - **The clinic runs on Indian time,** whatever timezone the server or the visitor is in ([clinicTime.js](../Backend/src/utils/clinicTime.js)).
 - **Every demo is its own clinic.** Visitors can change anything without seeing or affecting anyone else ([demo.service.js](../Backend/src/modules/demo/demo.service.js)).
@@ -80,7 +80,7 @@ cd Backend
 npm run create-moderator -- "Full Name" email@example.com
 ```
 
-Payments need Razorpay test keys. Emails need a Brevo key, and are printed in the terminal without one. Both are explained in [Backend/.env.example](../Backend/.env.example).
+Payments need Razorpay test keys. The webhook secret is optional. Emails need a Brevo key, and are printed in the terminal without one. Both are explained in [Backend/.env.example](../Backend/.env.example).
 
 ## API
 

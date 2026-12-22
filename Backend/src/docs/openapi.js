@@ -85,6 +85,7 @@ const ROUTES = {
     ["post", "/billing", D, "Bill a patient. The server works out the total.", { body: billing.createBillSchema, created: true }],
     ["post", "/payments/create-order", P, "Start a Razorpay payment for a bill.", { body: payments.createOrderSchema, created: true }],
     ["post", "/payments/verify", P, "Check Razorpay's signature and mark the bill as paid.", { body: payments.verifyPaymentSchema }],
+    ["post", "/payments/webhook", ANYONE, "Called by Razorpay when a payment goes through. Needs Razorpay's signature instead of a login."],
   ],
   Moderators: [
     ["get", "/moderator/reports", M, "Totals for the last 7, 30 or 90 days.", { query: moderator.reportQuery }],
