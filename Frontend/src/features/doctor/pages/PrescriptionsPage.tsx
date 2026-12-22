@@ -3,7 +3,8 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { Callout } from '@/components/shared/Callout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { SearchInput } from '@/components/shared/SearchInput';
+import { matches } from '@/utils/search';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';

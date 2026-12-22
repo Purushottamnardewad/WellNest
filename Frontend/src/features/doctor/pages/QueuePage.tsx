@@ -8,7 +8,7 @@ import { getPatientQueue, callNextPatient } from '@/utils/api';
 import type { QueueEntry } from '@/utils/api';
 import { usePolling } from '@/utils/usePolling';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { useNotifications } from '@/context/NotificationContext';
+import { useNotifications } from '@/context/useNotifications';
 import { cn } from '@/lib/utils';
 import { CircleAlert, Loader2, PhoneCall, Users } from 'lucide-react';
 import { toast } from 'sonner';

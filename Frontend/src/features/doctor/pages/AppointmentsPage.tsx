@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
-import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { useConfirm } from '@/components/shared/useConfirm';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { SearchInput } from '@/components/shared/SearchInput';
+import { matches } from '@/utils/search';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';

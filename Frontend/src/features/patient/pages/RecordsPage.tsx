@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RecordsView } from '@/components/shared/RecordsView';
 import { Toolbar } from '@/components/shared/Toolbar';
 import { NativeSelect } from '@/components/ui/native-select';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { getFamily } from '@/utils/api';
 import type { FamilyMember } from '@/utils/api';
 import { useSearchParams } from 'react-router-dom';

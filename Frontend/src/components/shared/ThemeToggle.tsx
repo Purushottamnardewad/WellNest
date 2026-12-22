@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { SEGMENTED_ITEM, SEGMENTED_TRACK } from '@/components/ui/segmented';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme } from '@/context/useTheme';
 import { cn } from '@/lib/utils';
 import { revealFrom } from '@/utils/revealFrom';
 

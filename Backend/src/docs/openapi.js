@@ -127,7 +127,7 @@ const toParameters = (schema) => {
 
 const answer = (description) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/Answer" } } } });
 
-const toOperation = (tag, [method, path, roles, summary, { body, query, created } = {}]) => {
+const toOperation = (tag, [, path, roles, summary, { body, query, created } = {}]) => {
   const parameters = [
     ...(path.includes("{id}") ? [{ name: "id", in: "path", required: true, schema: { type: "string" } }] : []),
     ...(query ? toParameters(query) : []),

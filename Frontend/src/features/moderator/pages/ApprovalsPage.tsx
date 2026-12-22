@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-import { useConfirm } from '@/components/shared/ConfirmDialog';
+import { useConfirm } from '@/components/shared/useConfirm';
 import { Toolbar } from '@/components/shared/Toolbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';

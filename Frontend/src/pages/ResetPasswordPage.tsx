@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { TEXT_LINK } from '@/components/ui/link';
 import { PasswordInput } from '@/components/ui/password-input';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { resetPassword } from '@/utils/api';
 import { errorMessage } from '@/utils/errorMessage';
 

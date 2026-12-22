@@ -6,10 +6,11 @@ import { ChangePasswordForm } from '@/components/shared/ChangePasswordForm';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { PersonFields, toPersonDetails } from '@/components/shared/PersonFields';
-import type { PersonDetails } from '@/components/shared/PersonFields';
+import { PersonFields } from '@/components/shared/PersonFields';
+import { toPersonDetails } from '@/utils/personDetails';
+import type { PersonDetails } from '@/utils/personDetails';
 import { SettingsSection } from '@/components/shared/SettingsSection';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { getProfile, updateProfile } from '@/utils/api';
 
 export default function ProfilePage() {

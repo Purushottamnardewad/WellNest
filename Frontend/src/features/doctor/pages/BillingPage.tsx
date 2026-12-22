@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/PageLoader';
-import { matches, SearchInput } from '@/components/shared/SearchInput';
+import { SearchInput } from '@/components/shared/SearchInput';
+import { matches } from '@/utils/search';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Toolbar } from '@/components/shared/Toolbar';
@@ -34,7 +35,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 
 interface BillItem {
   id: string;

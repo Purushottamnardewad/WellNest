@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TEXT_LINK } from '@/components/ui/link';
-import { useNotifications } from '@/context/NotificationContext';
+import { useNotifications } from '@/context/useNotifications';
 import { cn } from '@/lib/utils';
 import { getMyQueues } from '@/utils/api';
 import type { QueuePlace } from '@/utils/api';

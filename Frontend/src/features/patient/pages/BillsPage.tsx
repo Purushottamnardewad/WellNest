@@ -11,7 +11,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { getPatientBills } from '@/utils/api';
 import type { PatientBill } from '@/utils/api';
 import { formatDate } from '@/utils/clinicTime';

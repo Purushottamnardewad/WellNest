@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { StarRating } from '@/components/shared/StarRating';
 import { StatsCard, StatsGrid } from '@/components/shared/StatsCard';
-import { statusLabel } from '@/components/shared/StatusBadge';
+import { statusLabel } from '@/utils/status';
 import { Toolbar } from '@/components/shared/Toolbar';
 import { formatDate, formatDay } from '@/utils/clinicTime';
 import { getReport } from '@/utils/moderatorApi';

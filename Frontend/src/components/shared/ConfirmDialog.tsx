@@ -1,15 +1,9 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-
-interface Question {
-  title: string;
-  description: string;
-  confirmLabel: string;
-}
-
-const ConfirmContext = createContext<((question: Question) => Promise<boolean>) | null>(null);
+import { ConfirmContext } from './useConfirm';
+import type { Question } from './useConfirm';
 
 /** Lets any page ask "are you sure?" and wait for the answer. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
@@ -48,9 +42,3 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     </ConfirmContext.Provider>
   );
 }
-
-export const useConfirm = () => {
-  const ask = useContext(ConfirmContext);
-  if (!ask) throw new Error('useConfirm must be used within ConfirmProvider');
-  return ask;
-};

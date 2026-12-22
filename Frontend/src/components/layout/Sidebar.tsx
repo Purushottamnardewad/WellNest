@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { cn } from '@/lib/utils';
 import type { NavItem } from './navigation';
 

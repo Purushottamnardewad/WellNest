@@ -9,7 +9,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useNotifications } from '@/context/NotificationContext';
+import { useNotifications } from '@/context/useNotifications';
 import { cn } from '@/lib/utils';
 import { clinicDay, formatDateTime, formatDay, formatTime } from '@/utils/clinicTime';
 import { getPatientReminders, updateReminderStatus } from '@/utils/reminderApi';
