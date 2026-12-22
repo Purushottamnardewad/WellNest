@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Calendar, CircleAlert, Clock, MapPin, Phone, Plus, Video } from "lucide-react";
+import { Calendar, CalendarPlus, CircleAlert, Clock, MapPin, Phone, Plus, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/Avatar";
 import { Callout } from "@/components/shared/Callout";
@@ -20,6 +20,7 @@ import { TEXT_LINK } from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { cancelAppointment, getMyAppointments } from "@/utils/api";
 import type { PatientAppointment } from "@/utils/api";
+import { addToCalendar } from "@/utils/calendar";
 import { appointmentDay, appointmentStart, byStart, clinicDay, countdown, formatDay } from "@/utils/clinicTime";
 import { errorMessage } from "@/utils/errorMessage";
 import { useLoad } from "@/utils/useLoad";
@@ -153,16 +154,23 @@ export default function AppointmentsPage() {
                       </div>
 
                       {canChange(appointment) && (
-                        <div className="flex w-full gap-2 sm:w-auto">
-                          <Button variant="outline" size="sm" onClick={() => setMoving(appointment)}>Reschedule</Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={cancellingId === appointment._id}
-                            onClick={() => handleCancel(appointment)}
-                          >
-                            {cancellingId === appointment._id ? "Cancelling..." : "Cancel"}
-                          </Button>
+                        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                          {appointment.status === "approved" && (
+                            <Button variant="outline" size="sm" onClick={() => addToCalendar(appointment, label)}>
+                              <CalendarPlus aria-hidden /> Add to Calendar
+                            </Button>
+                          )}
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" onClick={() => setMoving(appointment)}>Reschedule</Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={cancellingId === appointment._id}
+                              onClick={() => handleCancel(appointment)}
+                            >
+                              {cancellingId === appointment._id ? "Cancelling..." : "Cancel"}
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>

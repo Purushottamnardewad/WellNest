@@ -159,6 +159,12 @@ test("a patient books, the doctor accepts, the patient sees it", async ({ page }
   await page.getByRole("button", { name: "Confirm Booking" }).click();
   await expect(page.getByText("Appointment requested")).toBeVisible();
 
+  const visit = page.getByRole("listitem").filter({ hasText: "12:00 PM" }).first();
+  const addToCalendar = visit.getByRole("button", { name: "Add to Calendar" });
+  await page.goto("patient/appointments");
+  await expect(visit).toContainText("Waiting for confirmation");
+  await expect(addToCalendar).toHaveCount(0);
+
   await viewAs(page, "Doctor");
   await page.waitForURL("**/doctor/**");
   await page.goto("doctor/appointments");
@@ -177,7 +183,15 @@ test("a patient books, the doctor accepts, the patient sees it", async ({ page }
   await viewAs(page, "Patient");
   await page.waitForURL("**/patient/**");
   await page.goto("patient/appointments");
-  await expect(page.getByRole("listitem").filter({ hasText: "12:00 PM" }).first()).toContainText("Confirmed");
+  await expect(visit).toContainText("Confirmed");
+
+  const [download] = await Promise.all([page.waitForEvent("download"), addToCalendar.click()]);
+  expect(download.suggestedFilename()).toBe(`appointment-${inTwelveDays}.ics`);
+  const file = await readFile(await download.path(), "utf8");
+  // Noon in India
+  expect(file).toContain(`DTSTART:${inTwelveDays.replaceAll("-", "")}T063000Z`);
+  expect(file).toContain("SUMMARY:Appointment with Dr. Asha Rao\r\n");
+  expect(file, "why someone sees a doctor stays out of their calendar").not.toContain("Booked by a test");
 });
 
 test("a moderator approves a doctor, deletes an account and posts an announcement", async ({ page }) => {
