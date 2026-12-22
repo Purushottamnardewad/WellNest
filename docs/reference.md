@@ -9,6 +9,7 @@ Setup, commands, configuration and layout. The short write-up is in the [README]
 **Patients**
 - Find a doctor by name or specialty, and book one of their free times
 - Book and keep separate records for up to 10 family members
+- Add a confirmed visit to their own calendar
 - See their place in today's queue as it moves
 - Read visit notes and prescriptions, and upload reports
 - Pay bills with Razorpay (test mode, no real money)
