@@ -28,6 +28,13 @@ const notifyPaid = (bill) => {
   });
 };
 
+// Compares in constant time so the answer doesn't leak how much of a guess was right
+const signatureMatches = (secret, data, signature) => {
+  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(data).digest("hex"));
+  const received = Buffer.from(String(signature || ""));
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+};
+
 // Marks a bill paid exactly once, however many requests arrive together.
 const markPaid = async (bill, paymentId) => {
   const paid = await Bill.findOneAndUpdate(
@@ -141,16 +148,7 @@ const verifyPayment = async (req, res, next) => {
       return sendError(res, 500, "Razorpay secret is not configured");
     }
 
-    const expectedSignature = crypto
-      .createHmac("sha256", razorpayKeySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-
-    const expected = Buffer.from(expectedSignature);
-    const received = Buffer.from(razorpay_signature);
-    const isValid = expected.length === received.length && crypto.timingSafeEqual(expected, received);
-
-    if (!isValid) {
+    if (!signatureMatches(razorpayKeySecret, `${razorpay_order_id}|${razorpay_payment_id}`, razorpay_signature)) {
       return sendError(res, 400, "Invalid payment signature");
     }
 
@@ -161,7 +159,58 @@ const verifyPayment = async (req, res, next) => {
   }
 };
 
+const PAID_EVENTS = ["order.paid", "payment.captured"];
+
+/**
+ * Razorpay calls this itself when a payment goes through, so the bill is
+ * marked paid even if the patient closed the window before we heard back.
+ */
+const webhook = async (req, res, next) => {
+  try {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret) {
+      return sendError(res, 503, "The payment webhook is not set up");
+    }
+
+    // Razorpay signs the exact bytes it sent, so this route skips JSON parsing
+    const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!signatureMatches(secret, body, req.get("x-razorpay-signature"))) {
+      return sendError(res, 400, "Invalid webhook signature");
+    }
+
+    let event;
+    try {
+      event = JSON.parse(body.toString("utf8"));
+    } catch {
+      return sendError(res, 400, "The webhook body isn't JSON");
+    }
+
+    // Anything else still gets a 200, or Razorpay would keep sending it
+    const payment = event?.payload?.payment?.entity;
+    if (!PAID_EVENTS.includes(event?.event) || payment?.status !== "captured" || !payment.order_id) {
+      return sendSuccess(res, 200, "Nothing to do for this event");
+    }
+
+    const bill = await Bill.findOne({ razorpayOrderId: payment.order_id });
+    if (!bill) {
+      return sendSuccess(res, 200, "No bill has this order");
+    }
+
+    if (payment.amount !== Math.round(bill.totalAmount * 100) || payment.currency !== "INR") {
+      console.error(`Payment ${payment.id} doesn't match the total of bill ${bill._id}`);
+      return sendSuccess(res, 200, "The amount doesn't match the bill");
+    }
+
+    await markPaid(bill, payment.id);
+    return sendSuccess(res, 200, "Payment recorded");
+  } catch (error) {
+    // A 500 makes Razorpay try again later
+    return next(error);
+  }
+};
+
 module.exports = {
   createOrder,
   verifyPayment,
+  webhook,
 };

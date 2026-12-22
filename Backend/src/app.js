@@ -23,6 +23,8 @@ app.get("/api/docs.json", (req, res) => res.json(openapi));
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: "WellNest API" }));
 
 app.use("/api", apiLimiter);
+// Razorpay signs the raw bytes, so keep them. JSON parsing then skips this route.
+app.use("/api/payments/webhook", express.raw({ type: () => true, limit: "100kb" }));
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/api/auth",          require("./modules/auth/auth.routes"));

@@ -173,7 +173,7 @@ after(async () => {
 });
 
 let accessTable;
-const publicRoutes = ["register", "login", "forgot-password", "reset-password"].map((path) => `POST /api/auth/${path}`).concat("POST /api/demo");
+const publicRoutes = ["register", "login", "forgot-password", "reset-password"].map((path) => `POST /api/auth/${path}`).concat("POST /api/demo", "POST /api/payments/webhook");
 
 describe("access by role", () => {
   const P = "patient";
@@ -1036,6 +1036,102 @@ describe("interrupted payments", () => {
     const shown = (await call("GET", "/api/patient/bills", users.patient)).data.find(({ id }) => id === billId);
     assert.deepEqual([shown.paymentId, new Date(shown.paidAt)], ["pay_ok", saved.paidAt]);
     assert.equal(stub.created, 1);
+  });
+});
+
+describe("payment webhook", () => {
+  const SECRET = "webhook-test-secret";
+  before(() => { process.env.RAZORPAY_WEBHOOK_SECRET = SECRET; });
+  after(() => { delete process.env.RAZORPAY_WEBHOOK_SECRET; });
+
+  const send = async (event, signature) => {
+    const body = JSON.stringify(event);
+    const res = await fetch(`${base}/api/payments/webhook`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Razorpay-Signature": signature ?? crypto.createHmac("sha256", SECRET).update(body).digest("hex"),
+      },
+      body,
+    });
+    return { status: res.status, message: (await res.json()).message };
+  };
+
+  const paidEvent = (orderId, fields = {}) => ({
+    event: "order.paid",
+    payload: {
+      payment: { entity: { id: "pay_hook", order_id: orderId, amount: 50000, currency: "INR", status: "captured", ...fields } },
+      order: { entity: { id: orderId, amount: 50000, status: "paid" } },
+    },
+  });
+
+  // A bill whose order the patient opened, then closed the window after paying
+  const openOrder = async (orderId) => {
+    const { _id } = await create("/api/billing", users.doctor, bill(users.patient));
+    await Bill.updateOne({ _id }, { razorpayOrderId: orderId });
+    return _id;
+  };
+
+  test("records a payment the browser never reported, once", async () => {
+    const billId = await openOrder("order_hook_1");
+
+    assert.equal((await send(paidEvent("order_hook_1"))).status, 200);
+    const saved = await Bill.findById(billId);
+    assert.deepEqual([saved.status, saved.paymentId], ["paid", "pay_hook"]);
+
+    // Razorpay sends again when unsure. Nothing changes the second time.
+    assert.equal((await send({ ...paidEvent("order_hook_1"), event: "payment.captured" })).status, 200);
+    assert.deepEqual((await Bill.findById(billId)).paidAt, saved.paidAt);
+  });
+
+  test("the browser can still confirm after the webhook got there first", async () => {
+    const billId = await openOrder("order_hook_2");
+    assert.equal((await send(paidEvent("order_hook_2", { id: "pay_race" }))).status, 200);
+    const signature = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET).update("order_hook_2|pay_race").digest("hex");
+    const confirmed = await call("POST", "/api/payments/verify", users.patient, {
+      billId, razorpay_order_id: "order_hook_2", razorpay_payment_id: "pay_race", razorpay_signature: signature,
+    });
+    assert.equal(confirmed.status, 200);
+    assert.equal(confirmed.data.status, "paid");
+  });
+
+  test("refuses anything Razorpay didn't sign", async () => {
+    const billId = await openOrder("order_hook_3");
+    const event = paidEvent("order_hook_3");
+    const signedWithOther = crypto.createHmac("sha256", "someone-else").update(JSON.stringify(event)).digest("hex");
+    for (const signature of ["", "0".repeat(64), signedWithOther]) {
+      assert.equal((await send(event, signature)).status, 400);
+    }
+    // Signed, then changed on the way
+    const signature = crypto.createHmac("sha256", SECRET).update(JSON.stringify(paidEvent("order_other"))).digest("hex");
+    assert.equal((await send(event, signature)).status, 400);
+    assert.equal((await Bill.findById(billId)).status, "unpaid");
+  });
+
+  test("leaves the bill unpaid when the payment doesn't fit it", async () => {
+    const billId = await openOrder("order_hook_4");
+    const wrong = [
+      paidEvent("order_hook_4", { amount: 100 }),
+      paidEvent("order_hook_4", { currency: "USD" }),
+      paidEvent("order_hook_4", { status: "failed" }),
+      { ...paidEvent("order_hook_4"), event: "payment.failed" },
+    ];
+    for (const event of wrong) {
+      assert.equal((await send(event)).status, 200, "a 200 stops Razorpay sending it again");
+    }
+    assert.equal((await send(paidEvent("order_nobody_has"))).status, 200);
+    assert.equal((await Bill.findById(billId)).status, "unpaid");
+  });
+
+  test("says it isn't set up when the secret is missing", async () => {
+    const billId = await openOrder("order_hook_5");
+    delete process.env.RAZORPAY_WEBHOOK_SECRET;
+    try {
+      assert.equal((await send(paidEvent("order_hook_5"))).status, 503);
+    } finally {
+      process.env.RAZORPAY_WEBHOOK_SECRET = SECRET;
+    }
+    assert.equal((await Bill.findById(billId)).status, "unpaid");
   });
 });
 

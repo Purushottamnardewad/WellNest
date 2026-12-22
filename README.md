@@ -75,8 +75,9 @@ One booking, from click to queue:
   Each family member has their own records and a doctor sees them only after accepting
   the visit ([person.service.js](Backend/src/modules/users/person.service.js)).
 - **The server sets the amount and checks Razorpay's signature.** The browser saying
-  "paid" is not proof. A retry looks up the earlier order first so a payment that went
-  through before the window closed is found, not charged again
+  "paid" is not proof. Razorpay also tells the API about each payment in a signed webhook.
+  So a bill is marked paid even if the window closes first. A retry looks up the earlier
+  order first so nobody is charged twice
   ([payments.controller.js](Backend/src/modules/payments/payments.controller.js)).
 - **Every demo visitor gets a private clinic.** One shared demo login would let visitors
   see and break each other's data. Each demo is about 480 made-up records with its own id
@@ -94,7 +95,7 @@ tests on every pull request.
 
 | What was measured | Result |
 |---|---|
-| API tests | 178 of 178 pass |
+| API tests | 183 of 183 pass |
 | Access rules | 68 routes, each called with no token, a bad token and all 3 roles |
 | Ten requests racing for one slot | 1 booked, 9 refused |
 | Browser tests in Chrome | 33 of 33 pass |
@@ -112,8 +113,6 @@ without an entry in the access table.
 - **The server still sleeps from 1 AM to 6 AM Indian time.** The Worker calls it every 10
   minutes for the rest of the day. That uses about 600 of the 750 free hours. A night
   visitor waits about a minute and reminders due in those hours go out late.
-- **A payment can sit unrecorded.** If the browser closes after paying, the bill stays
-  unpaid until the patient opens it and tries again. There is no Razorpay webhook.
 - **The login token is in localStorage.** A script injected into the page could read it.
 - **Rate limits live in the server's memory.** They reset on every restart and would not
   hold across two servers.
@@ -121,7 +120,6 @@ without an entry in the access table.
 
 ## What I'd change next
 
-- **Add a Razorpay webhook** so a payment is recorded without the patient coming back.
 - **Move the token to an httpOnly cookie.**
 - **Send reminders from a scheduled job** that does not depend on the server being awake.
 - **Put uploads in object storage** and keep only their details in MongoDB.

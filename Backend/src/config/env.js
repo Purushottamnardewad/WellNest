@@ -16,6 +16,9 @@ const checkEnv = () => {
   if (process.env.NODE_ENV === "production") {
     const forEmail = ["BREVO_API_KEY", "EMAIL_FROM", "APP_URL"].filter((key) => !process.env[key]);
     if (forEmail.length > 0) console.warn(`Emails won't work until these are set: ${forEmail.join(", ")}`);
+    if (!process.env.RAZORPAY_WEBHOOK_SECRET) {
+      console.warn("Payments made in a window that closed early won't be recorded until RAZORPAY_WEBHOOK_SECRET is set");
+    }
   }
 };
 
